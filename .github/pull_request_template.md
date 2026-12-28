@@ -5,7 +5,7 @@
 <!-- Commands and counts. Say what you did not run. Add a screenshot for a visual change. -->
 
 - [ ] `npm run check`
-- [ ] `npm test`
+- [ ] `npm test`, or `npm run test:flat` on a computer without a graphics card
 - [ ] English and 繁體中文, 3D and pixel, where the change shows
 
 ## Origin

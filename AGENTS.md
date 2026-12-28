@@ -42,7 +42,8 @@ You need Python 3, Node.js 24 and Google Chrome.
 npm ci
 npm run build     # python3 build.py
 npm run check     # syntax, embedded assets, motion rules: no browser
-npm test          # a short browser batch, 3D and pixel
+npm test          # a short browser batch, 3D and pixel: needs a graphics card
+npm run test:flat # the same suites in pixel only: for a cloud machine or CI
 node qa/batch.cjs controls touch views touch:flat   # chosen suites
 bash qa/verify.sh chrome                            # everything in Chrome: hours
 ```

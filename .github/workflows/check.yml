@@ -28,4 +28,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - run: npm test
+      # The runner has no graphics card, so the 3D suites run past their time limits there: npm test is for a computer.
+      - run: npm run test:flat

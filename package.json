@@ -7,7 +7,8 @@
   "scripts": {
     "build": "python3 build.py",
     "check": "npm run build && bash qa/verify.sh source",
-    "test": "npm run build && node qa/batch.cjs sanity sanity:flat campaign storybook storybook:flat life life:flat safety"
+    "test": "npm run build && node qa/batch.cjs sanity sanity:flat campaign storybook storybook:flat life life:flat safety",
+    "test:flat": "npm run build && node qa/batch.cjs sanity:flat campaign:flat storybook:flat life:flat safety:flat"
   },
   "devDependencies": {
     "playwright": "1.66.1"
