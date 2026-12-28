@@ -1,0 +1,99 @@
+// Check real tap positions from the door and each accessible stop.
+// A sign may cover part of its own desk but never the player's or
+// clerk's face. Keep click-through to the physical counter as well.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const inspect=require('./nameplates.cjs').toString(),samples=[],failures=[],totals={poses:0,pins:0,plates:0,eyes:0,posts:0}
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ for(const [w,h] of [[390,844],[1350,850],[320,568],[844,390],[568,320],[912,1151]]){
+  await p.setViewportSize({width:w,height:h})
+  const info=await p.evaluate(source=>{
+   const labels=(0,eval)('('+source+')'),stats=[]
+   const issues=[],metrics={poses:0,pins:0,plates:0,eyes:0,posts:0}
+   stop()
+   Object.assign(S,{textSize:150,transitions:false,audio:false,calm:true,detail:true,zoom:1,theta:0,dotRest:true,
+    pier:false,walkIn:true,sunny:{rolls:'210120',parcel:1,served:7},n:12,found:finds.map(f=>f.i)})
+   for(const pair of [0,1]){
+    if(pair)crew.join('k')
+    else crew.leave()
+    for(const room of ['post','bakery','jobs','cottage']){
+     Object.assign(S,{d:0,room,x:20,z:20.6,stroll:false})
+     refresh()
+     for(const lang of ['en','zh']){
+      S.lang=lang;refresh()
+      const stations=markers.filter(m=>!m.o.wall&&m.o.kind&&m.o.kind!=='plant')
+      for(const m of [null,...stations]){
+       const o=m?.o||{id:'entry'}
+       const [x,z]=m?approach(o):[20,20.6]
+       S.x=x;S.z=z
+       if(pair){
+        const place=[[x+(x>20?-1.8:1.8),z],[x>20?18:22,19.71],[20,17.75]].find(v=>valid(...v))
+        crew.x=place[0];crew.z=place[1]
+       }
+       S.stroll=false;world.resize();world.draw(3.26,false);updateMarkers(false)
+       if(!valid(S.x,S.z))issues.push([room,o.id,'blocked',S.x,S.z])
+       metrics.poses++
+       const issue=(reason,key,cover,x,y)=>issues.push([room,o.id,pair,lang,reason,key,cover,Math.round(x),Math.round(y)])
+       const test=(key,x,y,kind)=>{
+        if(x<0||x>=innerWidth||y<0||y>=innerHeight)return
+        const el=document.elementFromPoint(x,y)?.closest('button')
+        if(el)issue(kind,key,el.dataset.pin||el.id||el.parentNode.id,x,y)
+        else if(kind==='station'&&o.id==='entry'&&workingRooms.hit(x,y)?.o.id!==key)issue('miss',key,workingRooms.hit(x,y)?.o.id,x,y)
+        if(kind==='eyes')metrics.eyes++
+        else metrics.posts++
+       }
+       for(const {o:u,b} of markers){
+        if(!b.hidden){
+         const r=b.getBoundingClientRect()
+         const x=r.x+r.width*.5,y=r.y+r.height*.5
+         const el=document.elementFromPoint(x,y)
+         if(!b.contains(el))issue('tap',u.id,el?.closest('button')?.dataset.pin||el?.id,x,y)
+         if(r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)issue('bounds',u.id,'',x,y)
+         metrics.pins++
+        }
+        if(u.id==='clerk')test(u.id,...world.project(u.x,3.031,10.288),'eyes')
+        if(workingRooms.heights[u.kind]&&o.id==='entry'){
+         const height=Math.min(1.925,workingRooms.heights[u.kind][+!world.is3d]*.677)
+         test(u.id,...world.project(u.x,height,u.z+.218),'station')
+         metrics.plates++
+        }
+       }
+       if(pair){
+        const {faults,sample}=labels()
+        for(const a of faults)issues.push([room,o.id,pair,lang,'name',...a])
+        stats.push(...sample)
+       }
+       for(const body of pair?[S,crew]:[S])test(body===S?'P1':'P2',...world.project(body.x,world.is3d?1.797:1.977,body.z),'eyes')
+      }
+     }
+    }
+   }
+   return {metrics,issues,stats}
+  },inspect)
+  samples.push(...info.stats)
+  for(const k of Object.keys(totals))totals[k]+=info.metrics[k]
+  failures.push(...info.issues.map(v=>[w,...v]))
+  if(w===568){
+   await p.evaluate(()=>{
+    Object.assign(S,{lang:'en',room:'post',x:27,z:13,d:0})
+    refresh();crew.x=25.2;crew.z=13
+    world.resize();world.draw(3.26,false);updateMarkers(false)
+   })
+   await p.screenshot({path:dir+'/staff-'+tag+'-568-album.png'})
+  }
+  for(const [i,room] of ['post','bakery','jobs','cottage'].entries()){
+   await p.evaluate(({room,i})=>{
+    Object.assign(S,{lang:i%2?'en':'zh',room,x:20,z:19.6,d:0})
+    refresh();world.resize();world.draw(3.26,false);updateMarkers(false)
+   },{room,i})
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))))
+   await p.screenshot({path:dir+'/staff-'+tag+'-'+w+'-'+room+'.png'})
+  }
+ }
+ fs.writeFileSync(dir+'/staff-'+tag+'.json',JSON.stringify({totals,failures,samples}))
+ console.log({tag,...totals,names:samples.length,failures:failures.length})
+ assert.deepEqual(failures.slice(0,3),[])
+}

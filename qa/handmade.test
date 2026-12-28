@@ -1,0 +1,71 @@
+// Breadth checks use the real route follower accelerated to each prop.
+// The pointer, keyboard, translated labels and fragment tests use the page.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const pic=k=>p.screenshot({path:'output/playwright/pieces-'+mode+'-'+k+'.png'})
+ const mouse=p.mouse
+ const show=async i=>p.evaluate(i=>{
+  const f=finds[i]
+  closePanel()
+  if(S.d!==f.d){S.d=f.d;S.x=20;S.z=17;refresh()}
+  walkTo(f.id)
+  for(let j=0;j<500&&target;j++)advance(.075)
+  if(!modal.open||!$('reveal')||distance(f)>=2.85)throw Error(f.id+' missed')
+ },i)
+ const trajectory=()=>p.evaluate(()=>{
+  const svg=$('specimen').querySelector('.findScene')
+  const {dx,dy}=svg.dataset,r=svg.getBoundingClientRect()
+  return [r.x+r.width*.5,r.y+r.height*.5,Number(dx),Number(dy)]
+ })
+ await p.setViewportSize({width:1404,height:1140})
+ await p.evaluate(()=>{Object.assign(S,{lang:'zh',calm:false,audio:false});save();refresh()})
+ for(const label of ['closed','opened']){
+  const art=await p.evaluate(opened=>{
+   const root=document.createElement('div')
+   root.id='boardSample'
+   root.setAttribute('style','z-index:9999;position:fixed;inset:0;color:#522a34;text-align:center;background:#fffdf4;display:grid;grid-template-columns:repeat(6,1fr)')
+   root.innerHTML=finds.map((f,i)=>'<div style="border:1px solid #f3d4bf;"><div style="padding:5px;background:#ffe4c7;font:700 16px sans-serif">'+f.id+' '+locationOf(i)+' · '+itemName(i)+'</div>'+illustration(i,opened)+'</div>').join('')
+   root.innerHTML+='<style>#boardSample .specimen{height:150px;width:204px}#boardSample .prize{transform:scale(.71) translateY(5px)}#boardSample .uncovered .prize{transform:translateY(5px) rotate(-5deg) scale(1.53)}#boardSample .uncovered .cover{transform:translate(var(--mx),var(--my)) rotate(var(--rot));opacity:.2}#boardSample .uncovered .handleHint{display:none}</style>'
+   document.body.append(root)
+   const cards=[...root.querySelectorAll('.findScene')]
+   const bad=cards.filter(svg=>!svg.querySelector('.prize svg')||!svg.querySelector('.cover').getBBox().height)
+   return [cards.length,new Set(cards.map(c=>c.querySelector('.cover').innerHTML+c.children[2].innerHTML)).size,bad.length]
+  },label==='opened')
+  assert.deepEqual(art,[36,36,0])
+  await pic(label)
+  await p.evaluate(()=>$('boardSample').remove())
+ }
+ await p.setViewportSize({width:1178,height:793})
+ try{
+  await show(0)
+  let [x,y,dx,dy]=await trajectory()
+  await mouse.move(x,y);await mouse.down();await mouse.move(x+dx*30,y+dy*30,{steps:4})
+  assert.ok(await p.evaluate(()=>getComputedStyle(document.querySelector('.peeking .cover')).transform!=='none'))
+  await pic('peek')
+  await p.dispatchEvent('#specimen','pointercancel',{pointerId:1})
+  await mouse.up()
+  assert.deepEqual(await p.evaluate(()=>S.found),[])
+  await p.evaluate(()=>{window.oldButton=$('specimen')})
+  await changeLanguage(p,'dialog')
+  await p.evaluate(()=>oldButton.click())
+  assert.deepEqual(await p.evaluate(()=>S.found),[])
+  for(let i=0;i<36;i++){
+   if(i)await show(i)
+   if(i%3===0){
+    const [x,y,dx,dy]=await trajectory()
+    await mouse.move(x,y);await mouse.down()
+    await mouse.move(x+dx*48,y+dy*48,{steps:3});await mouse.up()
+   }else if(i%3===1){
+    await p.locator('#reveal').press('Enter')
+   }else await p.locator('#specimen').click()
+   assert.equal(await p.evaluate(()=>S.found.length),i+1)
+   if(i%6===0)await pic('reveal'+i)
+   await p.evaluate(()=>{closePanel()})
+  }
+  await p.reload()
+  assert.deepEqual(await p.evaluate(()=>[S.n,S.found,S.money,S.receipts.length]),[0,Array.from({length:36},(_,i)=>i),30,0])
+  return [mode,'36 unique, 12 slides + 12 Enter + 12 clicks, no claim on pointercancel or old translated label']
+ }catch(e){await pic('error');throw e}
+}

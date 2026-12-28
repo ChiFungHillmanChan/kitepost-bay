@@ -1,0 +1,2 @@
+// Same frame times and cropping as the single-player controls.
+module.exports=p=>require('./ride-reel.test')(p,true)

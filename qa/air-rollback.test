@@ -1,0 +1,55 @@
+// Flights are short transactions. Interrupt a physical arrival after the
+// destination has been rendered, then interrupt the save a second way.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const click=s=>p.locator(s).click({timeout:6500})
+ const ready=()=>p.waitForFunction(()=>!travelTimer&&$('landfall').hidden&&$('daybreak').hidden)
+ const state=()=>p.evaluate(()=>[S.d,!!S.pier,S.x,S.z,S.flights,S.tickets,S.lang,S.audio,music.dataset.track,S.money,S.receipts.length,
+   S.n,!!S.dotRest,S.club.pet,!!S.club.rest,S.pal,crew.on,crew.on?crew.code:'',!crew.on||valid(crew.x,crew.z),valid(S.x,S.z),!!travelTimer,!!target])
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await ready()
+ await p.evaluate(()=>{
+  Object.assign(S,{n:3,found:[0,1,2,3,4,5,6,7,8],d:2,pier:true,x:20,z:22.5,money:0,calm:false,audio:true,transitions:false,
+   club:{words:[],wins:[],moves:{},beds:[0,0,0],food:[0,0,0],pet:2,full:2,rest:false,mail:[],style:2,donated:0},
+   nests:hideaways.map(a=>[...a.props.map(p=>p.wish),1]),pal:hideaways[9].id})
+  crew.join('A');refresh()
+  if(!save())throw Error('could not save')
+  gateDesk(6,true)
+ })
+ const saved=await state()
+ console.log(JSON.stringify({mode,saved}))
+ assert.deepEqual(saved.slice(0,11),[2,true,20,22.5,0,{},'en',true,'Promenade',0,1])
+ assert.deepEqual(saved.slice(-4),[true,true,false,false])
+ const after=[...saved];after[6]='zh';after[7]=false
+ await click('#actions .primary');await click('#holdFlight');await click('#skySettings')
+ await click('#preferences #audio');await click('#preferences [data-language=zh]');await click('#preferencesClose')
+ assert.equal(await p.evaluate(()=>$('flight').classList.contains('stilled')),true)
+ const count=await p.evaluate(()=>{
+  let trips=0
+  const draw=world.build
+  world.build=(...args)=>{draw(...args);if(S.d===6){trips++;throw Error('Landing interrupted')}}
+  try{$('skip').click()}finally{world.build=draw}
+  return trips
+ })
+ assert.equal(count,1)
+ await ready()
+ assert.deepEqual(await state(),after)
+ assert.equal(await p.evaluate(()=>music.paused),true)
+ await p.evaluate(()=>gateDesk(6,true));await click('#actions .primary')
+ await p.evaluate(()=>{
+  const read=Storage.prototype.getItem
+  Storage.prototype.getItem=function(k){
+   if(S.d===6&&k.startsWith(keyname+'1-'))throw Error('Interrupted on save')
+   return read.call(this,k)
+  }
+  try{$('skip').click()}finally{Storage.prototype.getItem=read}
+ })
+ await ready()
+ assert.deepEqual(await state(),after)
+ assert.equal(await p.locator('#saveNote').isVisible(),true)
+ await p.reload();await ready()
+ const solo=[...after];solo[16]=false;solo[17]=''
+ assert.deepEqual(await state(),solo)
+ return {mode,interruptions:['renderer after build','readback after arrival'],slot:await state()}
+}
+

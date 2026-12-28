@@ -1,0 +1,126 @@
+// Visual evidence of the thirty field friends, six outdoor stops per
+// island (host / guest) and every toy. Synthetic visits, no player saves.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async page=>{
+ const out=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(out,{recursive:true})
+ const mode=await page.evaluate(()=>world.is3d?'3d':'pix')
+ const name=out+'/seat-'+mode+'-'
+ const shot=tag=>page.screenshot({path:name+tag+'.png'})
+ await page.setViewportSize({width:1350,height:850})
+ await page.evaluate(()=>{
+  stop()
+  Object.assign(S,{lang:'zh',audio:false,detail:true,calm:true,transitions:false,walkIn:false,zoom:1,
+    d:0,room:'glasshouse',x:18,z:18.5,theta:0,pier:false,sightings:Object.keys(lensNotes)})
+  S.guestbook={at:'hollow-0',visits:S.sightings.map((id,i)=>({id,toy:i%3,plays:7,tone:i%4}))}
+  refresh()
+ })
+ await shot('home')
+ const sheet=await page.evaluate(()=>{
+  const sheet=document.createElement('canvas'),s=sheet.getContext('2d')
+  sheet.width=5*276;sheet.height=6*191
+  let i=0,stats=[],paint=new Set()
+  const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage
+  let blank,detected=[]
+  // Take a copy of the seat after the background pass, before the
+  // creature is drawn. Comparing only colour counts misses a blank seat.
+  proto.drawImage=function(...a){
+   const v=draw.apply(this,a)
+   if(this.canvas.id==='guestLens'&&a.length===3)blank=this.getImageData(372,79,216,212).data
+   return v
+  }
+  try{
+  for(const p of fieldPaths)for(const n of p.notes){
+   S.guestbook.at=n.id
+   windowGuests.open()
+   const lens=$('guestLens'),x=i%5*276,y=Math.floor(i/5)*191
+   s.drawImage(lens,165,0,630,428,x,y,276,188)
+   s.fillStyle='#fff5be';s.fillRect(x+3,y+3,126,19)
+   s.font='bold 14px system-ui';s.fillStyle='#473449';s.fillText(who(n),x+8,y+19)
+   const portrait=lens.getContext('2d').getImageData(372,79,216,212).data
+   let count=0
+   for(let j=0;j<portrait.length;j+=4){
+    if(Math.abs(portrait[j]-blank[j])+Math.abs(portrait[j+1]-blank[j+1])+Math.abs(portrait[j+2]-blank[j+2])>42)count++
+   }
+   if(count<7600)throw Error(n.id+' missing face '+count)
+   detected.push(count)
+   const pixels=s.getImageData(x+44,y+37,188,99)
+   const bytes=new Uint32Array(pixels.data.buffer)
+   let hash=0
+   for(const word of bytes)hash=(Math.imul(31,hash)+word)>>>0
+   paint.add(hash)
+   stats.push(new Set(bytes).size)
+   i++
+  }
+  }finally{proto.drawImage=draw;closePanel()}
+  return {url:sheet.toDataURL().split(',')[1],stats,distinct:paint.size,detected}
+ })
+ fs.writeFileSync(name+'all.png',Buffer.from(sheet.url,'base64'))
+ assert.equal(sheet.stats.length,30)
+ assert.equal(sheet.distinct,30,'every face must be present')
+ assert.ok(sheet.stats.every(n=>n>36))
+ const data=await page.evaluate(async()=>{
+  const sheet=document.createElement('canvas'),q=sheet.getContext('2d')
+  sheet.width=180*6;sheet.height=150*10
+  const fields=[],proof=[],paths=[]
+  for(const [j,p] of fieldPaths.entries()){
+   Object.assign(S,{room:'',d:p.d,x:20,z:22,theta:0,stamps:[],islandSky:0})
+   refresh();world.resize()
+   const canvas=$('world')
+   function draw(after){
+    world.draw(3.163,false)
+    const sx=canvas.width/innerWidth,sy=canvas.height/innerHeight
+    for(const n of p.notes){
+     const o=windowGuests.tree(n),[x,y]=world.project(o.x,1.216,o.z)
+     if(!valid(...o.front)||valid(o.x,o.z))throw Error('bad perch '+n.id)
+     const pathTo=path(...o.front)
+     const clicks=markers.filter(m=>m.o.id===o.id)
+     if(after){
+      proof.push(clicks.length)
+      paths.push(Math.hypot(o.front[0]-pathTo.at(-1)[0],o.front[1]-pathTo.at(-1)[1]))
+     }
+     const u=180*(2*n.i+after)
+     q.drawImage(canvas,(x-90)*sx,(y-75)*sy,180*sx,150*sy,u,150*j,180,150)
+     q.fillStyle=after?'#fff8cc':'#d8523f';q.fillRect(u,150*j,2,150);q.fillRect(u,j*150,180,2)
+    }
+   }
+   draw(1)
+   const seen=S.sightings
+   S.sightings=[]
+   refresh()
+   draw(0)
+   S.sightings=seen
+  }
+  return {proof,paths,url:sheet.toDataURL().split(',')[1]}
+ })
+ fs.writeFileSync(name+'street.png',Buffer.from(data.url,'base64'))
+ assert.ok(data.proof.length===30&&data.proof.every(v=>v===1))
+ assert.ok(data.paths.every(v=>v<.01))
+ for(const [i,[width,height]] of [[1350,850],[320,568],[390,844],[844,390],[1024,768]].entries()){
+  await page.setViewportSize({width,height})
+  const q=await page.evaluate(i=>{
+   stop()
+   if(!crew.on)crew.join('k')
+   const id=['hollow-0','glacier-1','starlake-0','firepit-2','shoals-2'][i]
+   const n=lensNotes[id]
+   Object.assign(S,{textSize:i===0?100:150,lang:i%2?'en':'zh',room:'glasshouse',d:0,x:14.97,z:19.62})
+   S.guestbook.at=id
+   refresh()
+   return n.id
+  },i)
+  await shot('room-'+width)
+  for(let j=-2;j<3;j++){
+   const item=await page.evaluate(j=>{
+    const n=windowGuests.here()
+    if(j===-2)windowGuests.meet(n)
+    else if(j===-1)windowGuests.open()
+    else guestPlay.open(n,guestPlay.start(n,j))
+    return [modal.scrollWidth-modal.clientWidth,$('body').scrollWidth-$('body').clientWidth,modal.scrollHeight-modal.clientHeight]
+   },j)
+   await shot(width+'-'+j)
+   assert.ok(item[0]<3&&item[1]<3,JSON.stringify([width,q,j,item]))
+  }
+  await page.evaluate(()=>closePanel())
+ }
+ return [mode,data.paths.length,'accesses',sheet.stats.length,'portraits',Math.min(...sheet.detected),'pixels over seat',5,'layouts']
+}

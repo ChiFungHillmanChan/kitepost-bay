@@ -1,0 +1,59 @@
+// Matched player fixtures and framing for the gallery. Separate ordinary
+// input journeys exercise how those states are reached.
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+module.exports=async p=>{
+ const view=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const dest=process.env.BAY_GALLERY||'output/playwright/gallery'
+ fs.mkdirSync(dest,{recursive:true})
+ const output=[]
+ const settle=async()=>{await p.waitForFunction(()=>prevTime>0&&$('daybreak').hidden&&$('landfall').hidden)
+  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))}
+ const capture=async name=>{
+  await settle()
+  const ok=await p.evaluate(()=>({valid:valid(S.x,S.z),d:S.d,x:S.x,z:S.z,room:S.room}))
+  assert.ok(ok.valid,JSON.stringify([name,ok]))
+  const file=view+'-'+name+'.png'
+  await p.screenshot({path:dest+'/'+file,animations:'disabled'})
+  output.push(file)
+ }
+ const size=async(width=1440,height=900)=>p.setViewportSize({width,height})
+ const move=async(d,x,z,room='',pier=false)=>p.evaluate(o=>{
+  stop();Object.assign(S,o,{theta:0});refresh()
+ },{d,x,z,room,pier})
+ await size()
+ await p.evaluate(()=>{Object.assign(S,{lang:'zh',audio:false,calm:true,transitions:false});refresh()})
+ await capture('start')
+ await size(390,844);await capture('phone')
+ await size(320,568);await p.evaluate(()=>{S.textSize=150;refresh()})
+ await capture('narrow')
+ await size(844,390);await capture('short')
+ await size(1024,768);await capture('tablet')
+ await size()
+ await p.evaluate(()=>{S.textSize=100;townLife.garden();closePanel();S.club.pet=2;S.club.style=1;S.club.full=3
+  S.club.beds=[3,5,7];S.club.mail=[1];S.club.donated=9;S.club.table=[0,1,2,1,0,0,2,2,1]
+  S.club.words=[0];S.club.wins=[0];S.club.food=[1,2,1];S.tickets={0:3,1:1,2:2};refresh()})
+ await capture('dew')
+ for(const room of ['post','bakery','jobs','cottage']){
+  await move(0,20,20.8,room);await capture(room+'-early')
+ }
+ await p.evaluate(()=>{S.n=12;S.found=finds.map(f=>f.i);S.excursions=[3,3];S.festival={color:'#fa614e'};S.club.rest=false;refresh()})
+ for(const [d,x,z] of [[0,20,20.5],[1,16.5,18.1],[2,16.5,18.1],[3,16.5,18.1],[4,20,22.5],[5,20,22.5]]){
+  await move(d,x,z);await capture('d'+d)
+ }
+ await p.evaluate(()=>celebrate());await capture('festival')
+ await p.locator('#close').click()
+ for(const room of ['post','bakery','jobs','cottage']){
+  await move(0,20,20.8,room);await capture(room)
+ }
+ await move(2,20,22.5,'',true);await capture('pier')
+ await p.evaluate(()=>{S.calm=false;walkTo('coaster');for(let i=0;target&&i<550;i++)advance(.07)})
+ await p.waitForFunction(()=>activeRide?.id==='coaster'&&activeRide.time>.2,null,{timeout:9000})
+ for(let t of [2.15,2.55,2.95]){
+  await p.evaluate(t=>{activeRide.time=t;activeRide.paused=true},t)
+  await capture('ride-'+Math.round(100*t))
+ }
+ await p.keyboard.press('Escape')
+ await p.waitForFunction(()=>!activeRide,null,{timeout:5600})
+ return output
+}

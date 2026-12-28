@@ -1,0 +1,77 @@
+// Synthetic wins unlock the four subjects. Enter the guide, cast them in
+// a four-seat photo and save the finished PNG through the game's controls.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const out=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(out,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const snap=name=>p.screenshot({path:out+'/sky-photo-'+tag+'-'+name+'.png'})
+ const tap=s=>p.locator(s).tap({timeout:8300})
+ const choose=(key,n)=>p.selectOption('#'+key,''+n)
+ const ids=()=>p.evaluate(()=>[...$('castPick').options].map(o=>+o.value).filter(k=>k>=120))
+ const idle=()=>p.waitForFunction(()=>!target&&!modal.open&&!travelTimer&&$('landfall').hidden&&$('daybreak').hidden)
+ await p.setViewportSize({width:1452,height:951})
+ await idle()
+ await p.keyboard.press('p')
+ assert.deepEqual(await ids(),[])
+ await tap('#close')
+ const old=await p.evaluate(()=>{
+  Object.assign(S,{audio:false,calm:false,d:5,room:'',novaSky:2,x:13,z:15.72,transitions:false,
+   fledglings:[{a:2,b:3,color:2,shape:2,ready:true,mask:63,last:2,trail:''},{a:1,b:2,color:0,shape:2,ready:true,mask:37,last:5,trail:''}]})
+  refresh();save()
+  return JSON.stringify(S.fledglings)
+ })
+ await idle()
+ await tap('[data-pin=friend]');await p.locator('#bayGuide canvas').waitFor({timeout:6600})
+ await snap('guide')
+ await tap('#actions .pilotPhoto')
+ assert.deepEqual(await ids(),[124,134,125,135])
+ assert.equal(await p.locator('#castPick').inputValue(),'135')
+ const art=()=>p.evaluate(()=>$('sitRight').firstChild.toDataURL())
+ const start=await art()
+ await p.waitForTimeout(316);assert.notEqual(await art(),start,'portrait motion')
+ await choose('postPose','still')
+ const bounds=await p.evaluate(()=>{
+  const casts=new Set(),stats=[]
+  for(let n of [124,125,134,135])for(let view of [0,.3,1,2]){
+   const art=$('sitRight')
+   const look={pilot:tinyPilots.portrait(n%10,n<130)}
+   castView(art,look,0,view,'still')
+   const c=art.firstChild,W=c.width
+   const data=c.getContext('2d').getImageData(0,0,W,W).data
+   let filled=0,edge=0
+   for(let i=3;i<data.length;i+=4)if(data[i]>50){
+    filled++
+    const x=Math.floor(i/4)%W,y=Math.floor(i/4/W)
+    if(Math.min(x,y,W-1-x,W-1-y)<2)edge++
+   }
+   stats.push({W,n,view,edge,filled})
+   casts.add(c.toDataURL())
+  }
+  return {size:casts.size,stats}
+ })
+ assert.equal(bounds.size,16)
+ for(const a of bounds.stats)assert.ok(a.edge===0&&a.filled>a.W*a.W*.081,JSON.stringify(a))
+ await choose('castPick',134)
+ if(tag==='3d')await choose('postTurn',.3)
+ await snap('pollen')
+ await tap('.squadPhoto')
+ for(let j=0;j<4;j++){
+  await choose('guestPhoto'+j,[134,135,124,125][j])
+  await choose('guestMood'+j,['wave','dance','cheer','hug'][j])
+ }
+ await changeLanguage(p,'dialog','tap');await snap('portraits')
+ const alt=await p.locator('#memory').getAttribute('aria-label')
+ assert.ok(['小蜜','小星','花粉仔','星豆'].every(s=>alt.includes(s)),alt)
+ const [save]=await Promise.all([p.waitForEvent('download',{timeout:11000}),tap('#actions .primary')])
+ const dest=out+'/sky-photo-'+tag+'-friends.png'
+ await save.saveAs(dest)
+ const bytes=fs.readFileSync(dest)
+ assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[1280,842])
+ assert.ok(bytes.length>41200)
+ await tap('#close');await idle()
+ assert.deepEqual(await p.evaluate(()=>[JSON.stringify(S.fledglings),S.money,S.receipts.length]),[old,30,0])
+ return [tag,'4 friends × 4 angles, animated, group, bilingual and 1280×842 PNG',bytes.length]
+}
+

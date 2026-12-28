@@ -1,0 +1,61 @@
+/* A tiny visitor's corner. The whole drawing fits before the three keys. */
+#pins .guestMark{border:2px solid #583642;background:#ffe58e;padding:1px;border-radius:13px;overflow:hidden}
+#pins .guestMark svg{display:block;width:29px;height:29px;border-radius:9px}
+#actions .treeVisit{background:#dcf4bc;color:#124635}
+#modal:has(#friendTime,#guestVisit){width:min(670px,97vw)}
+#modal:has(#friendTime,#guestVisit) #body{padding:10px 20px 12px}
+#friendTime,#guestVisit{display:grid;gap:10px;min-width:0}
+.friendWindow{width:100%;max-width:max(295px,66vh);margin:auto;overflow:hidden;border:3px solid #783e36;background:#ffcd82;border-radius:25px 25px 16px 16px;box-shadow:0 3px 0 #dda260}
+#guestLens{display:block;width:100%;height:auto;touch-action:manipulation}
+.windowPlaying #guestLens{cursor:pointer}
+.guestTalk,.guestTravel,.guestGoodbye,.toyPrompt,#windowTask,.toyReward,#windowChoice,.guestFabric{font-size:.95em;margin:0;font-weight:700;line-height:1.35;text-align:center;overflow-wrap:anywhere}
+.guestTalk{border-radius:15px;color:#583039;background:#ffe6ad;text-align:left;padding:8px 15px}
+.guestTravel,.toyPrompt,.toyReward,#windowChoice{font-size:.9em;color:#24594b}
+#windowChoice{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px}
+#windowChoice b,.toyReward{color:#98374d}
+.guestList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr));gap:10px}
+.guestList button,.windowToys button,.windowInputs button{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;flex-flow:column;gap:4px;padding:6px 5px;background:#ffe49c;border-radius:17px;font-size:.91em;overflow-wrap:anywhere;line-height:1.18}
+.guestList .seated{background:#aff2c3}
+.guestList small{font-size:.91em;color:#744021}
+.windowToys,.windowInputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.windowToys button:nth-child(1),.windowInputs button:nth-child(1){background:#d0eff4}
+.windowToys button:nth-child(2),.windowInputs button:nth-child(2){background:#ffe0a0}
+.windowToys button:nth-child(3),.windowInputs button:nth-child(3){background:#e3efbe}
+.toyCheck{position:absolute;top:4px;right:5px;min-width:24px;line-height:24px;color:white;background:#a33150;font-size:17px;border-radius:50%}
+.guestFabric{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding-top:4px}
+.guestFabric button{border-radius:50%;background:#fff7d8;display:grid;place-items:center;padding:2px;min-width:44px;min-height:44px}
+.guestFabric button i{background:var(--cloth);border-radius:50%;width:32px;height:32px;font-weight:900;line-height:32px;font-size:24px;font-style:normal}
+.guestFabric button[aria-pressed=true]{background:#442d37}
+#windowTask{display:flex;align-items:center;justify-content:center;gap:8px}
+#windowTask strong{flex:none;border-radius:18px;background:#ad303b;color:white;padding:6px 10px;white-space:nowrap}
+#windowTask.guestBlue strong{background:#145799}
+#windowTask.toyMiss{color:#8e311f}
+#windowTask svg{display:inline-block;margin:0 4px;vertical-align:middle}
+.windowInputs button{min-height:57px;flex-flow:row wrap;font-weight:800}
+.guestDrops{display:flex;gap:6px;margin:0 4px;padding:5px 0}
+.guestDrops i{display:block;transform:rotate(45deg);width:15px;height:15px;border-radius:0 50% 50%;border:2px solid #204c72;background:#57ccf2;box-shadow:inset 2px 0 0 white}
+.windowInputs button.guide{outline:4px solid #197655;outline-offset:-5px}
+@media(max-width:550px),(max-height:590px){
+ #modal:has(#friendTime,#guestVisit) #body{padding:6px 9px 9px}
+ #friendTime,#guestVisit{gap:7px}
+ .windowToys,.windowInputs,.guestList{gap:6px}
+ .guestList{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .guestList button,.windowToys button,.windowInputs button{font-size:.84em;min-height:52px;line-height:1.16;padding:4px 2px}
+ .windowToys svg{height:36px;max-width:79%}
+ .guestTalk,.guestTravel,.toyPrompt,.toyReward,#windowTask,.guestFabric,#windowChoice{font-size:.86em;line-height:1.25}
+ .guestTalk{padding:7px 9px}
+ .toyCheck{font-size:14px;line-height:20px;min-width:20px;right:1px}
+ .guestFabric{gap:6px}
+ .guestFabric button{min-width:38px;min-height:38px}
+ .guestFabric button i{height:28px;width:28px;line-height:28px}
+ #windowTask{flex-wrap:wrap}
+}
+@media(min-width:594px) and (max-height:524px){
+ #modal:has(#friendTime,#guestVisit){width:min(97vw,964px)}
+ #friendTime,#guestVisit{grid-template-columns:45fr 55fr;align-items:center}
+ .friendWindow{grid-row:1 / span 5;max-width:none}
+ .windowPlaying .friendWindow{grid-row:1/span 3}
+ #guestVisit .friendWindow{grid-row:1/span 2}
+ #modal:has(#friendTime,#guestVisit) #actions{padding:4px 12px 8px}
+}
+.windowInputs button.toySelected{box-shadow:0 0 0 4px #117e91,0 4px 0 4px #23334d}

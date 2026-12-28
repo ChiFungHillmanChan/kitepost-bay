@@ -1,0 +1,102 @@
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=id=>p.screenshot({path:'output/playwright/pass-'+mode+'-'+id+'.png'})
+ const tap=q=>p.locator(q).tap({timeout:6000})
+ const press=k=>p.keyboard.press(k)
+ const paint=async id=>{
+  const save=p.waitForEvent('download')
+  await tap('#portCertificate')
+  const file=await save
+  assert.match(file.suggestedFilename(),/Kitepost-Passport-.*\.png/)
+  await file.saveAs('output/playwright/pass-'+mode+'-page'+id+'.png')
+  await p.waitForFunction(()=>$('passportPrint').querySelector('img')?.complete)
+  assert.deepEqual(await p.evaluate(()=>{
+   const im=$('passportPrint').querySelector('img')
+   return [im.naturalWidth,im.naturalHeight]
+  }),[1650,1130])
+ }
+ await p.evaluate(()=>{Object.assign(S,{calm:true,audio:false,transitions:false})})
+ await press('b')
+ await shot('bag')
+ await tap('#myPassport')
+ assert.match(await p.locator('#title').innerText(),/0\/370/)
+ await shot('empty')
+ await paint('fresh')
+ await tap('#bookNext')
+ await tap('[data-page-tab="2"]')
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await p.locator('#bookPick').inputValue(),'1')
+ assert.equal(await p.locator('[data-page-tab="2"]').getAttribute('aria-pressed'),'true')
+ await tap('[data-page-stamp=stars]')
+ assert.ok(await p.locator('.passMeet').isVisible())
+ await tap('#actions .primary')
+ await p.evaluate(()=>$('skip')?.click())
+ assert.deepEqual(await p.evaluate(()=>[crew.on,S.d]),[true,7])
+ await press('5')
+ await tap('[data-page-tab="2"]')
+ await tap('[data-page-stamp=guard]')
+ await tap('#actions .primary')
+ assert.equal(await p.evaluate(()=>!!patrol.active()),true)
+ await p.evaluate(()=>patrol.pause())
+ await p.reload()
+ await p.waitForFunction(()=>prevTime&&$('daybreak').hidden)
+ await press('x')
+ await tap('#sheetBook')
+ await tap('[data-page-tab="2"]')
+ await tap('[data-page-stamp=flight]')
+ assert.ok(await p.locator('#rescueMenu').isVisible())
+ await press('Escape')
+ const views=await p.evaluate(()=>{
+  Object.assign(S,{lang:'en',stamps:Object.keys(venues),deliveries:Array(10).fill(3),skyWords:Array(10).fill(1023),floats:Array(10).fill('21121'),stageEnds:Array(20).fill(1),
+    nests:hideaways.map(a=>[...a.props.map(p=>p.wish),1]),trinkets:Array(10).fill('aba'),sightings:fieldPaths.flatMap(p=>p.notes.map(n=>n.id)),skyFriends:Array(10).fill(3),sailings:farLands.map(w=>w.id),patrols:farLands.map(w=>w.id),tandems:farLands.map(w=>w.id)})
+  const before=JSON.stringify(S)
+  const all=farLands.map((w,i)=>{
+   const items=portBook.entries(i),IDs=new Set(items.map(r=>r.id))
+   if(IDs.size!==14||!items.every(r=>r.n===r.max))throw Error(w.en+' totals')
+   const counts=[]
+   for(let n=0;n<3;n++){
+    portBook.book(i,n)
+    counts.push(modal.querySelectorAll('.passList .inked').length)
+    if(modal.querySelector('.passList').innerText.includes('undefined'))throw Error(w.en+' missing text')
+    if(modal.querySelectorAll('.passArt img,.passArt svg').length<counts[n])throw Error(w.en+' missing pictures')
+   }
+   return [portBook.spread(i),counts]
+  })
+  if(before!==JSON.stringify(S))throw Error('a page changed progress')
+  return all
+ })
+ assert.deepEqual(views,Array(10).fill(['37/37',[4,5,5]]))
+ assert.match(await p.locator('#title').innerText(),/370\/370/)
+ await shot('all')
+ await p.evaluate(()=>{S.islandWear=attireCode(islandRoles[11]);crew.join('@cove');portBook.book(3,1)})
+ const wallet=await p.evaluate(()=>JSON.stringify(S))
+ await paint('full')
+ assert.equal(await p.evaluate(()=>JSON.stringify(S)),wallet)
+ await press('Escape')
+ const issues=[]
+ for(const [width,height,textSize] of [[1350,850,100],[1280,720,100],[320,568,150],[568,320,150],[844,390,125],[1024,768,150]]){
+  await p.setViewportSize({width,height})
+  for(const lang of ['en','zh']){
+   const over=await p.evaluate(([lang,textSize])=>{
+    Object.assign(S,{lang,textSize});hud()
+    const bad=[]
+    const fit=id=>{
+     for(const b of [modal,$('body'),$('actions'),...modal.querySelectorAll('button,.passList,.passName,.passArt,.pocketChoice,.passportCover,.portPage')]){
+      if(b.clientWidth&&b.scrollWidth>b.clientWidth+2)bad.push([id,b.id||b.innerText.slice(0,33),b.clientWidth,b.scrollWidth])
+     }
+    }
+    bag();fit('bag')
+    travelAlbum();fit('travel')
+    for(let n=0;n<3;n++){portBook.book([4,1,5][n],n);fit(n)}
+    return bad
+   },[lang,textSize])
+   if(over.length)issues.push([width,lang,over])
+   if(lang==='en'||width===320)await shot(lang+width)
+   await press('Escape')
+  }
+ }
+ assert.deepEqual(issues,[])
+ return {mode,visits:140,screens:12,stitches:370,postcards:2}
+}

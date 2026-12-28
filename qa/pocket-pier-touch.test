@@ -1,0 +1,94 @@
+// Choose against a real mirrored window. Answers here are independent of
+// glassCell(), so we notice if one artist's side is accidentally reversed.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=k=>p.screenshot({path:dir+'/lantern-'+tag+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap({timeout:7100})
+ const cell=n=>'[data-prism="'+n+'"]',hit=n=>tap(cell(n))
+ const idle=()=>p.waitForFunction(()=>!target&&!modal.open&&!travelTimer&&$('daybreak').hidden&&$('landfall').hidden)
+ const ready=()=>p.waitForFunction(()=>!!$('paperWindow'),null,{timeout:18000})
+ const dims=async(width,height,k)=>{
+  await p.setViewportSize({width,height})
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+  const spill=await p.evaluate(()=>{
+   const issues=[]
+   for(const n of document.querySelectorAll('#paperWindow,#paperWindow p,#paperWindow button,#body,#lightReply,#actions button')){
+    if(n.clientWidth&&n.scrollWidth>n.clientWidth+2)issues.push([n.id||n.textContent,n.clientWidth,n.scrollWidth])
+   }
+   return issues
+  })
+  await shot(k+width)
+  assert.deepEqual(spill,[],k+width+' overflow')
+ }
+ const state=()=>p.evaluate(()=>[S.n,S.craft,S.money,S.receipts.length,crew.on,S.lang])
+ const saved=duo=>[9,{pane:'15714462',beats:'2210',lights:'1142'},30,0,duo,'zh']
+ const button='#actions .primary'
+ await p.evaluate(()=>{
+  stop()
+  Object.assign(S,{lang:'en',d:2,x:16.5,z:18.3,n:9,found:finds.slice(0,27).map(f=>f.i),room:'',walkIn:false,
+   audio:false,stroll:false,calm:true,transitions:false,textSize:150,craft:{pane:'15714462',beats:'2210'}})
+  if(!save())throw Error('bad fixture')
+  refresh();crew.join('k')
+ })
+ try{
+  await idle();await tap('#gomap');await tap('#near [data-walk=littlePier]');await ready()
+  await hit(0);await hit(2)
+  assert.ok(await p.locator(cell(2)+'.no').count())
+  assert.equal(await p.locator(cell(0)).getAttribute('aria-pressed'),'true')
+  await tap('#actions button:first-child')
+  assert.ok(await p.locator(cell(3)+'.guide').count())
+  await dims(1400,910,'guide')
+  await p.evaluate(()=>{window.oldTile=document.querySelector('[data-prism="3"]')})
+  await changeLanguage(p,'dialog','tap')
+  await p.evaluate(()=>window.oldTile.click())
+  assert.equal(await p.locator(cell(0)).getAttribute('aria-pressed'),'true')
+  assert.match(await p.locator(cell(3)).getAttribute('aria-label'),/右外格/)
+  assert.match(await p.locator('#modal').innerText(),/小小碼頭/)
+  await dims(320,568,'mobile')
+  const free=await p.evaluate(()=>{
+   const hdr=document.querySelector('#modal header').getBoundingClientRect(),bottom=modal.getBoundingClientRect().bottom
+   return Array.from(document.querySelectorAll('.pearlSky,#pierGlass,#lightReply,#actions button:not([disabled])')).every(n=>{
+    const b=n.getBoundingClientRect()
+    return b.top>=hdr.bottom-1&&b.bottom<=bottom
+   })
+  })
+  assert.ok(free,'both hands can see the lamps, glass, message and usable controls')
+  await hit(3);await hit(4);await hit(7)
+  await tap('#actions button:nth-child(2)')
+  await hit(6);await p.keyboard.press('d')
+  await dims(390,844,'middle')
+  await p.keyboard.press('ArrowRight');await p.keyboard.press('a')
+  await dims(844,390,'landscape')
+  assert.ok(await p.locator(button).isDisabled())
+  await hit(14);await hit(13)
+  assert.ok(await p.locator(button).isEnabled())
+  await dims(850,960,'ready')
+  await p.evaluate(()=>{window.once=$('actions').lastElementChild})
+  await tap(button);await idle();await p.evaluate(()=>window.once.click())
+  assert.deepEqual(await state(),saved(true))
+  await shot('bench')
+  await p.reload();await idle();assert.deepEqual(await state(),saved(false))
+  await p.setViewportSize({width:1240,height:782})
+  await tap('[data-pin=littlePier]');await ready()
+  for(const k of ['d','ArrowLeft','a','ArrowRight','d','ArrowLeft','a','ArrowRight'])await p.keyboard.press(k)
+  assert.ok(await p.locator(button).isEnabled())
+  await p.evaluate(()=>{
+   const old=Storage.prototype.setItem
+   Storage.prototype.setItem=function(k,v){if(k.startsWith(keyname+slot+'-'))throw Error('blocked')
+    return old.call(this,k,v)}
+  })
+  await tap(button);await idle();assert.deepEqual(await state(),saved(false))
+  await p.reload();await idle();assert.deepEqual(await state(),saved(false))
+  await tap('[data-pin=littlePier]');await ready()
+  await shot('solo')
+  return {tag,light:'1142',summary:'Map walk, touch, hint, redraw, colour, two halves, all orientations, keys, Undo, double confirm, read-back, failed write.'}
+ }catch(e){
+  await shot('fail')
+  console.log(await p.evaluate(()=>[S.n,S.x,S.z,!!target,S.lang,S.craft,crew.on,$('modal').innerText.slice(0,170)]));throw e
+ }
+}
+

@@ -1,0 +1,33 @@
+#stick{pointer-events:none;position:fixed;z-index:3;translate:-50% -50%;width:94px;height:94px;border-radius:50%;border:3px solid #fffbe5;background:#22465555;box-shadow:0 2px 0 #60354066,inset 0 0 0 4px #fff6d477;display:grid;place-items:center}
+#stick i{width:39px;height:39px;border:3px solid #693e37;background:#ffe082;border-radius:50%;box-shadow:inset 0 4px #fff4bc,0 4px #ba5d35}
+#pins .flightPin{display:flex;gap:3px;align-items:center;padding:3px 9px}
+#pins .flightPin::before,#pins .flightPin::after{left:14px}
+/* The waterline also frames the loading illustration on short screens. */
+#daybreak,#landfall{position:fixed;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+#daybreak{background:linear-gradient(#74dae9,#b8f4ec 60%,#ffeebb 82%)}
+#daybreak:before{content:"";position:absolute;inset:calc(50% + min(16.3vw,13vh,105px)) 0 0;background:linear-gradient(#46d4d1,#1ab7c9);border-top:4px solid #fffbe5}
+#daybreak .morning{text-align:center;width:min(520px,90vw,71vh);position:relative;transform:translateY(-4%)}
+#daybreak .bayLogo{color:#fff6ca;font-size:min(72px,12vw,10vh);font-weight:1000;letter-spacing:-.02em;line-height:1.05;-webkit-text-stroke:min(8px,1.3vw,1vh) #60394b;paint-order:stroke fill;text-shadow:0 .08em #f08446,0 .14em #58364a;transform:rotate(-3deg)}
+#daybreak small{display:block;font-size:.42em;color:#0a6c7e;letter-spacing:.13em;margin: .64em 0 .07em;-webkit-text-stroke:5px #fff6cb;text-shadow:none}
+.sailScene{display:block;width:100%;overflow:visible}
+.kiteFlight,.boatRock{transform-box:fill-box;transform-origin:center;animation:kiteSoar 1.64s infinite ease-in-out alternate}
+.boatRock{animation:boatRock 1.16s infinite alternate ease-in-out}
+#launchStatus,#placeStamp{color:#563449;border:3px solid #69393a;border-radius:40px;background:#fff8d8;box-shadow:inset 0 -5px #ffda74,0 4px #b57436;font-weight:850}
+#launchStatus{display:inline-block;font-size:clamp(14px,2.4vh,21px);margin-top:5px;padding:.52em 1.2em .71em}
+#launchStatus:after{content:'';display:inline-block;width:.42em;height:.42em;border-radius:100%;margin:0 .94em 0 .8em;background:#ef6040;box-shadow:-.61em 0 #edbc36,.61em 0 #34aaa6;animation:seeds .5s alternate infinite}
+#daybreak.depart{animation:morningOut .85s both}
+@keyframes kiteSoar{from{transform:translate(14px,4px) rotate(-8deg)}to{transform:translate(-7px,-9px) rotate(8deg)}}
+@keyframes boatRock{from{transform:rotate(4deg)}to{transform:rotate(-3deg) translateY(3px)}}
+@keyframes seeds{to{transform:translateY(-4px)}}
+@keyframes morningOut{0%,42%{opacity:1}100%{opacity:0;transform:scale(1.08)}}
+#landfall{isolation:isolate}
+.cloudBank{background:#effff5;position:absolute;left:-2%;top:-4%;width:56%;height:108%;filter:drop-shadow(0 5px 10px #709fa650);--away:-128%}
+.cloudBank:nth-child(2){left:auto;right:-2%;--away:128%;transform:rotate(180deg)}
+.cloudBank:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 30% 53%,#fff 0 21%,transparent 22%) 0 0/63% 40%,radial-gradient(ellipse at 54% 61%,#fff 0 19%,transparent 20%) 0 0/63% 40%,radial-gradient(ellipse at 41% 70%,#fff 0 23%,transparent 24%) 0 0/63% 40%;opacity:.82}
+.cloudBank:after{content:'';position:absolute;right:-10vw;top:0;width:20vw;height:100%;background:radial-gradient(ellipse at 30% 50%,#effff5 60%,transparent 61%) center/100% 31%}
+#landfall.unfold .cloudBank{animation:partClouds .51s cubic-bezier(.33,.12,.31,1) both}
+#placeStamp{position:relative;display:flex;gap:9px;align-items:center;padding:6px 20px 9px 9px;font-size:clamp(17px,3.8vw,24px);max-width:92vw}
+#placeStamp .routeStamp{width:67px;height:47px;border-radius:30px;border:2px solid #644143}
+#landfall.unfold #placeStamp{animation:stampFloat 1.08s both ease-in-out}
+@keyframes partClouds{to{translate:var(--away) 0}}
+@keyframes stampFloat{0%{transform:rotate(-6deg) scale(.83)}26%{transform:rotate(-1deg) scale(1.04)}55%{opacity:1;transform:translateY(-5vh)}100%{opacity:0;transform:translateY(-15vh)}}

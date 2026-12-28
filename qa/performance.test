@@ -1,0 +1,64 @@
+// About six minutes per renderer. Run only in qa/play.cjs's isolated offline browser.
+// Measures game draws, not every browser refresh or GPU execution time.
+module.exports=async page=>{
+ const results=[]
+ const renderer=await page.evaluate(()=>world.is3d?'3d':'pixel')
+ const walk=async d=>page.evaluate(async d=>{
+  stop()
+  Object.assign(S,{d,x:20,z:17,audio:false,room:''});refresh()
+  const frame=()=>new Promise(requestAnimationFrame)
+  for(let i=0;i<15;i++)await frame()
+  const metrics=()=>({...world.stats(),heapBytes:performance.memory?.usedJSHeapSize??null})
+  const before=metrics(),draw=world.draw,gaps=[]
+  let last=performance.now(),start=last,count=0,steps=0,distanceCovered=0
+  const points=d<4?finds.filter(o=>o.d===d):markers.map(m=>m.o).filter(o=>!o.wall&&o.id)
+  if(points.length<3)throw Error('Missing walking route '+d)
+  world.draw=(t,moving)=>{
+   const now=performance.now()
+   gaps.push(now-last);last=now;count++
+   draw(t,moving)
+  }
+  try{
+   while(last-start<60000){
+    if(!target)walk(points[steps++%points.length])
+    const x=S.x,z=S.z
+    await frame()
+    distanceCovered+=Math.hypot(S.x-x,S.z-z)
+    if(performance.now()-start>85000)throw Error('Stalled walk '+d)
+    if(travelTimer||S.d!==d||S.room||modal.open||activeRide)throw Error('Walk left district '+d)
+    if(!valid(S.x,S.z))throw Error('Blocked walk '+[d,S.x,S.z])
+   }
+   const elapsed=last-start
+   gaps.sort((a,b)=>a-b)
+   if(distanceCovered<100)throw Error('Short walk '+[d,distanceCovered])
+   return {view:world.is3d?'3d':'pixel',district:districtName(d),routes:steps,metres:+distanceCovered.toFixed(1),seconds:elapsed/1000,
+    fps:+(1000*count/elapsed).toFixed(2),median:+gaps[count>>1].toFixed(2),
+    p95:+gaps[Math.floor(count*.95)].toFixed(2),worst:+gaps.at(-1).toFixed(2),
+    over40ms:gaps.filter(ms=>ms>40).length,before,after:metrics()}
+  }finally{world.draw=draw;stop()}
+ },d)
+ for(const d of [0,1,2,3,4,5]){
+  const row=await walk(d)
+  results.push(row)
+  console.log(JSON.stringify(row))
+ }
+ const trips=await page.evaluate(async()=>{
+  const settle=async()=>{for(let i=0;i<10;i++)await new Promise(requestAnimationFrame)}
+  const metrics=()=>({...world.stats(),heapBytes:performance.memory?.usedJSHeapSize??null})
+  Object.assign(S,{d:0,x:20,z:23})
+  refresh();await settle()
+  const before=metrics(),repeat=[]
+  for(let i=0;i<20;i++){
+   const d=i%2===0?2:0
+   travel(d);$('skip').click();await settle()
+   if(S.d!==d||travelTimer||!valid(S.x,S.z))throw Error('Flight failed '+i)
+   if(!d)repeat.push(metrics())
+  }
+  const after=repeat.at(-1)
+  if(S.flights!==20||repeat.some(r=>['objects','geometries','textures','buffers','pixels'].some(k=>r[k]!==after[k])))
+   throw Error('Unexpected growth in scene resources')
+  return {view:world.is3d?'3d':'pixel',flights:S.flights,returns:repeat.length,before,after}
+ })
+ console.log(JSON.stringify(trips))
+ return renderer+' six walks and ten return flights, '+results.length+' samples'
+}

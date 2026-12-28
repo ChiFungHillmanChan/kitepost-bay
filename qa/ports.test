@@ -1,0 +1,115 @@
+// Play every puzzle via its own buttons. No solution state is injected.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=key=>p.screenshot({path:'output/playwright/voyage-'+mode+'-'+key+'.png'})
+ p.on('pageerror',e=>console.error(e.stack))
+ const tours=await p.evaluate(()=>{
+  S.transitions=false;crew.join('z')
+  return Object.values(venues).map(r=>[r.id,r.d,r.game])
+ })
+ const completed=new Set()
+ const run=async id=>p.evaluate(id=>{
+  const r=venue(id)
+  if(S.room!==id||!$('portPlay'))throw Error('Not at '+id+' · '+S.d+' · '+S.room)
+  const tap=q=>{
+   const b=typeof q==='string'?document.querySelector(q):q
+   if(!b)throw Error('No move '+q+' '+$('body').innerText)
+   b.click()
+  }
+  const go=k=>tap('[data-play="'+k+'"]')
+  // Change language with a partially solved board.
+  const hint=()=>tap('#actions .primary')
+  hint()
+  let moves=0
+  while($('portPlay')&&moves++<95){
+   if(moves===3||moves===7)switchLanguage()
+   switch(r.game){
+    case 'type':{
+     const next=document.querySelector('.typist .lit')
+     const letter=next.textContent
+     document.body.dispatchEvent(new KeyboardEvent('keydown',{key:letter,bubbles:true}))
+     break
+    }
+    case 'guard':{
+     const goal=Array.from(document.querySelectorAll('.guardLane'),el=>[...el.querySelector('div').querySelectorAll('svg')].map(s=>s.firstElementChild.getAttribute('fill')))
+     for(let i=0;i<2;i++){
+      const dest=goal.findIndex(x=>x.includes(['#ffdc4a','#64daf8'][i]))
+      const pos=[...document.querySelectorAll('.guardLane')].findIndex(e=>e.querySelector('.f'+i))
+      go(i+(pos>dest?'L':pos<dest?'R':'!'))
+     }
+     goIfReady()
+     break
+    }
+    case 'pairs':{
+     const next=document.querySelector('.portPairs .suggest,.portPairs .down.suggest')||document.querySelector('.portPairs .down')
+     tap(next);break
+    }
+    case 'serve':{
+     const next=document.querySelector('.addPortion .suggest')
+     if(next)tap(next);else go('serve')
+     break
+    }
+    case 'weight':{
+     const [one,two]=document.querySelector('.portClue').innerText.match(/\d+/g)
+     go(one);go(two);break
+    }
+    default:tap('#portPlay .suggest')
+   }
+  }
+  function goIfReady(){if(document.querySelector('[data-play=fire]'))go('fire')}
+  if(!document.querySelector('.passport')||!worldClear(r)||!$('firstToy')?.innerText.includes(modelName(r)))throw Error('Not complete '+id+' '+$('body').innerText)
+  if(S.lang==='zh')switchLanguage()
+  const a=secretDoor(r)
+  if(a){
+   const walk=id=>{
+    if(id)walkTo(id)
+    for(let i=0;i<500&&target;i++)advance(.06)
+   }
+   if(!$('friendLink')?.innerText.includes(residentName(a)))throw Error('No welcome '+a.id)
+   const departed=$('friendLink').onclick
+   tap('#friendLink')
+   walk()
+   if(S.room!==a.id)throw Error('Door closed '+S.room+' for '+id)
+   walk('host')
+   const line=()=>document.querySelector('.roomMemory')?.innerText
+   if(!line())throw Error('No reply '+a.id)
+   const english=line()
+   switchLanguage()
+   if(!line()||line()===english)throw Error('Reply not translated '+a.id)
+   switchLanguage();closePanel()
+   walk('exit')
+   departed()
+   if(S.room!==id||target||modal.open)throw Error('Return to '+id)
+  }else closePanel()
+  return S.stamps.length
+ },id)
+ for(const [i,[id,d,game]] of tours.entries()){
+  await p.evaluate(id=>{
+   const r=venue(id)
+   visitVenue(r,true)
+   if(travelTimer)$('skip').click()
+   for(let i=0;i<500&&target;i++){
+    advance(.065)
+    if(!valid(S.x,S.z))throw Error('Route collision '+id+' '+[S.x,S.z])
+   }
+   if(!modal.open||!$('portPlay'))throw Error('No game at '+id+' '+[S.d,S.room,S.x,S.z])
+  },id)
+  if(!completed.has(game)){await shot(game);completed.add(game)}
+  const beforeXP=await p.evaluate(()=>town.xp())
+  assert.equal(await run(id),i+1,id)
+  assert.equal(await p.evaluate(()=>town.xp()),beforeXP+10,'first stamp '+id)
+  if(!i){
+   await p.evaluate(()=>startPortGame(venue(S.room)))
+   assert.equal(await run(id),1)
+   assert.equal(await p.evaluate(()=>town.xp()),beforeXP+13,'first port replay')
+  }
+ }
+ const check=()=>p.evaluate(()=>[S.d,S.room,S.money,S.stamps.length,new Set(S.stamps).size,S.receipts.length,crew.on])
+ assert.deepEqual(await check(),[15,'library',30,30,30,0,true])
+ await p.reload()
+ assert.deepEqual(await check(),[15,'library',30,30,30,0,false])
+ await p.evaluate(()=>worldChart())
+ await shot('complete')
+ return [mode,'30 visits and stamps, replay, travel, language changes and reload',Array.from(completed)]
+}

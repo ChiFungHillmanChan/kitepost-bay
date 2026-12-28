@@ -1,0 +1,143 @@
+/* A bright workbench beside the same three-sided room players walk into. */
+#modal:has(#dollhouse){position:fixed;top:max(2dvh,50dvh - 378px);bottom:auto;margin:0 auto;width:min(944px,97vw);max-width:97vw;max-height:min(94dvh,760px)}
+#modal:has(#dollhouse) header{padding:7px 13px 8px 18px}
+#modal:has(#dollhouse) #body{padding:11px 12px 14px}
+#dollhouse{position:relative;isolation:isolate;overflow:clip;font-size:calc(16px * var(--reader));font-weight:750;user-select:none;line-height:1.26;padding-bottom:4px}
+#dollhouse button{display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;gap:6px;min-height:40px;min-width:0;line-height:1.16;font-size:.95em}
+#dollhouse button:focus-visible{outline-offset:-4px}
+#dollhouse svg{flex:none}
+#dollhouse .decorSplit{display:grid;grid-template-columns:minmax(0,1fr) 29%;gap:12px;align-items:start}
+#deck{overflow:hidden;position:relative;aspect-ratio:5/4;border:3px solid var(--line);border-radius:20px;background:#73d8d4;touch-action:none;box-shadow:0 3px #aa6939}
+#miniRoom,#miniRoom canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#deck .floor{position:absolute;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(6,1fr);touch-action:none}
+#deck .floor button{cursor:default;display:block;min-width:0;min-height:0;margin:0;padding:0;border:0;outline-offset:-4px;border-radius:3px;background:none;box-shadow:none;touch-action:none;transform:none}
+#deck .floor button.filled{cursor:grab}
+#deck .floor button.fixed{cursor:pointer}
+#deck .floor button:focus-visible{outline:3px solid #036eda;background:#fff7d87d;z-index:2}
+#dollhouse.placing .floor button{cursor:crosshair;box-shadow:inset 0 0 0 1px #fff9d866}
+@media(hover:hover){
+ #dollhouse:not(.dragging) .floor button:is(.fixed,.filled):hover,
+ #dollhouse.placing:not(.dragging) .floor button:hover{background:#fff7ac45;box-shadow:inset 0 0 0 2px #fffbc2}
+}
+#dollhouse.dragging *{cursor:grabbing}
+#floorDrop{position:absolute;display:block;pointer-events:none;border:3px solid;border-radius:9px;box-shadow:0 0 0 2px #fff9e6,inset 0 0 0 1px white}
+#floorDrop.fits{background:#52ff6c55;border-color:#118548}
+#floorDrop.blocked{background:repeating-linear-gradient(45deg,#ff262697 0 6px,#ff89896f 6px 11px);border-color:#ca1818}
+#floorDrop>svg{position:absolute;border-radius:50%;background:#fffefa;outline:2px solid #663633;right:-9px;top:-13px;width:clamp(16px,2.7vw,27px);height:auto}
+#floorDrop span{position:absolute;inset:0;display:grid;place-items:center}
+#floorDrop span svg{width:clamp(15px,3vw,30px);height:auto;filter:drop-shadow(0 2px 0 #522a3266)}
+#dragCopy{position:absolute;width:80px;transform:translate(-50%,-73%);pointer-events:none;filter:drop-shadow(0 4px 2px #60292788);z-index:3}
+#dragCopy svg{display:block;width:100%;height:auto}
+#cupboard{position:relative;min-width:0;background:#ce8550;box-shadow:inset 0 0 0 4px #f8ae68,0 3px #753b27;border:3px solid #733d28;border-radius:20px;padding:0 9px 12px;align-self:stretch;display:flex;flex-direction:column}
+#cupboard.returnHere:after{content:attr(data-drop);position:absolute;inset:3px;background:#dbfff4e8;font-size:1.2em;display:grid;place-items:center;text-align:center;color:#125d4e;outline:3px dashed #16776a;outline-offset:-8px;border-radius:16px;padding:16px;pointer-events:none}
+#cupboard .crateHeading{display:flex;align-items:center;gap:6px;color:#5b2a21;padding:8px 13px;background:#ffdc79;border-radius:17px 17px 0 0;border-bottom:3px solid #773b2a;margin:0 -9px 10px}
+#cupboard .crateHeading strong{font-size:1.13em;font-weight:950}
+#cupboard .crateHeading small{margin-left:auto;white-space:nowrap;font-size:.85em}
+#furnitureRack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));flex:1;gap:10px 6px}
+#furnitureRack button{min-height:60px;position:relative;flex-direction:column;background:#ffeab2;border-color:#763f2d;box-shadow:inset 0 5px #ffd783,0 3px #7c3929;padding:5px 3px 8px;touch-action:none;cursor:grab;gap:0}
+#furnitureRack button span{width:100%;display:flex;justify-content:center;align-items:center;max-height:90px;flex:1;min-height:0;overflow:hidden}
+#furnitureRack button :is(svg,canvas){max-height:100%;max-width:100%;width:100%;display:block;pointer-events:none}
+#furnitureRack button b{font-weight:900;color:#753b30;font-size:.92em}
+#furnitureRack button[aria-pressed=true]{background:#acf6dc;box-shadow:inset 0 0 0 4px #23bc96,0 3px #6b3926}
+#furnitureRack .newDecor{background:#fff9dc;cursor:pointer;touch-action:manipulation}
+#furnitureRack .newDecor svg{width:62%}
+#cratePages{display:flex;justify-content:space-between;align-items:center;margin-top:11px;padding:0 6px;color:#482227}
+#cratePages:empty{display:none}
+#cratePages button{min-height:33px;padding:5px 14px}
+#fitting,#homeDoors,#smallLinks,#moveTools{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:7px}
+#fitting{margin:13px 0 8px;padding:6px 10px;background:#f9eac7;border-radius:15px;min-height:54px}
+#floorHelp{display:flex;align-items:center;gap:6px;color:#71472d;flex:1 1 24%;font-size:.96em;min-width:130px}
+#fitting:has(.fits){background:#c6f6cb}
+#floorHelp.fits{color:#155f36}
+#fitting:has(.blocked){background:#ffdcce}
+#floorHelp.blocked{color:#9d291e}
+#moveTools{justify-content:flex-start}
+#moveTools button{padding:6px 9px}
+#moveTools #moveSet:enabled{background:#81e390}
+#homeDoors{margin-top:11px}
+#homeDoors button{flex:auto;background:#fff9db}
+#homeDoors .primary{background:#ffce50}
+#smallLinks{margin-top:11px;gap:6px 15px}
+#smallLinks button{padding:3px;min-height:27px;border:0;background:transparent;color:#245d68;box-shadow:none;font-size:.86em}
+#smallLinks button:is(:hover,:focus-visible){text-decoration:underline}
+#dollhouse .paperRoom{background:#55d0cf}
+.paperFloor,.paperWall,.paperPiece,.floorRug,.doorStep{position:absolute}
+.paperWall{left:4.9%;width:90.2%;top:3.5%;height:21%;border:solid 4px var(--wallTrim);background:#ffe7ac;display:flex;justify-content:space-around;align-items:center}
+.paperWall i{width:20%;height:80%;background:linear-gradient(transparent 46%,white 46% 54%,transparent 54%),linear-gradient(to right,#81e8f9 47%,white 47% 53%,#81e8f9 53%);border:3px solid #be7742}
+.paperWall b{width:11%;aspect-ratio:1;background:linear-gradient(#75391e,#75391e) 50% 27%/7% 39% no-repeat,linear-gradient(#75391e,#75391e) 70% 50%/30% 7% no-repeat,#fffade;border-radius:50%;border:4px solid var(--wallTrim)}
+.paperFloor{background:repeating-linear-gradient(#f8be74 0 calc(8.333% - 1px),#d09356 calc(8.333% - 1px) 8.333%);outline:4px solid #7f4833;box-shadow:0 8px var(--wallTrim)}
+.floorRug{left:25%;top:33%;width:50%;height:39%;display:grid;place-content:center;grid-template-columns:repeat(8,6%);grid-template-rows:repeat(8,11%);background:var(--wallTrim);border:3px solid #fff1c2}
+.paperPiece{display:grid;place-items:center}
+.paperPiece svg{display:block;position:absolute;max-width:98%;max-height:125%;bottom:9%;width:100%}
+.doorStep{left:38%;width:24%;height:9%;bottom:-4%;background:#925927;border:3px solid #d1924d}
+.doorStep:after{content:'';position:absolute;left:44%;width:12%;aspect-ratio:1;rotate:45deg;border-bottom:3px solid white;border-right:3px solid white}
+@media(max-width:840px),(max-height:650px){
+ #dollhouse{font-size:calc(14px * var(--reader))}
+ #dollhouse button{font-size:.9em;padding:4px 6px;min-height:34px;gap:4px}
+ #furnitureRack button{gap:0;padding:3px}
+ #furnitureRack button span{max-height:65px}
+ #dollhouse .decorSplit{gap:7px}
+ #cupboard{padding:0 5px 8px}
+ #cupboard .crateHeading{margin:0 -5px 6px;font-size:.9em;padding:6px}
+ #furnitureRack{gap:7px 4px}
+ #smallLinks button{min-height:28px}
+}
+#deck,#deck .floor{touch-action:pan-y}
+#dollhouse:not(.placing) .floor button:not(.filled){touch-action:pan-y}
+@media(max-width:650px) and (min-height:471px),(max-width:545px){
+ #modal:has(#dollhouse) #body{padding:7px 8px 11px}
+ #dollhouse .decorSplit{grid-template-columns:1fr}
+ #cupboard{padding:0 5px 7px}
+ #cupboard .crateHeading{margin-bottom:3px;padding:2px 8px;font-size:.87em;border-bottom-width:2px}
+ #cupboard .crateHeading svg{width:20px;height:20px}
+ #furnitureRack{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,1fr)}
+ #furnitureRack button{border-radius:10px;padding:2px;min-height:47px}
+ #furnitureRack button span{height:37px;max-height:45px;flex:none}
+ #furnitureRack button :is(svg,canvas){width:100%;height:100%;object-fit:contain}
+ #dollhouse.placing:not(.dragging) #cupboard{display:none}
+ #fitting{margin:8px 0;padding:4px 6px;gap:4px}
+ #floorHelp{font-size:.84em;min-width:100%}
+ #moveTools{gap:5px;justify-content:center}
+ #moveTools button svg{width:19px}
+ #homeDoors{gap:6px}
+ #smallLinks{gap:2px 8px}
+}
+@media(min-width:546px) and (max-height:470px){
+ #modal:has(#dollhouse){width:min(200dvh,97vw)}
+ #dollhouse .decorSplit{grid-template-columns:minmax(0,min(54%,88dvh)) minmax(0,1fr)}
+ #furnitureRack{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,1fr)}
+ #furnitureRack button span{height:40px;max-height:56px;flex:none}
+ #dollhouse.placing:not(.dragging) .decorSplit{align-items:stretch}
+ #dollhouse.placing:not(.dragging) #cupboard{display:none}
+ #dollhouse.placing:not(.dragging){display:grid;grid-template-columns:minmax(0,min(54%,88dvh)) minmax(0,1fr);gap:8px}
+ #dollhouse.placing:not(.dragging) .decorSplit{display:contents}
+ #dollhouse.placing:not(.dragging) #fitting{margin:0;padding:5px;align-content:center}
+ #dollhouse.placing:not(.dragging) :is(#homeDoors,#smallLinks){grid-column:1/-1}
+ #dollhouse.placing:not(.dragging) #moveTools{gap:7px}
+ #dollhouse.placing:not(.dragging) #moveTools button{font-size:.82em}
+ #dollhouse.placing:not(.dragging) #moveTools svg{width:20px}
+ #furnitureRack button :is(svg,canvas){width:100%;height:100%;object-fit:contain}
+}
+.paperPiece img{display:block;position:absolute;inset:auto 0 0;width:100%;image-rendering:pixelated;pointer-events:none}
+#miniRoom{isolation:isolate}
+#deck .roomSuggestion:after{content:"★";display:grid;place-items:center;margin:auto;inline-size:73%;aspect-ratio:1;border-radius:50%;color:#fff8c3;font-size:clamp(13px,3vw,26px);font-weight:900;background:#087860;box-shadow:0 0 0 2px #fffcdd}
+#furnitureRack .pixelOutfit{image-rendering:pixelated}
+#dollhouse.placing #floorHelp{flex-basis:31%}
+@media(max-width:545px){
+ #dollhouse.placing #floorHelp{flex-basis:100%}
+}
+#deck .floor .roomSuggestion{position:relative;z-index:3}
+#deck .floor .roomSuggestion:after{max-height:82%;max-width:68%;line-height:1;pointer-events:none}
+
+#fitting #nudgeRow:not([hidden]){display:grid;grid-template-columns:44px 44px minmax(43px,1fr) 44px 44px;grid-gap:5px;align-items:center;margin-inline:auto;max-width:284px;flex:1 0 min(100%,239px)}
+#nudgeRow output{text-align:center;font-size:.94em;white-space:nowrap;color:#402f44;font-variant-numeric:tabular-nums}
+#nudgeRow [data-nudge]{min-height:44px;height:44px;width:44px;padding:0;font-family:system-ui,sans-serif;font-size:23px;font-weight:bold;background:#fffdf3;color:#07596b}
+#nudgeRow [aria-disabled=true]{opacity:.53;cursor:default;box-shadow:none}
+#nudgeRow [aria-disabled=true]:focus-visible{opacity:1}
+@media(max-width:545px),(max-height:470px){#dollhouse.placing #floorHelp{flex-basis:100%}}
+
+
+@media(min-width:546px) and (max-height:470px) and (max-width:672px){
+ #dollhouse.placing:not(.dragging){grid-template-columns:minmax(0,1fr) minmax(257px,46%)}
+}
+

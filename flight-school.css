@@ -1,0 +1,48 @@
+#flightDesk{display:grid;gap:.54em;line-height:1.36;text-align:center;color:#563341}
+#flightDesk button{font-size:inherit;min-height:44px;line-height:1.24;overflow-wrap:anywhere;border:2px solid #814131;border-radius:14px;padding:.4em .33em;color:#563341;background:#fff7d6;box-shadow:0 3px #b36746}
+#flightDesk button:not(:disabled):hover,#flightDesk button[aria-pressed=true]{background:#ffdd78;color:#492131}
+#flightDesk button[aria-pressed=true]{border-color:#743348;box-shadow:0 3px #843149}
+#flightDesk p{margin:.23em 0}
+.pilotSteps,.pilotRoutes,.pilotMeters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.36em}
+.pilotMeters{grid-template-columns:1fr 1fr}
+.pilotMeters span,.pilotGoal{font-weight:bold;padding:.42em;background:#ffdeb3;border-radius:14px;overflow-wrap:anywhere}
+.pilotMeters span:last-child{background:#d4f5ff}
+.pilotMeters .hit{color:#195539}
+.pilotSteps>button[disabled]{opacity:1}
+.pilotSteps>button[aria-pressed=true]::after{content:"";display:block;margin:4px auto 0;width:1.2em;height:4px;border-radius:4px;background:#af4f39}
+.pilotNotes{display:flex;align-items:center;gap:.4em;text-align:left}
+.pilotNotes canvas{width:min(32%,131px);height:auto;image-rendering:pixelated;flex-shrink:0}
+.pilotNotes>div{min-width:0;overflow-wrap:anywhere}
+#flightDesk .pilotGoal{background:#2c6168;color:#fffadc}
+.pilotBoard{justify-self:center}
+#flightDesk .pilotRoutes button{display:grid;gap:.25em}
+#flightDesk .pilotRoutes button:disabled{opacity:1;background:#f4e7d6;color:#806052;border:2px dashed #ba8e6e;box-shadow:none}
+.pilotRoutes button small{font-weight:bold;font-size:.93em}
+@media(max-width:460px){
+ .pilotRoutes{grid-template-columns:1fr 1fr}
+ .pilotSteps{display:flex;flex-wrap:wrap;gap:.35em}
+ #flightDesk .pilotSteps button{padding:.27em .16em;min-width:max-content;flex:1 0 auto;overflow-wrap:normal}
+ #flightDesk .pilotSteps>button[aria-pressed=true]::after{display:inline-block;margin:auto .16em;width:.45em;height:.45em;border-radius:50%}
+ .pilotNotes canvas{width:26%}
+}
+
+#bayGuide{display:inline-block;flex:none;width:clamp(94px,24vw,153px)}
+#bayGuide canvas{display:block;width:100%;height:auto}
+
+@media(max-height:545px),(max-width:600px){
+ #pins .wingTool .wingCaption{display:none}
+ #pins button.person.wingTool{max-width:28vw;padding-inline:5px;line-height:1.1}
+}
+@media(max-width:375px){
+ .pilotNotes{display:block;text-align:center}
+ .pilotNotes canvas{width:40%;float:left;margin-right:.2em}
+ #flightDesk .pilotGoal{font-size:.95em}
+ .pilotMeters{grid-template-columns:1fr}
+}
+
+/* Keep the door lettering on one line so it clears the courier's cap. */
+@media (max-width:680px),(max-height:470px){
+ #pins .door.flightDoor em{max-width:none;white-space:nowrap;font-size:11.5px;margin-inline:4px}
+ #pins .door.flightDoor{min-height:29px}
+ #pins .door.flightDoor span{vertical-align:-3px}
+}

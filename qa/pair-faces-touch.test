@@ -1,0 +1,63 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const {mode,prepare,wait,move,change,tap,shot,resize,score,finish,measure}=await require('./counter-trip.cjs')(p)
+ const problems=[],rooms=['hospital','aquarium','palace']
+ const large=[[320,568],[390,844],[844,390],[568,320],[810,1080],[1350,850]]
+ const layout=async tag=>{
+  const s=await measure()
+  if(s.miss.length||s.overflow.length||s.min<41)problems.push([tag,s.miss,s.overflow,s.min])
+  return s.xy
+ }
+ for(const [w,h] of large){
+  await resize(w,h)
+  const tag='pairs-'+w
+  await prepare('hospital')
+  const base=await layout(tag)
+  await move(0);await wait()
+  const open=await layout(tag+'-first')
+  if(JSON.stringify(base)!==JSON.stringify(open))problems.push([tag,'shift',base[0],open[0]])
+  assert.match(await p.locator('[data-play="0"]').getAttribute('aria-label'),/Rabbit/)
+  await shot(tag+'-one')
+  await move(1)
+  assert.equal(await score(),'0/6')
+  const two=await layout(tag+'-wrong')
+  if(JSON.stringify(base)!==JSON.stringify(two))problems.push([tag,'wrong shift',base[0],two[0]])
+  assert.equal(await p.locator('.unpaired').count(),2)
+  await move(0);await move(6)
+  assert.equal(await score(),'1/6')
+  await change()
+  assert.equal(await p.locator('.matched').count(),2)
+  await move(3)
+  await shot(tag+'-zh')
+  await layout(tag+'-after')
+  await tap('#close')
+ }
+ for(let i=0;i<3;i++){
+  const id=rooms[i]
+  await resize(...large[5-i])
+  await prepare(id,'en',i===1,false)
+  const snapshot=()=>p.evaluate(()=>document.querySelector('.counterScene').toDataURL())
+  const first=await snapshot()
+  await p.waitForTimeout(221)
+  assert.equal(first===await snapshot(),i===1,id+' motion')
+  await move(3);await move(3)
+  assert.equal(await p.locator('.up').count(),1)
+  await change()
+  await tap('#actions .primary')
+  assert.equal(await p.locator('.suggest').getAttribute('data-play'),'9')
+  await move(9)
+  await tap('#actions .primary')
+  for(const [j,n] of [0,4,2,5,1].entries()){
+   if(j===3)await shot('friends-'+id)
+   await move(n);await move(n+6)
+   if(j!==4)assert.equal(await score(),(j+2)+'/6')
+  }
+  await p.waitForSelector('.twinDone')
+  await shot('friends-'+id+'-full')
+  await tap('#close')
+ }
+ await finish(rooms)
+ console.log(JSON.stringify(problems))
+ assert.deepEqual(problems,[])
+ return [mode,'18 pairs, six settings, mismatch, hint, held card and reload']
+}

@@ -1,0 +1,60 @@
+// One uninterrupted patrol using the large touch buttons. Change orientation
+// and language without losing either role, then make a commemorative photo.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const view=p.viewportSize(),mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const wait=f=>p.waitForFunction(f,null,{timeout:12000})
+ const tap=s=>p.locator(s).tap({timeout:6000})
+ const shot=async id=>{
+  await wait(()=>prevTime>0&&$('landfall').hidden&&$('daybreak').hidden)
+  const clipped=await p.evaluate(()=>{
+   const errors=[]
+   const choices=modal.open?'#body,#body button,#actions button,#title':'#guardStatus,#guardStatus button,.guardFire,.guardTarget,#duoTouch button,#guardP0,#guardP1'
+   for(const el of document.querySelectorAll(choices))if(el.clientWidth){
+    const r=el.getBoundingClientRect()
+    if((!modal.open&&(r.top<0||r.bottom>innerHeight))||r.x<0||r.right>innerWidth+1||el.scrollWidth>el.clientWidth+2)errors.push(el.id||el.className||el.innerText.slice(0,22))
+    if(!modal.open&&el.matches('button')&& !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))errors.push('blocked '+(el.id||el.dataset.second))
+   }
+   return errors
+  })
+  await p.screenshot({path:'output/playwright/patrol-'+mode+'-'+id+'.png'})
+  assert.deepEqual(clipped,[],id)
+ }
+ await p.evaluate(()=>{S.textSize=150;S.audio=false;S.transitions=false;hud()})
+ await tap('#crew');await shot('pair')
+ await tap('#guardDoor');await shot('map')
+ await tap('[data-patrol="7"]');await tap('#skip')
+ await wait(()=>patrol.active())
+ await shot('phone')
+ await tap('#patrolPause');await changeLanguage(p,'dialog','tap')
+ await shot('pause')
+ await tap('#actions .primary')
+ for(let i=1;i<=3;i++){
+  if(i===2){
+   await p.setViewportSize({width:view.height,height:view.width})
+   await p.waitForTimeout(290)
+   await shot('wide')
+  }
+  if(i===3){
+   await shot('crown')
+   await p.setViewportSize(view)
+   await p.waitForTimeout(280)
+   await shot('boss')
+  }
+  for(let j=0;j<46&&await p.evaluate(b=>patrol.battle?.level===b,i);j++){
+   const selector=await p.evaluate(()=>[...document.querySelectorAll('.guardFire')].find(b=>b.getAttribute('aria-disabled')==='false')?.id)
+   if(selector)await tap('#'+selector)
+   await p.waitForTimeout(173)
+  }
+  await wait(i===1?()=>patrol.battle?.level===2:i===2?()=>patrol.battle?.level===3:()=>modal.open&&!patrol.active())
+ }
+ assert.deepEqual(await p.evaluate(()=>S.patrols),['ice'])
+ await shot('win')
+ await tap('#actions .primary')
+ assert.equal(await p.locator('#postPaper').inputValue(),'4')
+ await shot('photo')
+ await tap('#close')
+ await shot('lit')
+ return 'ice'
+}

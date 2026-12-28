@@ -1,0 +1,138 @@
+// All locations and storage belong to play.cjs's isolated browser context.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pixel')
+ const shot=name=>p.screenshot({path:'output/playwright/walk-'+mode+'-'+name+'.png'})
+ const click=s=>p.locator(s).click({timeout:4400})
+ const wait=fn=>p.waitForFunction(fn,null,{timeout:4500})
+ await wait(()=>prevTime>0&&$('daybreak').hidden)
+ const [mx,my,x0]=await p.evaluate(()=>{
+  const [u,v]=world.project(18,0,19)
+  if(document.elementFromPoint(u,v)!==$('world'))throw Error('No open ground')
+  return [u,v,S.x]
+ })
+ await p.mouse.move(mx,my);await p.mouse.down();await p.mouse.move(mx+54,my)
+ await wait(()=>steering.drag&&!$('stick').hidden)
+ await p.waitForFunction(x=>S.x>x+.24,x0,{timeout:1800})
+ await p.mouse.up()
+ assert.ok(await p.evaluate(()=>!steering.drag&&$('stick').hidden&&!target&&!modal.open))
+ await p.keyboard.press('g');await wait(()=>waveAmount()>.4)
+ const [px,py]=await p.evaluate(()=>{waveStarted=-1e6;return world.project(S.x,1.16,S.z)})
+ await p.mouse.click(px,py)
+ await wait(()=>waveAmount()>.4&&!target)
+ await shot('hello')
+ const check=await p.evaluate(async()=>{
+  const ok=(result,n)=>{if(!result)throw Error(n+' at '+[S.d,S.room,S.x,S.z,$('title').innerText])}
+  const until=async(test,label)=>{
+   const end=performance.now()+5000
+   while(!test()&&performance.now()<end)await new Promise(requestAnimationFrame)
+   ok(test(),label)
+  }
+  const move=(k,n=8)=>{
+   keys.add(k)
+   for(let i=0;i<n&&keys.has(k);i++)advance(.041)
+   keys.delete(k)
+  }
+  const at=(x,z)=>{
+   ok(valid(x,z),'bad fixture '+[x,z])
+   S.x=x;S.z=z;stop()
+  }
+  // While approaching the pier and furniture, the render loop must leave
+  // the static, instanced geometry alone. Only the camera can move the pin.
+  function stable(points){
+   const proto=T.InstancedMesh.prototype,write=proto.setMatrixAt
+   let count=0,studioY
+   proto.setMatrixAt=function(...args){count++;return write.apply(this,args)}
+   try{
+    for(const point of points){
+     at(...point);world.draw(performance.now()/1000,false);updateMarkers(false)
+     if(world.is3d&&S.room==='cottage'){
+      const y=world.project(27,2.7,11)[1]
+      studioY??=y
+      ok(Math.abs(studioY-y)<.01,'desk drifted')
+     }
+     const gate=markers.find(m=>m.o.id==='gate')
+     if(gate)ok(!gate.b.hidden&&Math.abs(parseFloat(gate.b.style.top)-world.project(20,gate.h,30.5)[1])<1,'gate dipped')
+    }
+   }finally{proto.setMatrixAt=write}
+   ok(count===0,'props changed shape')
+  }
+  stable([[20,21],[20,28],[20,29.3],[20,30.8],[7.15,18.1],[7.5,14.1]])
+  at(6.98,14.09);move('d',3);ok(!S.room,'walked across door')
+  for(const [id,[x,z]] of Object.entries(doors)){
+   at(x,z+2.24);move('w')
+   ok(S.room===id&&!modal.open&&!$('landfall').hidden,'enter '+id)
+   arrival.painted();arrival.interrupt()
+   ok($('landfall').hidden,'interrupt arrival')
+   if(id==='cottage'){
+    stable([[20,20.8],[24,18.44],[27,13.33],[27,12.75]])
+    move('w',3);ok(modal.open&&$('lifecv'),'studio')
+    closePanel();move('w',2);ok(!modal.open,'desk reopened')
+    move('s',4);move('w',6);ok(modal.open,'revisit desk')
+    closePanel();at(20,20.8)
+   }
+   move('s')
+   ok(!S.room&&S.x===x&&S.z===z+1.1&&!modal.open,'exit '+id)
+  }
+  at(20,27.4);move('s')
+  ok(modal.open&&$('tripDest')&&!travelTimer,'boarding pass')
+  closePanel();move('s',2);ok(!modal.open,'boarding pass reopened')
+  at(36.9,17);move('d');ok(travelTimer,'east')
+  $('skip').click();ok(S.d===1,'outbound')
+  move('a');ok(travelTimer,'west')
+  $('skip').click();ok(S.d===0,'return')
+  for(const d of [2,4,5]){
+   Object.assign(S,{room:'',d,x:20,z:17});refresh()
+   for(const {o} of markers.slice()){
+    if(o.kind!=='ride'&&!['heart','west','east'].includes(o.id))continue
+    const [x,z]=threshold(o)
+    at(x,z+.61);move('w',4)
+    if(o.kind==='ride'){
+     ok(!modal.open&&activeRide?.id===o.id,'board '+o.id)
+     await until(()=>activeRide.time>0||activeRide.still||S.calm,'mount '+o.id)
+     $('rideHud').querySelector('[data-ac=leave]').click()
+     await until(()=>!activeRide&&valid(S.x,S.z),'leave '+o.id)
+    }else{
+     ok(modal.open,'walk to '+o.id)
+     closePanel()
+    }
+   }
+  }
+  Object.assign(S,{room:'',d:0,x:20,z:28.91});refresh();arrival.interrupt()
+  return [S.money,S.flights,S.n]
+ })
+ assert.deepEqual(check,[30,0,0])
+ await shot('pier')
+ // Actual keyboard events must work without selecting a sign or using E.
+ await p.evaluate(()=>{S.x=3.65;S.z=24.19})
+ await p.keyboard.down('w');await wait(()=>S.room==='cottage');await p.keyboard.up('w')
+ await p.waitForTimeout(132);await shot('clouds')
+ await wait(()=>$('landfall').hidden)
+ await p.evaluate(()=>{S.x=27;S.z=12.88;S.theta=Math.PI})
+ await p.waitForTimeout(200);await shot('desk')
+ await p.evaluate(()=>{S.x=20;S.z=20.8})
+ await p.keyboard.down('ArrowDown');await wait(()=>!S.room);await p.keyboard.up('ArrowDown')
+ await click('#help');await shot('settings')
+ for(const key of ['detail','labels','walkIn','transitions']){
+  await click('#'+key)
+  assert.equal(await p.locator('#'+key).getAttribute('aria-pressed'),'false')
+ }
+ await click('#calm')
+ assert.equal(await p.locator('#transitions').isDisabled(),true)
+ await click('#calm');await changeLanguage(p,'settings')
+ assert.equal(await p.locator('#title').textContent(),'設定')
+ await click('#close');await p.reload();await wait(()=>prevTime>0&&$('daybreak').hidden)
+ assert.deepEqual(await p.evaluate(()=>[S.lang,S.detail,S.labels,S.walkIn,S.transitions]),['zh',false,false,false,false])
+ const result=await p.evaluate(()=>{
+  S.x=7.5;S.z=15;keys.add('w')
+  for(let i=0;i<8;i++)advance(.04)
+  stop();updateMarkers(false)
+  const disabled=!S.room&&markers.some(m=>m.o.en&&m.b.hidden)&&markers.some(m=>m.o.act&&!m.b.hidden)
+  walkTo('post')
+  for(let i=0;i<30&&target;i++)advance(.04)
+  return [disabled,S.room,$('landfall').hidden]
+ })
+ assert.deepEqual(result,[true,'post',true])
+ return 'Drag, wave, fixed pier and desk, four walk-in rooms, desk, pier, trails, rides, six island boards, manual mode and preferences passed in '+mode
+}

@@ -1,0 +1,41 @@
+// Check all four edges and every colour of the actual cottage mat after
+// a save/reload. Compare the centres of the 64 visible cells in the frame.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ await p.setViewportSize({width:1470,height:933})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const cells=Array.from({length:64},(_,i)=>(i*5+Math.floor(i/8)*3)%13-1)
+ assert.ok(await p.evaluate(pattern=>{
+  Object.assign(S,{audio:false,room:'cottage',d:0,x:16.112,z:18.614,calm:true,lang:'zh',transitions:false})
+  lifeStyle()
+  S.life.all=[{...S.life.drafts[2],id:1,p:pattern,arch:false,b:5}]
+  S.life.roof=1;S.life.floor=[]
+  return storeState()
+ },cells))
+ await p.reload()
+ await p.waitForFunction(()=>prevTime>0&&$('landfall').hidden&&$('daybreak').hidden)
+ assert.deepEqual(await p.evaluate(()=>[S.room,S.life.roof,S.life.all[0].p]),['cottage',1,cells])
+ const bytes=await p.screenshot({path:dir+'/quilt-'+tag+'.png'})
+ const errors=await p.evaluate(async ([image,cells])=>{
+  const pic=new Image
+  pic.src='data:image/png;base64,'+image
+  await pic.decode()
+  const sheet=document.createElement('canvas')
+  sheet.width=pic.width;sheet.height=pic.height
+  const ctx=sheet.getContext('2d')
+  ctx.drawImage(pic,0,0)
+  const result=[]
+  for(let i=0;i<64;i++){
+   const px=i%8-3.5,pz=(i>>3)-3.5
+   const [x,y]=world.is3d?world.project(20+px*2.93/8,.119,16.5+pz*2.93/8):world.project(20+px*4/14,0,16.4+pz*.4)
+   const col=studioPalette[cells[i]===-1?5:cells[i]].toLowerCase()
+   const got='#'+Array.from(ctx.getImageData(Math.round(x),Math.round(y),1,1).data).slice(0,3).map(i=>i.toString(16).padStart(2,'0')).join('')
+   if(col!==got)result.push([i,col,got])
+  }
+  return result
+ },[bytes.toString('base64'),cells])
+ console.log(tag,errors.length,errors.slice(0,5))
+ assert.deepEqual(errors,[])
+ return [tag,64]
+}

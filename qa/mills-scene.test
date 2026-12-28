@@ -1,0 +1,42 @@
+// Local story fixtures. Compare the exact same position and camera through
+// the four stages, including the saved forecast, current, wind and artwork.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ await p.setViewportSize({width:1336,height:940})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ let frames=0
+ for(const [d,x,z,steps] of [[1,18.92,13.4,[3,4,5,6]],[3,20,10.76,[9,10,11,12]]]){
+  const take=async(n,wide,calm,t,craft,name)=>{
+   const out=await p.evaluate(({d,x,z,n,wide,calm,t,craft})=>{
+    stop()
+    const patch=Array.from('0001100000122100012222101223322112233221012222100012210000011000',i=>[null,'#c04377','#f09f41','#f8ebd8'][i])
+    const festival=n===12?{color:'#237788',patch}:null
+    Object.assign(S,{d,x,z,n,stroll:!wide,zoom:1,detail:true,found:finds.slice(0,n*3).map(f=>f.i),room:'',pier:false,
+     audio:false,lang:'zh',transitions:false,theta:0,calm,craft,festival})
+    refresh();world.resize()
+    if(!valid(x,z))throw Error('invalid approach '+[d,x,z])
+    const before=JSON.stringify(S)
+    const ticks=[t-.016,t]
+    const canvas=$('world')
+    for(const time of ticks)world.draw(time,false)
+    if(JSON.stringify(S)!==before)throw Error('story scene mutated progress')
+    const hub=world.project(...(d===3?[20,6.057,8.65]:[17,2.76,10.2]))
+    if(hub[0]<12||hub[1]<11||hub[0]>innerWidth-12||hub[1]>innerHeight-11)throw Error('offscreen '+hub)
+    return {image:canvas.toDataURL().split(',')[1],hub}
+   },{d,x,z,n,wide,calm,t,craft})
+   fs.writeFileSync(dir+'/works-'+tag+'-'+name+'.png',Buffer.from(out.image,'base64'))
+   frames++
+  }
+  for(const n of steps)await take(n,false,true,20,{},'step'+n)
+  const n=steps.at(-1)
+  await take(n,true,true,30,{},'wide'+d)
+  for(const [i,t] of [1.18,3.8,5.675,8.62].entries()){
+   const m=i%3
+   await take(n,false,false,t,{wind:m,sky:m,flow:m,wrap:m,squares:i%2},'sail'+d+'-'+i)
+  }
+ }
+ assert.equal(frames,18)
+ return {tag,frames}
+}

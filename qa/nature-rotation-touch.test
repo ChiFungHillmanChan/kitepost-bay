@@ -1,0 +1,63 @@
+// A phone-only route from the map via the glacial path to the snow hotel.
+// Use only visible actions, including hints, a wrong answer and a rotation.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix'),view=p.viewportSize()
+ const wait=f=>p.waitForFunction(f,null,{timeout:15000})
+ const tap=s=>p.locator(s).tap({timeout:5700})
+ const check=async name=>{
+  const info=await p.evaluate(()=>{
+   if(!modal.open)return []
+   const r=modal.getBoundingClientRect()
+   const issues=[]
+   if(r.left<0||r.right>innerWidth+1||modal.scrollWidth>modal.clientWidth+1||$('body').scrollWidth>$('body').clientWidth+1)issues.push('sheet')
+   for(const el of modal.querySelectorAll('button,#fieldPick,.fieldHeader,.fieldSlots,.fieldTabs,#threadDesk')){
+    if(el.clientWidth&&el.scrollWidth>el.clientWidth+1&&!el.matches('select'))issues.push((el.id||el.innerText).slice(0,26))
+   }
+   return issues
+  })
+  await p.screenshot({path:'output/playwright/wildtouch-'+mode+'-'+name+'.png'})
+  assert.deepEqual(info,[],name)
+ }
+ await p.evaluate(()=>{S.transitions=false;S.audio=false;S.textSize=150;hud()})
+ await tap('#worldMap');await tap('[data-port="7"]');await check('ticket')
+ await tap('#trailTicket');await check('book');await changeLanguage(p,'dialog','tap');await check('zh')
+ await tap('[data-note="1"]');await tap('#skip')
+ await wait(()=>modal.open&&!!$('fieldFocus'))
+ await check('found')
+ await tap('[data-sketch="2"]')
+ assert.equal(await p.locator('.wrong').count(),1)
+ await p.setViewportSize({width:view.height,height:view.width})
+ await changeLanguage(p,'dialog','tap')
+ await tap('#actions button:last-child')
+ await check('focus');await tap('button.guide')
+ await check('kept')
+ await tap('#actions button:nth-child(2)');await check('stamp')
+ await p.setViewportSize(view)
+ await check('stamp2');await tap('#close')
+ await tap('#roomExit')
+ await wait(()=>!S.room&&!target)
+ await tap('#place')
+ await tap('#friendLink')
+ await wait(()=>S.room===hideaways[1].id&&!target)
+ await tap('[data-pin="host"]')
+ await wait(()=>!!$('animalMirror'))
+ for(let i=0;i<3;i++){
+  if(i){await tap('[data-pin="host"]');await wait(()=>!!$('animalMirror'))}
+  if(!i)await check('meet')
+  await tap('[data-wish="'+i+'"]')
+  await wait(()=>!!document.querySelector('.pickDecor'))
+  await tap('#actions button:last-child')
+  if(i===1)await changeLanguage(p,'dialog','tap')
+  await check('wish'+i)
+  await tap('.pickDecor .selected')
+  if(i<2)await wait(()=>!modal.open)
+ }
+ await wait(()=>friendship(hideaways[1])&&modal.open)
+ await check('friends')
+ await tap('#actions .primary')
+ await wait(()=>!!$('memory'))
+ await check('portrait')
+ return p.evaluate(()=>[S.lang,S.sightings,roomChoices(hideaways[1])])
+}

@@ -1,0 +1,109 @@
+// Two emulated standard gamepads. Disconnecting the guest must release input.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const result=await p.evaluate(()=>{
+  const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+  const pads=Array.from({length:2},(_,index)=>({index,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  Object.defineProperty(navigator,'getGamepads',{value:()=>pads})
+  for(const pad of pads)connectPad({gamepad:pad})
+  const press=(i,k)=>{const b=pads[i].buttons[k];b.pressed=true;padInput();b.pressed=false;padInput()}
+  S.d=13;S.x=20;S.z=19;S.transitions=false
+  crew.join('E')
+  const u=crew.x
+  pads[0].axes[0]=-1;pads[1].axes[0]=1;padInput()
+  advance(.09);crew.move(.09)
+  check(S.x<19.9&&crew.x>u+.35,'sticks')
+  for(const pad of pads)pad.axes[0]=0
+  padInput()
+  press(0,11);press(1,11)
+  check(document.querySelectorAll('.stickerTalk').length===2,'stick gestures')
+  press(0,6);press(1,6)
+  check(!document.querySelector('.stickerTalk'),'manual wave interrupts sticker')
+  check($('toasts').innerText.includes('P2'),'guest wave')
+  const r=venue('signal')
+  crew.x=r.x;crew.z=r.z+1.67
+  press(1,0)
+  check(S.room==='signal','no guest entry')
+  startPortGame(r)
+  for(let n=0;n<50&&$('portPlay');n++){
+   for(let i=0;i<2;i++){
+    let side=()=>document.querySelectorAll('.typist')[i]
+    const key=side()?.querySelector('.lit')?.textContent
+    if(!key)continue
+    for(let j=0;j<16&&side().querySelector('.padPick')?.textContent!==key;j++)press(i,15)
+    check(side().querySelector('.padPick')?.textContent===key,'no pad cursor '+[i,key])
+    press(i,0)
+   }
+  }
+  check(worldClear(r),'type')
+  closePanel();enterRoom('arena');startPortGame(venue('arena'))
+  for(let n=0;n<5&&$('portPlay');n++){
+   for(let i=0;i<2;i++){
+    const lanes=[...document.querySelectorAll('.guardLane')]
+    const a=lanes.findIndex(el=>el.querySelector('.f'+i))
+    const b=lanes.findIndex(el=>el.querySelector('div').querySelector('[fill="'+(i?'#64daf8':'#ffdc4a')+'"]'))
+    for(let j=0;j<Math.abs(a-b);j++)press(i,a>b?14:15)
+    press(i,0)
+   }
+   check(document.querySelector('[data-play=fire]'),'no beam')
+   press(n%2,0)
+  }
+  check(worldClear(venue('arena')),'guard')
+  closePanel()
+  travel(7);$('skip')?.click()
+  enterRoom('sled');startPortGame(venues.sled)
+  const checkLocations=(a,b)=>check(document.querySelector('.trailKeys.k0')?.dataset.at===a&&document.querySelector('.trailKeys.k1')?.dataset.at===b,'map '+[a,b])
+  press(0,12);press(1,12);press(1,15);press(0,12)
+  checkLocations('A3','B4')
+  const run=(n,seq)=>{for(const k of seq)press(n,{U:12,D:13,L:14,R:15}[k])}
+  run(1,'RDRRUUUU')
+  checkLocations('A3','E1')
+  run(0,'UURRDDDDRRUUUU')
+  check(worldClear(venues.sled),'map delivered')
+  closePanel()
+  travel(8);$('skip')?.click();enterRoom('tea');startPortGame(venues.tea)
+  press(0,0);press(1,0);press(0,15);press(0,0);press(1,2)
+  check(Array.from(document.querySelectorAll('.addPortion span'),b=>b.dataset.amount).join()==='1,1,0','two chefs')
+  closePanel();enterRoom('stage');runPortGame(venues.stage,false,true)
+  const meter=()=>document.querySelector('.portBrief b').innerText
+  press(1,13)
+  check(meter()==='0/7','reader took writer turn')
+  for(let k of [14,12,15,3,13,0])press(0,k)
+  check(meter()==='0/3','duet pass '+meter())
+  press(0,14)
+  check(meter()==='0/3','writer took reader turn')
+  press(1,3)
+  check(document.querySelector('.workWindow').getAttribute('aria-label').startsWith('?'),'reader covers strip')
+  press(1,14);press(1,12)
+  switchLanguage()
+  press(1,13)
+  check(meter()==='✓ 1','reader matches')
+  press(1,0)
+  for(let k of [15,14,13,0])press(1,k)
+  for(let k of [15,14,13])press(0,k)
+  check(meter()==='✓ 2','switched roles')
+  switchLanguage()
+  press(0,0)
+  for(let k of [15,15,12,0])press(0,k)
+  const disconnect=i=>{
+   const event=new Event('gamepaddisconnected')
+   Object.defineProperty(event,'gamepad',{value:pads[i]})
+   pads[i]=null;window.dispatchEvent(event)
+  }
+  disconnect(1)
+  for(let k of [15,15,12])press(0,k)
+  check(meter()==='✓ 3','one pad after unplug')
+  closePanel()
+  pads[1]={index:1,mapping:'standard',axes:[1,0],buttons:Array.from({length:16},()=>({pressed:false}))}
+  connectPad({gamepad:pads[1]})
+  pads[1].axes[0]=1;padInput()
+  check(crew.stick.has('right'),'guest input')
+  disconnect(1)
+  check(!crew.stick.size&&gamepadIndex===0&&secondPadIndex===null,'guest disconnected')
+  disconnect(0)
+  check(!padDirections.size&&gamepadIndex===null,'main disconnected')
+  return S.stamps
+ })
+ assert.deepEqual(result,['signal','arena','sled'])
+ return result
+}

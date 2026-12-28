@@ -1,0 +1,126 @@
+// Ask through the quest book. Every puzzle choice, wrong answer, dismissal,
+// language switch and thank you uses the visible buttons. Only fixtures set
+// the profession and prior daily count. The expected solutions are external.
+const assert=require('node:assert/strict')
+const {setup,inspect,range}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(14500)
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const shot=k=>p.screenshot({path:dir+'/responder-'+tag+'-'+k+'.png'})
+ const click=s=>p.locator(s).click(),act=name=>p.locator('#actions').getByRole('button',{name}).click()
+ const totals=()=>p.evaluate(()=>[town.xp(),S.money,S.town.kind,S.town.helps,town.calls(),S.receipts.length,S.town.fame])
+ const dif=(after,before)=>after.map((x,i)=>x-before[i])
+ const days=await p.evaluate(()=>town.today())
+ async function start(){
+  await click('#goQuest')
+  await p.locator('#questTabs button').nth(3).click()
+  await p.locator('#questList button').first().click()
+  await p.waitForSelector('#kidLines button').catch(async e=>{
+   console.log('Street',await p.evaluate(()=>[S.x,S.z,slot,S.town.job,town.calls(),target?.o?.id,route.length,players.here().map(o=>[o.name[0],o.ask,o.x,o.z,streetBar.nearby(o)])]))
+   throw e
+  })
+  await p.waitForSelector('.askLine')
+  return p.evaluate(()=>players.here().find(v=>v.ask)?.ask)
+ }
+ const all=range(6),answers=[[0,1,2],[0,1,2],[0,1,2],[0,1,2],[1,0,2],[1,0,2]]
+ const setupJob=(job,owned,calm=false)=>setup(p,{calm},{job,jobs:all,badges:owned?all:[],bonus:1200,told:20,moths:false,calls:0,day:'',days:{},kind:0,fame:0,helps:0,items:{},paid:[]})
+ for(const mode of ['self','friend'])for(const job of all){
+  const self=mode==='self'
+  await setupJob(job,self,!self&&job===5)
+  const before=await totals(),ask=await start()
+  assert.equal(ask.trouble,job)
+  assert.equal(await p.locator('.askScene [data-moth-case="'+job+'"]').count(),1)
+  if(self){
+   await shot('meet'+job)
+   await click('#close')
+   await p.waitForFunction(()=>!modal.open&&!target&&!travelTimer)
+   const clue=p.locator('.kidTag.asking:visible')
+   await clue.first().waitFor()
+   const line=await clue.first().getAttribute('aria-label')
+   assert.match(line,/電腦朋友.*需要幫忙.*墨影/)
+   await shot('road'+job)
+   await click('#goQuest')
+   await p.locator('#questTabs button').nth(3).click()
+   const slip=p.locator('#questList .mothSlip [data-moth-case="'+job+'"]')
+   assert.equal(await slip.count(),1)
+   if(job===4)await shot('ticket')
+   await click('#questList .ready button')
+   await p.waitForSelector('.askLine')
+   assert.equal(await p.evaluate(()=>players.here().find(q=>q.ask).ask.id),ask.id)
+   assert.deepEqual(await totals(),before)
+   await act(/我來幫忙/)
+   for(let i=0;i<3;i++){
+    const answer=answers[job][i],wrong=(answer+1)%3
+    const key='[data-answer="'+answer+'"]'
+    await click('[data-answer="'+wrong+'"]')
+    assert.ok((await p.locator('#townNote').innerText()).includes('「'))
+    if(i===1){
+     await changeLanguage(p,'dialog')
+     assert.equal(await p.locator('[data-answer].tried').count(),1)
+     assert.match(await p.locator('#title').innerText(),/2\/3/)
+     await shot('job'+job)
+     await changeLanguage(p,'dialog')
+     if(job===0){
+      await act('稍後')
+      const resumed=await start()
+      assert.equal(resumed.id,ask.id)
+      assert.match(await p.locator('#body').innerText(),/已完成題目 1\/3/)
+      await act(/我來幫忙/)
+      assert.match(await p.locator('#title').innerText(),/2\/3/)
+      assert.equal(await p.locator('[data-answer].tried').count(),1)
+     }
+    }
+    assert.deepEqual(await totals(),before)
+    if(i===2)await p.locator(key).evaluate(b=>window.oldAnswer=b)
+    await click(key)
+   }
+  }else{
+   assert.equal(await p.locator('#actions').getByRole('button',{name:/我來幫忙/}).count(),0)
+   assert.match(await p.locator('#body').innerText(),/徽章/)
+   await act(/找人幫忙/)
+   await p.waitForSelector('[data-arrived="'+job+'"]')
+   assert.equal(await p.locator('.mended [data-moth-case="'+job+'"]').count(),1)
+   const helper=await p.evaluate(()=>{
+    const o=players.here().find(v=>v.ask)
+    const k=players.here().find(v=>v.name.includes($('body').querySelector('h3')?.innerText))
+    return k?[k.job,k.badge,k.route.length,Math.hypot(k.x-o.x,k.z-o.z),k.id!==o.id]:null
+   })
+   assert.ok(helper&&helper[0]===job&&helper[1]&&helper[2]===0&&helper[3]<3.3&&helper[4],JSON.stringify(helper))
+   await changeLanguage(p,'dialog')
+   await shot('arrival'+job)
+   await changeLanguage(p,'dialog')
+   if(job===2){
+    await act('稍後')
+    const resumed=await start()
+    assert.equal(resumed.id,ask.id)
+    assert.match(await p.locator('#body').innerText(),/3\/3 · 向幫手道謝/)
+    await act(/向幫手道謝/)
+    await p.waitForSelector('[data-arrived="2"]')
+   }
+   assert.deepEqual(await totals(),before)
+   await p.locator('#actions .primary').evaluate(b=>window.oldAnswer=b)
+   await act('謝謝你！')
+  }
+  await p.waitForFunction(()=>!modal.open)
+  const after=await totals()
+  assert.deepEqual(dif(after,before),self?[8,4,2,1,1,1,1]:[3,2,1,1,1,1,0],mode+job)
+  await p.evaluate(()=>{oldAnswer.click();oldAnswer.click()})
+  assert.deepEqual(await totals(),after)
+  await p.locator('.kidTag.asking:visible').first().waitFor({state:'hidden',timeout:2400})
+  assert.equal((await inspect(p)).town.paid.filter(k=>k==='help:'+ask.id).length,1)
+  console.log(mode,job,ask.trouble,after)
+ }
+ // The job desk never offers its own fourth task when another quest asks for help.
+ await setup(p,{calm:true},{calls:2,day:days,days:{[days]:2},badges:[],quests:{acorns:{step:1,n:0,seen:[]}}})
+ const before=await totals()
+ await start();await act(/找人幫忙/);await act('謝謝你！')
+ assert.deepEqual(dif(await totals(),before),[3,2,1,1,1,1,0])
+ assert.equal((await inspect(p)).town.quests.acorns.step,2)
+ await p.reload()
+ await click('#goQuest');await p.locator('#questTabs button').nth(3).click()
+ assert.match(await p.locator('#questList').innerText(),/大家都沒事了/)
+ assert.equal(await p.locator('#questList button').count(),0)
+ return {cases:12,rounds:18,retries:18,arrivals:6,limit:(await totals())[4]}
+}

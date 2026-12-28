@@ -1,0 +1,51 @@
+// Real points on letters, pastries, a brush and a bear's face. No dispatch
+// to the marker or the internal handler. Walk to the front through the room.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const wait=fn=>p.waitForFunction(fn,null,{timeout:7600})
+ const points={
+  post:{mail:[-1.055,1.94,.527],album:[-.217,1.758,.33],counter:[-.853,1.478,.131],gifts:[0,1.131,.372]},
+  bakery:{oven:[.934,1.454,.82],shop:[-1.923,1.699,.268],picnic:[-.89,1.563,.037],stall:[0,1.424,.31]},
+  jobs:{police:[.938,1.909,.132],paint:[-.748,2.007,.135],doctor:[-.733,1.941,.187],awards:[0,1.467,.469],clubdesk:[0,1.293,.33]},
+  cottage:{wardrobe:[.341,1.832,.822],desk:[.491,1.666,.113]}
+ }
+ const failed=[],walked=[]
+ await wait(()=>$('daybreak').hidden)
+ await p.setViewportSize({width:1420,height:860})
+ for(const [room,counters] of Object.entries(points)){
+  for(const [id,pt] of Object.entries(counters)){
+   await p.evaluate(room=>{
+    stop();if(modal.open)closePanel()
+    Object.assign(S,{room,d:0,x:20,z:20.82,theta:Math.PI,lang:'zh',audio:false,calm:true,transitions:false})
+    refresh();world.resize()
+   },room)
+   await wait(()=>!modal.open&&prevTime>0&&$('landfall').hidden)
+   const [x,y,button]=await p.evaluate(([id,[dx,h,dz]])=>{
+    const o=markers.find(m=>m.o.id===id).o
+    const [x,y]=world.project(o.x+dx,h,o.z+dz)
+    return [x,y,document.elementFromPoint(x,y)?.closest('button')?.outerHTML.slice(0,79)||'']
+   },[id,pt])
+   if(button){failed.push([id,'on label',button]);continue}
+   await p.touchscreen.tap(x,y)
+   const chosen=await p.evaluate(()=>target?.o.id||'ground')
+   if(chosen!==id){
+    failed.push([id,chosen,Math.round(x),Math.round(y)])
+    continue
+   }
+   await wait(()=>modal.open||!target)
+   const outcome=await p.evaluate(id=>{
+    const m=markers.find(m=>m.o.id===id)
+    return [modal.open,!target,valid(S.x,S.z),Math.hypot(S.x-m.o.front[0],S.z-m.o.front[1]),$('title').textContent]
+   },id)
+   if(!outcome[0]||!outcome[1]||!outcome[2]||outcome[3]>.26)failed.push([id,outcome])
+   else walked.push([id,outcome[4]])
+   if(outcome[0])await p.locator('#close').tap({timeout:5300})
+  }
+ }
+ fs.writeFileSync(dir+'/front-'+tag+'.json',JSON.stringify({walked,failed}))
+ console.log({walked,failed})
+ assert.deepEqual(failed,[])
+ return [tag,walked.length]
+}

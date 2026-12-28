@@ -1,0 +1,102 @@
+// Keep the old free face selections usable and both mirrors independent.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=q=>p.locator(q).tap({timeout:4900})
+ const choose=id=>tap('[data-choice="'+id+'"]')
+ const wait=()=>p.waitForFunction(()=>prevTime&&$('daybreak').hidden)
+ const picture=()=>p.locator('#myMirror canvas').evaluate(el=>el.toDataURL())
+ const shot=id=>p.screenshot({path:'output/playwright/salon-'+mode+'-'+id+'.png'})
+ await p.evaluate(()=>{Object.assign(S,{calm:true,audio:false,transitions:false});save()})
+ await tap('#gostudio')
+ await p.getByRole('button',{name:'My look',exact:true}).tap()
+ const before=await picture()
+ await shot('first')
+ await choose('hairStyle6')
+ await choose('hair7')
+ await choose('pin1')
+ await tap('#to-salonGaze')
+ await choose('eyes4')
+ await choose('iris2')
+ await choose('mouth3')
+ await tap('#salonGlasses')
+ await choose('rims3')
+ await tap('#to-salonMark')
+ await choose('paint9')
+ await choose('hatStyle2')
+ const art=new Set([await picture()])
+ await shot('charm')
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await p.locator('#hair-hairStyle button[aria-pressed="true"]').innerText(),'麻花辮')
+ assert.equal(await p.locator('#faceStamps button[aria-pressed="true"]').getAttribute('aria-label'),'閃電')
+ for(let i=0;i<4;i++){
+  await tap('#lookTurn')
+  art.add(await picture())
+ }
+ assert.equal(art.size,4,'four views')
+ assert.ok(!art.has(before))
+ await tap('#lookZoom')
+ await shot('result')
+ await tap('#actions .primary')
+ await p.reload()
+ await wait()
+ const saved=await p.evaluate(()=>S.life.avatar)
+ assert.deepEqual([saved.hairStyle,saved.hair,saved.eyes,saved.iris,saved.mouth,saved.glasses,saved.rims,saved.paint,saved.pin,saved.hatStyle],[6,7,4,2,3,true,3,9,1,2])
+ await p.keyboard.press('2')
+ await p.selectOption('#guestSet','M')
+ await tap('#guestPaint')
+ await choose('hairStyle10')
+ await choose('hair11')
+ await tap('#lookClothes')
+ await choose('pin2')
+ await tap('#to-salonGaze')
+ await choose('eyes7')
+ await choose('mouth2')
+ await changeLanguage(p,'dialog','tap')
+ await shot('double')
+ await tap('#actions .primary')
+ await tap('#actions .primary')
+ assert.deepEqual(await p.evaluate(()=>{const a=crew.look().avatar;return [a.hairStyle,a.hair,a.pin,a.eyes,a.mouth]}),[10,'#986dad',2,7,2])
+ assert.deepEqual(await p.evaluate(()=>S.life.avatar),saved)
+ const dims=[[1350,850,100],[1280,720,100],[1024,768,150],[393,852,125],[320,568,150],[568,320,150],[844,390,150],[660,600,150]]
+ const problems=[]
+ for(const [w,h,size] of dims){
+  await p.setViewportSize({width:w,height:h})
+  for(const lang of ['en','zh']){
+   const bad=await p.evaluate(([lang,textSize])=>{
+    if(modal.open)closePanel()
+    Object.assign(S,{lang,textSize});hud();avatarEditor()
+    const over=[]
+    const corners=($el,label)=>{
+     const r=$el.getBoundingClientRect()
+     if(r.x<0||r.y<0||r.right>innerWidth||r.bottom>innerHeight)over.push([label,r.x,r.y,r.right,r.bottom])
+    }
+    for(const el of [modal,$('body'),$('actions'),$('salonChoices'),$('salonRight'),...modal.querySelectorAll('button')]){
+     if(el.clientWidth&&el.clientWidth+2<el.scrollWidth)over.push([el.id||el.innerText.slice(0,14),el.clientWidth,el.scrollWidth])
+    }
+    for(const el of modal.querySelectorAll('.salonStand button,#salonJump button,#actions button,#myMirror'))corners(el,el.id||el.innerText)
+    if(modal.scrollHeight>modal.clientHeight+1||$('body').scrollHeight>$('body').clientHeight+1)over.push(['height',modal.scrollHeight,modal.clientHeight,$('body').scrollHeight,$('body').clientHeight])
+    return over
+   },[lang,size])
+   if(bad.length)problems.push([w,lang,bad])
+   if(lang==='en'||w===320){
+    await tap('#to-salonGaze')
+    await choose('eyes5')
+    await shot(lang+w)
+    const scroll=await p.evaluate(()=>$('salonChoices').scrollTop)
+    assert.ok(scroll>0,'retain place '+w)
+   }
+  }
+ }
+ await tap('#close')
+ assert.deepEqual(await p.evaluate(()=>S.life.avatar),saved)
+ const invalid=await p.evaluate(()=>{
+  const values=[['hair',12],['hairStyle',12],['hairStyle',3.2],['rims',6],['eyes',8],['mouth',6],['pin',6],['pin',-1],['mouth','1'],['rims',null],['eyes',false]]
+  return values.filter(([key,n])=>migrateProfile({...S,life:{...S.life,avatar:{...S.life.avatar,[key]:n}}}))
+ })
+ assert.deepEqual(invalid,[])
+ if(problems.length)console.log(JSON.stringify(problems))
+ assert.deepEqual(problems,[])
+ return {mode,screens:dims.length*2,players:2,turns:art.size}
+}

@@ -1,0 +1,58 @@
+// Sample co-op arrival, sign fronts and companion positions in every
+// district and outbound ticket painting. The room-specific tests cover
+// all 4 town interiors and all 20 venues with a connecting door.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const inspect=require('./nameplates.cjs').toString(),failures=[],samples=[]
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ for(const [w,h] of [[568,320],[320,568],[390,844],[844,390],[1350,850]]){
+  await p.setViewportSize({width:w,height:h})
+  const info=await p.evaluate(source=>{
+   const tags=(0,eval)('('+source+')'),issues=[],stats=[]
+   if(!crew.on)crew.join('k')
+   Object.assign(S,{transitions:false,lang:'zh',textSize:150,calm:true,detail:true,labels:true,
+    audio:false,zoom:1,stroll:false,dotRest:true,nearby:false,n:12,found:finds.map(f=>f.i)})
+   const list=[...Array.from({length:6},(_,i)=>[i,'']),[2,'park'],[0,'glasshouse']]
+   for(const w of farLands)for(const r of viewEntries(w))list.push([w.d,r?.id||''])
+   for(const [d,id] of list){
+    const pier=id==='park',room=pier?'':id,field=outdoor(room)
+    Object.assign(S,{d,room,pier,x:20,z:20.8,theta:0,stroll:false})
+    refresh()
+    const list=[[20,20.8,'arrival']]
+    if(!room)list.push([20,pier?22.67:28.473,'threshold'])
+    if(d<6||!room||field){
+     for(const {o} of markers){
+      if(o.wall||o.guest)continue
+      if(o.front)list.push([...o.front,o.id])
+      else if(o.en&&o.z)list.push([o.x,o.z+1.75,o.en])
+     }
+    }else{
+     const o=markers.find(m=>m.o.kind==='inside'||m.o.kind==='game')?.o
+     if(o?.front)list.push([...o.front,o.id])
+     list.push([20,14.36,'aisle'])
+    }
+    for(const lang of ['en','zh']){
+     S.lang=lang;refresh();world.resize()
+     for(const [x,z,spot] of list){
+      if(!valid(x,z))continue
+      let next=[1.852,-1.852,2.651,-2.651].map(dx=>[x+dx,z+.11]).find(([x,z])=>valid(x,z))
+      if(!next)continue
+      S.x=x;S.z=z;[crew.x,crew.z]=next
+      world.draw(5.1,false);updateMarkers(false)
+      const {faults,sample}=tags()
+      for(const a of faults)issues.push([d,id,spot,lang,'name',...a,x,z,...next])
+      stats.push(...sample)
+     }
+    }
+   }
+   return {issues,stats}
+  },inspect)
+  samples.push(...info.stats)
+  failures.push(...info.issues.map(f=>[w,...f]))
+ }
+ fs.writeFileSync(dir+'/crowd-'+tag+'.json',JSON.stringify({samples,failures}))
+ console.log({tag,n:samples.length,failures:failures.length})
+ assert.deepEqual(failures.slice(0,3),[])
+}

@@ -1,0 +1,52 @@
+// Render each hairstyle, eye, clip and mouth with and without headwear.
+// Measure the silhouette on the actual 3D and software preview canvases.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.evaluate(()=>{S.audio=false;S.transitions=false;S.calm=true})
+ const results=[]
+ for(const [label,turn] of [['cuts',0],['rims',0],['side',1],['back',2],['left',3],['hood',-.28]]){
+  const row=await p.evaluate(([label,turn])=>{
+   const size=297,canvas=document.createElement('canvas')
+   canvas.width=size*4;canvas.height=size*3
+   const ctx=canvas.getContext('2d')
+   ctx.imageSmoothingEnabled=world.is3d
+   const anchor=document.createElement('div')
+   document.body.append(anchor)
+   const art=new Set(),clip=[]
+   for(let j=0;j<12;j++){
+    const p={skin:(j*7+2)%6,hair:j,hairStyle:j,eyes:j%8,iris:(j+1)%6,glasses:label==='rims'||label==='side'||label==='left',
+     rims:j%6,paint:label==='rims'?j:0,mouth:(j+3)%6,pin:(j+2)%6,hatStyle:2}
+    const avatar=guestAvatar(p)
+    const style=label==='hood'?roleStyle({avatar,jacket:'#207b93'},attireCode(islandRoles[4*j])):{avatar,jacket:j%2?'#207b93':'#d45463'}
+    if(!world.is3d&&Number.isInteger(turn))style.avatar.studioTurn=turn
+    castView(anchor,style,0,turn,'still')
+    const c=anchor.firstChild,w=c.width,h=c.height
+    art.add(c.toDataURL())
+    const rgba=c.getContext('2d').getImageData(0,0,w,h).data
+    let bad=0,opaque=0
+    for(let i=3;i<rgba.length;i+=4){
+     if(rgba[i]<145)continue
+     opaque++
+     const x=i>>2
+     if(x%w===0||x%w===w-1||x<w||x>=w*(h-1))bad++
+    }
+    if(bad||opaque<w*h*.053)clip.push([j,bad,opaque])
+    const x=(j%4)*size,y=Math.floor(j/4)*size
+    ctx.fillStyle=['#f6edd3','#e2f4e6','#ffe3d3','#ddecff'][(j+Math.floor(j/4))%4]
+    ctx.fillRect(x,y,size,size)
+    ctx.drawImage(c,x,y-11,size,size)
+    ctx.fillStyle='#542f41'
+    ctx.textAlign='center';ctx.font='bold 16px sans-serif'
+    ctx.fillText(salon.cuts[j].join(' · '),x+size/2,y+size-12)
+   }
+   anchor.remove()
+   return {count:art.size,clip,image:canvas.toDataURL().split(',')[1]}
+  },[label,turn])
+  fs.writeFileSync('output/playwright/salon-'+mode+'-'+label+'.png',Buffer.from(row.image,'base64'))
+  assert.equal(row.count,12)
+  results.push(...row.clip.map(item=>[label,...item]))
+ }
+ assert.deepEqual(results,[])
+ return {mode,views:72}
+}

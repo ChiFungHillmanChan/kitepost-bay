@@ -1,0 +1,86 @@
+// Exercise the shared cue timeline in both renderers, then sample both feet
+// of an actual 3D character throughout an entire stride. Isolated profiles only.
+const assert=require('node:assert/strict')
+module.exports=async page=>{
+ const wait=fn=>page.waitForFunction(fn,null,{timeout:5000})
+ const mode=await page.evaluate(()=>{S.calm=false;refresh();return world.is3d?'3d':'pixel'})
+ await wait(()=>prevTime>0&&!modal.open&&$('daybreak').hidden)
+ await page.keyboard.press('g')
+ await wait(()=>courierMotion.wave>.84)
+ await page.keyboard.press('c')
+ await wait(()=>courierMotion.jump>.52&&!courierMotion.wave)
+ await page.screenshot({path:'output/playwright/cheer-'+mode+'.png'})
+ await page.keyboard.down('ArrowRight')
+ await wait(()=>courierMotion.walk>.78&&courierMotion.jump<.3)
+ await page.keyboard.up('ArrowRight')
+ await wait(()=>!courierMotion.walk&&!courierMotion.drive)
+ await page.evaluate(()=>{
+  stop()
+  // Stand on the mailbox's actual approach in both town views.
+  ;[S.x,S.z]=approach(finds[0])
+  if(!valid(S.x,S.z)||distance(finds[0])>=2.85)throw Error('Mailbox out of reach')
+  inspect(finds[0]);$('reveal').click();$('actions').lastElementChild.click()
+ })
+ await wait(()=>courierMotion.reach>.7)
+ await wait(()=>courierMotion.fold>.6)
+ assert.deepEqual(await page.evaluate(()=>[S.n,S.found,S.money]),[0,[0],30])
+
+ const result=await page.evaluate(()=>{
+  const check=(value,label)=>{if(!value)throw Error(label)}
+  const initial=performance.now(),m=courierMotion,steps=[],original=sfx
+  const sample=(action,sec)=>mirrorMotion(action,sec,false)
+  check(sample('cheer',.15).dip>.98&&sample('cheer',.5).jump>.98&&sample('cheer',.844).dip>.7,'crouch and landing')
+  check(sample('wave',.1).tuck>.9&&sample('wave',.45).sweep*sample('wave',.67).sweep<0,'wave arc')
+  check(!sample('wave',1.7).wave&&!sample('cheer',1.3).cheer,'gesture did not release')
+  let count=0
+  if(world.is3d){
+   const factory=characterRig,stage=document.createElement('div')
+   document.body.append(stage)
+   try{
+    let hero
+    characterRig=(...args)=>hero=factory(...args)
+    world.preview(stage,lifeStyle())
+    const j=hero.joints
+    for(let i=0;i<64;i++){
+     const phase=i*Math.PI/32
+     poseCharacter(hero,0,phase,0,-.111,false,1)
+     for(const side of ['L','R']){
+      const a=j['thigh'+side].rotation.x,b=a+j['knee'+side].rotation.x,c=b+j['shoe'+side].rotation.x
+      const ankle=j.hips.position.y-.235*Math.cos(a)-.206*Math.cos(b)-.061*Math.sin(b)
+      const sole=ankle-.057*Math.cos(c)-.058*Math.sin(c)-Math.hypot(.091*Math.cos(c),.342*Math.sin(c))
+      const swing=Math.cos(phase)*(side==='R'?1:-1)
+      check(sole>0&&sole<.16,'shoe height')
+      if(swing<=0)check(sole<.007,'floating stance')
+      if(swing>.96)check(sole>.14,'heel lift')
+      count++
+     }
+    }
+    const jump=sample('cheer',.5)
+    poseCharacter(hero,.5,0,0,-.111,false,0,jump)
+    check(hero.smile.visible&&j.hips.position.y>.95&&j.shoulderR.rotation.z>1.4&&j.shoulderL.rotation.z< -1.4,'cheer pose')
+    poseCharacter(hero,0,0,0,-.111,true,0)
+    check(!hero.smile.visible&&j.eyes.visible&&!hero.fingersR.visible,'expression did not reset')
+   }finally{characterRig=factory;stage.remove()}
+  }
+  try{
+   sfx=cue=>{if(cue==='step')steps.push(m.foot)}
+   S.theta=Math.PI/2
+   for(let i=0;i<40;i++)moveCourier(initial+i*25,.025,.216)
+   check(steps.join() === '1,-1,1,-1','footfall timing')
+   moveCourier(initial+1000,.025,0)
+   check(m.drive>m.walk&&m.walk>0,'abrupt halt')
+   S.n=3;moveCourier(initial+1100,.1,0)
+   const x=m.dot.x
+   S.x+=.2;moveCourier(initial+1125,.025,.2)
+   check(m.dot.x>x&&m.dot.x<x+.2,'Dot should follow with a delay')
+   S.dotRest=true;moveCourier(initial+1150,.025,0)
+   check(!m.dot,'Dot was still flying')
+   S.n=0;S.dotRest=false
+   S.calm=true;moveCourier(initial+1175,.025,0)
+   cheerTown();moveCourier(performance.now()+500,.025,.2)
+   check(!m.jump&&!m.walk&&!m.turn&&!mirrorMotion('cheer',.5,true).cheer,'reduced motion')
+  }finally{sfx=original}
+  return {steps,shoeSamples:count}
+ })
+ return {mode,...result}
+}

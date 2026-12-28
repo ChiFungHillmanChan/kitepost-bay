@@ -1,0 +1,66 @@
+// Contact sheet of projected shop signs paired with the child's stamp.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async page=>{
+ const mode=await page.evaluate(()=>world.is3d?'3d':'pix')
+ const out=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(out,{recursive:true})
+ await page.setViewportSize({width:1400,height:870})
+ const records=new Set()
+ const charts=[]
+ for(const phase of [0,2]){
+  for(let d=6;d<16;d++){
+   const tag='shops-'+mode+'-'+phase+'-'+d
+   const layout=await page.evaluate(async({d,phase})=>{
+    stop()
+    if(crew.on)crew.leave()
+    Object.assign(S,{lang:'zh',islandSky:phase,d,room:'',pier:false,detail:true,transitions:false,zoom:1,calm:true,audio:false,x:20,z:20.3,theta:0,
+     stamps:phase?farLands[d-6].rooms.map(a=>a.id):[],deliveries:Array(10).fill(phase?3:0)})
+    refresh();world.resize()
+    await new Promise(d=>requestAnimationFrame(()=>requestAnimationFrame(d)))
+    const rooms=dayTrip().rooms
+    const frame=document.createElement('canvas'),g=frame.getContext('2d')
+    frame.width=822;frame.height=119
+    g.fillStyle='#fff6df';g.fillRect(0,0,822,119)
+    const text=[]
+    for(let i=0;i<3;i++){
+     const r=rooms[i],a=enamel.swatches(r)
+     const b=portSeal(r,100)
+     if(b.includes('undefined')||b.includes('NaN')||a.length<9)throw Error('Invalid shop '+r.id)
+     const svg=new Image
+     svg.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(b.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))
+     await svg.decode()
+     g.drawImage(svg,154+i*274,8,100,100)
+     text.push([r.id,a.length,b])
+    }
+    const screen=$('world')
+    world.draw(3.176,false)
+    const xUnit=screen.width/innerWidth,yUnit=screen.height/innerHeight
+    for(const [i,r] of rooms.entries()){
+     const [x,y]=world.project(r.x,i===1?5.25:3.936,r.z+([8,12,14].includes(d)?1.794:1.506))
+     g.drawImage(screen,(x-70)*xUnit,(y-59)*yUnit,140*xUnit,118*yUnit,i*274,0,140,118)
+    }
+    return {image:frame.toDataURL().split(',')[1],text}
+   },{d,phase})
+   for(const [id,n,s] of layout.text){
+    records.add(s)
+    assert.ok(n>8&&n<96,id)
+   }
+   if(!phase||[6,7,9,10,13].includes(d))await page.screenshot({path:out+'/'+tag+'.png'})
+   charts.push(layout.image)
+  }
+ }
+ const sheet=await page.evaluate(async images=>{
+  const result=document.createElement('canvas')
+  result.width=1644;result.height=1190
+  const q=result.getContext('2d')
+  for(const [i,r] of images.entries()){
+   const img=new Image()
+   img.src='data:image/png;base64,'+r;await img.decode()
+   q.drawImage(img,i>=10?822:0,i%10*119)
+  }
+  return result.toDataURL().split(',')[1]
+ },charts)
+ fs.writeFileSync(out+'/enamel-'+mode+'.png',Buffer.from(sheet,'base64'))
+ assert.equal(records.size,30)
+ return [mode,records.size,'distinct stamps × 2 lighting setups with all partial day views']
+}

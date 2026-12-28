@@ -1,0 +1,31 @@
+// A deliberately asymmetric print shows mirrored backs and displaced rows.
+// The interactive companion covers creating the pattern with real strokes.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const folder=(process.env.KITEPOST_SEQUENCE||'output/playwright')+'/proof-'+tag+'-'
+ const photo=async name=>{await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));await p.screenshot({path:folder+name+'.png'})}
+ const click=n=>p.getByRole('button',{name:n,exact:true}).click({timeout:4500})
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ await p.evaluate(()=>{
+  S.audio=false;S.calm=true
+  for(const d of S.life.drafts){
+   d.b=10
+   for(let i=0;i<8;i++)d.p[i*8+2]=2
+   d.p[17]=d.p[11]=d.p[20]=8;d.p[0]=0;d.p[63]=6
+  }
+  save()
+ })
+ await p.locator('#gostudio').click()
+ await photo('studio')
+ for(const t of ['Furniture','House','Wear']){await click(t);await photo(t)}
+ await click('Save design')
+ await click('Sell a copy');await photo('sale')
+ await click('Sell for 6 Shells');await photo('receipt')
+ await click('Done')
+ await p.locator('#gohome').click();await photo('inside')
+ await click('Table');await click('H6');await photo('boundary')
+ await click('A4');await photo('overlap')
+ assert.equal(await p.evaluate(()=>S.money),36)
+ return tag
+}

@@ -1,0 +1,87 @@
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const capture=n=>p.screenshot({path:'output/playwright/suit-'+mode+'-'+n+'.png'})
+ const click=s=>p.locator(s).click({timeout:5500})
+ const key=k=>p.keyboard.press(k)
+ const money=()=>p.evaluate(()=>[S.money,S.receipts,S.life.closet,S.life.wear,S.life.workshop?.costume??null])
+ const original=await money()
+ await key('v')
+ await click('[data-fit="friends"]')
+ assert.equal(await p.locator('[data-dress]').count(),10)
+ assert.equal(await p.locator('#actions .primary').innerText(),'Visit')
+ await click('#close')
+ assert.ok(await p.evaluate(()=>S.mascot===undefined&&migrateProfile({...newProfile(),mascot:'ward'})===null))
+ const looks=await p.evaluate(async()=>{
+  const check=(n,m)=>{if(!n)throw Error(m)}
+  S.audio=false;S.transitions=false;S.calm=false
+  S.nests=hideaways.map(a=>[...a.props.map(p=>p.wish),1])
+  check(save(),'example')
+  check(!migrateProfile({...S,mascot:['ward']})&&!migrateProfile({...S,mascot:'press'}),'wrong costume id')
+  const draw=new Set()
+  for(const a of hideaways){
+   suitCloset(a.index,0,'still')
+   const cv=$('guestMirror').firstChild
+   draw.add(cv.toDataURL())
+   check(lifeStyle().little===undefined,'preview changed wardrobe')
+   if(world.is3d)$('spinSuit').click()
+   $('moveSuit').click()
+   $('actions').lastChild.click()
+   check(!modal.open&&S.mascot===a.id&&lifeStyle().little===a.index&&lifeStyle().courier,'wear '+a.id)
+   moveCourier(performance.now(),.06,.32)
+   world.draw(.75,true)
+   suitCloset()
+   $('actions').children[1].click()
+   check(!S.mascot&&!lifeStyle().courier,'remove '+a.id)
+  }
+  const saved=JSON.stringify(S)
+  const write=Storage.prototype.setItem
+  suitCloset(4)
+  const stale=$('actions').lastChild.onclick
+  Storage.prototype.setItem=function(key,value){
+   if(key.startsWith(keyname+slot+'-'))throw Error('quota')
+   return write.call(this,key,value)
+  }
+  try{$('actions').lastChild.click();await Promise.resolve()}finally{Storage.prototype.setItem=write}
+  stale()
+  check(!S.mascot&&!canSave&&JSON.stringify(S)===saved&&!$('saveNote').hidden,'failed wear leaked')
+  check(save(),'retry')
+  return draw.size
+ })
+ assert.equal(looks,10)
+ await key('b')
+ await click('#animalSuits')
+ await click('[data-dress="9"]')
+ await p.setViewportSize({width:320,height:568})
+ await changeLanguage(p,'dialog')
+ await capture('tiny')
+ assert.ok(await p.evaluate(()=>modal.scrollWidth<=modal.clientWidth+1&&$('body').scrollWidth<=$('body').clientWidth+1&&document.querySelector('[data-dress="9"]').getAttribute('aria-pressed')==='true'))
+ await click('#actions .primary')
+ await p.reload()
+ await p.waitForFunction(()=>lifeStyle().little===9&&$('daybreak').hidden)
+ await p.setViewportSize({width:1300,height:830})
+ await p.evaluate(()=>{crew.join('@aerie');travel(15);$('skip')?.click();enterRoom('keep')})
+ await p.waitForFunction(()=>prevTime>0&&$('landfall').hidden)
+ await key('g')
+ await capture('visiting')
+ await key('p')
+ await capture('together')
+ await click('#close')
+ await key('v')
+ await click('[data-fit="friends"]')
+ await changeLanguage(p,'dialog')
+ await capture('gallery')
+ await click('#actions button:nth-child(2)')
+ await p.waitForFunction(()=>!modal.open&&!S.mascot)
+ assert.deepEqual(await money(),original)
+ await p.evaluate(()=>{suitCloset(0);$('actions').lastChild.click()})
+ await key('v')
+ await click('[data-fit="wear"]')
+ await p.waitForFunction(()=>!S.mascot&&!modal.open)
+ // Confirming the basic outfit writes an explicit empty wardrobe on the first wear.
+ const afterClassic=[...original]
+ afterClassic[2]={owned:[],saved:[null,null,null],worn:'00000'}
+ assert.deepEqual(await money(),afterClassic)
+ return [mode,looks,'wear, reload, P2, poses and recovery']
+}

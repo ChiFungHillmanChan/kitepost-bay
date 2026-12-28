@@ -1,0 +1,91 @@
+// A full aircraft from the same synthetic five-person travelling party.
+// Pause with the real controls. Seek the CSS animation for contact frames.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const path=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=name=>p.screenshot({path:path+'/cabin-'+mode+'-'+name+'.png'})
+ const click=s=>p.locator(s).click({timeout:5900})
+ const dock=()=>p.waitForFunction(()=>!travelTimer&&$('landfall').hidden&&$('daybreak').hidden)
+ await dock()
+ await p.evaluate(()=>{
+  Object.assign(S,{n:3,found:[0,1,2,3,4,5,6,7,8],d:0,audio:false,calm:false,transitions:false,textSize:150,
+   club:{words:[],wins:[],moves:{},beds:[0,0,0],food:[0,0,0],pet:2,full:2,rest:false,mail:[],style:2,donated:0},
+   nests:hideaways.map(a=>[...a.props.map(p=>p.wish),1]),pal:hideaways[9].id})
+  crew.join('A');refresh()
+  if(!save())throw Error('bad party')
+  gateDesk(15,true)
+ })
+ const seats=scope=>p.locator(scope+' .portWindow').evaluateAll(nodes=>[nodes.map(el=>el.dataset.window),
+  new Set(nodes.map(el=>el.querySelector('canvas').toDataURL())).size])
+ const full=[['player','guest','pet','dot','friend'],5]
+ assert.deepEqual(await seats('.skyPass'),full)
+ await shot('pass')
+ await p.setViewportSize({width:320,height:568})
+ await shot('narrow')
+ const boardClear=await p.locator('#actions .primary').evaluate(b=>{
+  const area=b.getBoundingClientRect(),dialog=modal.getBoundingClientRect()
+  return area.bottom<=dialog.bottom-2&&b.contains(document.elementFromPoint(area.x+9,area.bottom-6))
+ })
+ assert.ok(boardClear,'Board button fully visible at 320px with a five-seat party')
+ await click('#actions .primary')
+ await click('#holdFlight')
+ await changeLanguage(p,'flight')
+ assert.deepEqual(await seats('.skyPath'),full)
+ assert.equal(await p.locator('.skyPath [data-window=pet]').getAttribute('aria-label'),'露露')
+ const failures=[]
+ let frames=0
+ const sample=async(width,height,t,id)=>{
+  await p.setViewportSize({width,height})
+  const bad=await p.evaluate(t=>{
+   const fail=[],host=$('flight')
+   const a=host.getAnimations({subtree:true}).find(a=>a.animationName==='crossing')
+   if(!a)return ['missing flight']
+   for(const effect of host.getAnimations({subtree:true}))effect.currentTime=t
+   const {x,y,right,bottom}=host.querySelector('.flyplane').getBoundingClientRect()
+   const head=host.querySelector('.itinerary').getBoundingClientRect()
+   const foot=host.querySelector('.row').getBoundingClientRect()
+   const view=host.querySelector('.bayart').getBoundingClientRect()
+   if(x< -8||right>innerWidth+8||y<head.bottom-8||bottom>foot.y+6)fail.push(['clip',x,y,right,bottom,head.bottom,foot.y])
+   if(Math.abs(foot.y-view.bottom)>2)fail.push(['sea',foot.y,view.bottom])
+   for(const w of host.querySelectorAll('.portWindow')){
+    const box=w.getBoundingClientRect()
+    if(box.width<8||box.y<head.bottom||box.bottom>foot.y)fail.push([w.dataset.window,'out',box.width])
+   }
+   for(const b of host.querySelectorAll('button:not([hidden])')){
+    const v=b.getBoundingClientRect()
+    if(v.width<29||v.height<32||v.x<0||v.bottom>innerHeight||
+        !b.contains(document.elementFromPoint(v.x+v.width/2,v.y+v.height/2)))fail.push(['control',b.id])
+   }
+   return fail
+  },t)
+  if(bad.length)failures.push([width,height,t,bad])
+  if(id){await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));await shot(id)}
+  frames++
+ }
+ const times=[0,520,620,1200,1960,2500,3350,3980,4360,4470,4520,4700,4930]
+ for(const [width,height] of [[320,568],[390,844],[568,320],[844,390],[768,1024],[1350,850],[1920,1080]]){
+  for(const t of times)await sample(width,height,t,t===2500||width===1350&&t>3980?width+'-'+t:'')
+ }
+ await click('#skip');await dock()
+ await p.evaluate(()=>gateDesk(0))
+ await click('#actions .primary');await click('#holdFlight')
+ for(const t of [0,632,2500,4010,4930])await sample(844,390,t,'back-'+t)
+ assert.deepEqual(await seats('.skyPath'),full)
+ await click('#skip');await dock()
+ await p.evaluate(()=>{
+  S.club.rest=S.dotRest=true;S.calm=true;save();crew.leave();refresh();gateDesk(2)
+ })
+ assert.deepEqual(await seats('.skyPass'),[['player','friend'],2])
+ await click('#actions .primary')
+ assert.equal(await p.locator('#holdFlight').isVisible(),false)
+ assert.equal(await p.locator('#flight').evaluate(el=>el.getAnimations({subtree:true}).length),0)
+ await shot('still');await click('#skip')
+ await dock()
+ assert.deepEqual(await p.evaluate(()=>[S.d,S.flights,S.money,S.club.pet,S.club.rest,S.dotRest]),[2,3,30,2,true,true])
+ console.log(JSON.stringify({mode,frames,failures:failures.slice(0,8)}))
+ assert.deepEqual(failures,[])
+ return {mode,frames}
+}
+

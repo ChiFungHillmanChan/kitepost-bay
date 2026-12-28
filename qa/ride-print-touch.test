@@ -1,0 +1,74 @@
+// Five real seat buffers. Seed the park and camera angles, then operate
+// the print desk by touch, language controls and keyboard.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=s=>p.locator(s).tap({timeout:6000})
+ const ac=k=>tap('#rideHud [data-ac="'+k+'"]')
+ const photo=id=>p.screenshot({path:dir+'/set-'+mode+'-'+id+'.png'})
+ const pick=(id,k)=>p.locator('#ride'+id).selectOption(String(k),{timeout:4000})
+ const frozen=()=>p.evaluate(()=>[activeRide.time,activeRide.paused,activeRide.wide,activeRide.seat,activeRide.sky,activeRide.still,
+   JSON.stringify(S.rides),S.money,S.receipts.length])
+ const widthOk=()=>p.evaluate(()=>modal.scrollWidth<=modal.clientWidth+1)
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ await p.evaluate(()=>{
+  Object.assign(S,{n:3,found:[0,1,2,3,4,5,6,7,8],d:2,money:0,calm:false,textSize:150,audio:false,transitions:false,
+   club:{words:[],wins:[],moves:{},beds:[0,0,0],food:[0,0,0],pet:2,full:2,rest:false,mail:[],style:2,donated:0}})
+  crew.join('k');refresh();save()
+ })
+ const photos=[]
+ for(const [id,width,height,t,x,z] of [['wheel',390,844,7.51,26,11.5],['lantern',1350,850,2.12,10,12.32],
+  ['boat',320,568,5.47,21,25],['coaster',844,390,4.127,10,16.8],['ship',568,320,4.798,30,16.8]]){
+  await p.setViewportSize({width,height})
+  await p.evaluate(({id,t,x,z})=>{
+   Object.assign(S,{d:2,room:'',x,z,pier:isPierRide(id),calm:id==='ship'})
+   refresh();world.resize();midwayPlay.mount(id)
+   Object.assign(activeRide,{board:1,time:t,paused:id!=='ship',wide:id==='wheel'||id==='coaster'})
+   if(id==='wheel')Object.assign(activeRide.p,{seat:'seat1',sky:2,stage:1})
+   midwayPlay.draw()
+  },{id,t,x,z})
+  await photo(id+'-seat')
+  const before=await frozen()
+  if(id==='coaster')await p.keyboard.press('o')
+  else await ac('print')
+  assert.equal(await widthOk(),true,id+' width')
+  await photo(id+'-postcard')
+  const original=await p.evaluate(()=>$('rideNegative').toDataURL())
+  await pick('Paper',1);await pick('Postage',2);await pick('Layout',1)
+  await changeLanguage(p,'dialog','tap')
+  assert.deepEqual(await frozen(),before,id+' held camera')
+  assert.deepEqual(await p.evaluate(()=>[$('rideLayout').value,$('ridePaper').value,$('ridePostage').value]),['1','1','2'])
+  assert.ok(await p.evaluate(()=>$('rideNegative').getAttribute('aria-label').includes(t('Dew','露露'))))
+  await photo(id+'-duo')
+  const [download]=await Promise.all([p.waitForEvent('download',{timeout:9500}),tap('#actions .primary')])
+  assert.equal(download.suggestedFilename(),'Kitepost-'+id+'-double.png')
+  const bytes=fs.readFileSync(await download.path())
+  const dims=[bytes.readUInt32BE(16),bytes.readUInt32BE(20)]
+  assert.deepEqual(dims,[1536,1050])
+  const out=dir+'/print-'+mode+'-'+id+'-'
+  fs.writeFileSync(out+'duo.png',bytes)
+  fs.writeFileSync(out+'single.png',Buffer.from(original.split(',')[1],'base64'))
+  photos.push([id,bytes.length])
+  await pick('Layout',2)
+  assert.deepEqual(await p.evaluate(()=>{
+   const cv=$('rideNegative'),c=cv.getContext('2d'),image=c.getImageData(0,0,cv.width,cv.height)
+   return [cv.width===$('world').width,cv.height===$('world').height,
+    new Set(new Uint32Array(image.data.buffer)).size>32,$('ridePaper').disabled,$('ridePostage').disabled]
+  }),[true,true,true,true,true])
+  if(id==='lantern'){
+   await p.setViewportSize({width:320,height:568});assert.equal(await widthOk(),true)
+   await photo('rotated')
+  }
+  if(id==='ship')await p.keyboard.press('Escape')
+  else await tap('#actions button:first-child')
+  assert.deepEqual(await p.evaluate(()=>[modal.open,document.activeElement.dataset.ac,!!activeRide.printing]),[false,'print',false])
+  assert.deepEqual(await frozen(),before,id+' unchanged')
+  await p.evaluate(()=>midwayPlay.end(activeRide))
+ }
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.rides.cards,S.money,S.receipts.length,!!activeRide]),[{},0,1,false])
+ return {mode,photos}
+}
+

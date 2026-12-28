@@ -1,0 +1,84 @@
+// The ten models must load offline, fit their maps and open the right tickets.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=q=>p.locator(q).tap({timeout:6800})
+ const result=await p.evaluate(async()=>{
+  const log=[],pics=new Set(),errors=[]
+  const t0=performance.now()
+  worldChart()
+  const time=performance.now()-t0
+  for(const [j,b] of [...$('worldSheet').children].entries()){
+   const img=b.querySelector('img'),cv=document.createElement('canvas')
+   await img.decode()
+   pics.add(img.src)
+   cv.width=392;cv.height=268
+   const c=cv.getContext('2d')
+   c.drawImage(img,0,0)
+   const {data}=c.getImageData(0,0,392,268)
+   let n=0,x=392,y=268,r=0,z=0
+   for(let k=0;k<392*268;k++)if(data[k*4+3]>160){
+    x=Math.min(x,k%392);y=Math.min(y,k/392|0)
+    r=Math.max(r,k%392);z=Math.max(z,k/392|0);n++
+   }
+   const entry=[j,x,y,r,z,n]
+   log.push(entry)
+   if(x<3||y<3||r>388||z>264||n<22000)errors.push(entry)
+  }
+  return {pics:pics.size,log,errors,millis:Math.round(time)}
+ })
+ const shot=id=>p.screenshot({path:'output/playwright/relief-'+mode+'-'+id+'.png'})
+ await shot('first')
+ const frame=await p.evaluate(()=>{
+  const c=document.createElement('canvas');c.width=392*3;c.height=268*4
+  const p=c.getContext('2d');p.fillStyle='#79d7da';p.fillRect(0,0,c.width,c.height)
+  ;[...$('worldSheet').querySelectorAll('img')].forEach((img,i)=>p.drawImage(img,i%3*392,Math.floor(i/3)*268))
+  return c.toDataURL().split(',')[1]
+ })
+ require('node:fs').writeFileSync('output/playwright/relief-'+mode+'-isles.png',Buffer.from(frame,'base64'))
+ const issues=[]
+ for(const [width,height,textSize] of [[1350,850,100],[1280,720,100],[320,568,150],[568,320,150],[1024,768,125]]){
+  await p.setViewportSize({width,height})
+  const size=await p.evaluate(([width,textSize])=>{
+   const problems=[]
+   Object.assign(S,{islandSky:width===1350?2:width===1280?1:0,lang:width===1350?'zh':'en',textSize})
+   hud();worldChart()
+   function fit(w){
+    // A bridge is the only artwork drawn beyond its button. Test the
+    // actual name, picture bounds and overall chart on mobile.
+    const buttons=[...modal.querySelectorAll('button:not(.outpost),.outpost span,#worldSheet')]
+    for(const img of modal.querySelectorAll('.outpost img')){
+     if(img.clientWidth>img.parentElement.clientWidth+1)problems.push([width,'island too wide'])
+    }
+    for(const el of [modal,$('body'),...buttons]){
+     if(el.scrollWidth>el.clientWidth+1)problems.push([width,w,el.id,el.innerText.slice(0,32),el.scrollWidth,el.clientWidth])
+    }
+    const b=$('actions').querySelector('.primary')
+    const rect=b.getBoundingClientRect()
+    if(width>=320&&innerHeight>=540){
+     const point=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)
+     if(!b.contains(point)||rect.bottom>innerHeight-2)problems.push([width,w,'action hidden',rect.bottom])
+    }
+    if(width>=1200&&innerHeight>=800&&$('body').scrollHeight>$('body').clientHeight+2)problems.push([width,w,'desktop requires scroll',$('body').scrollHeight-$('body').clientHeight])
+   }
+   fit('all')
+   for(const w of farLands){
+    document.querySelector('[data-port="'+w.d+'"]').click()
+    if(!$('title').innerText.includes(who(w)))throw Error('route '+w.id)
+    fit(w.id);worldChart()
+   }
+   return problems
+  },[width,textSize])
+  issues.push(...size)
+  await shot('chart-'+width)
+  await tap('[data-port="7"]')
+  await shot('ticket-'+width)
+  await tap('#close')
+ }
+ console.log(result.log,issues.slice(0,17))
+ assert.equal(result.pics,10)
+ assert.deepEqual(result.errors,[])
+ assert.equal(issues.length,0)
+ return {mode,models:10,tickets:50,millis:result.millis}
+}
+

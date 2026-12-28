@@ -1,0 +1,12 @@
+/* Let tiny badges follow the text-size preference inside buttons and clues. */
+svg.bayArt{display:inline-block;vertical-align:middle;pointer-events:none;flex-shrink:0}
+#body svg.bayArt.inLine,#title svg.bayArt.inLine{width:1.35em;height:1.35em;display:inline-block;max-width:100%}
+#body .acpaper svg.bayArt.inLine,#body .qmat svg.bayArt.inLine{width:1.06em;height:1.06em}
+#body .acpic svg.bayArt.inLine{width:1.66em;height:1.66em}
+#body .qgrid button[data-q^=pick]>svg.bayArt.inLine{width:2.3em;height:2.3em;display:block;margin:auto}
+#body .stamp svg.bayArt.inLine{width:1.25em;height:1.25em}
+#body .big svg.bayArt,#body .acpic svg.bayArt,#body .stamp svg.bayArt{filter:drop-shadow(0 2px #633d411c)}
+#body #badges svg.bayArt.inLine{width:1.7em;height:1.7em}
+#body .tray svg.bayArt.inLine{width:1.2em;height:1.2em}
+#body .acmsg svg.bayArt.inLine{width:1.3em;height:1.3em}
+#body .acpic svg.bayArt:not(.inLine){max-width:100%;height:auto}

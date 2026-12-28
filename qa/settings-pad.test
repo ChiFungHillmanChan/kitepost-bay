@@ -1,0 +1,47 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const inputs=await p.evaluate(()=>{
+  const pad={mapping:'standard',index:0,buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0]}
+  Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]});connectPad({gamepad:pad})
+  function press(i){
+   pad.buttons[i].pressed=true;padInput()
+   pad.buttons[i].pressed=false;padInput()
+  }
+  function go(s){
+   const el=document.querySelector(s)
+   for(let i=0;i<60&&document.activeElement!==el;i++)press(5)
+   if(!el||document.activeElement!==el)throw Error('Cannot focus '+s)
+   return el
+  }
+  const hit=s=>{go(s);press(0)}
+  const list=[]
+  press(9)
+  hit('[data-language=zh]')
+  hit('#audio')
+  go('#score');press(15)
+  go('#musicLevel');press(14)
+  list.push([modal.open,S.lang,S.audio,S.score,S.musicLevel])
+  press(1)
+  press(3)
+  hit('#dialogSettings')
+  hit('[data-language=en]')
+  press(1)
+  list.push([modal.open,preferences.open,S.lang,!!document.querySelector('[data-guide]')])
+  press(1)
+  hit('#gopark')
+  hit('#skySettings')
+  hit('#audio');press(1)
+  list.push([!!travelTimer,preferences.open,S.audio])
+  hit('#skip')
+  hit('#parkBar [data-ac=ship]')
+  for(let i=0;i<600&&target;i++)advance(.075)
+  hit('#rideHud [data-ac=answer2]')
+  hit('#rideHud [data-ac=settings]')
+  hit('[data-language=zh]')
+  press(7);press(1)
+  list.push([activeRide?.id,activeRide?.p.stage,activeRide?.wide,S.lang,preferences.open,document.activeElement.dataset.ac])
+  return list
+ })
+ assert.deepEqual(inputs,[[true,'zh',false,'Harbor',33],[true,false,'en',true],[true,false,true],['ship',1,false,'zh',false,'settings']])
+ return 'Settings with simulated controller, including D-pad, focus, sound, languages and back from nested panels'
+}

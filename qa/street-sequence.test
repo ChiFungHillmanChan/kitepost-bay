@@ -1,0 +1,60 @@
+// Fixed-camera, unscaled town crops. Keep both the endpoint and the in-betweens.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const {mode,cast,parade,checks}=await p.evaluate(()=>{
+  const src=$('world'),mode=world.is3d?'3d':'pix',W=260,H=291
+  const strip=(cols,rows)=>{
+   const c=document.createElement('canvas')
+   c.width=cols*W;c.height=rows*H
+   const ctx=c.getContext('2d')
+   return {
+    frame(i,j,x,z){
+     const [mx,my]=world.project(x,1.313,z),u=i*W,v=j*H
+     const zoom=src.width/innerWidth,sx=Math.round((mx-W/2)*zoom),sy=Math.round((my-H/2)*zoom)
+     if(sx<0||sy<0||sx+W*zoom>src.width||sy+H*zoom>src.height)throw Error('crop '+[i,j,sx,sy])
+     ctx.drawImage(src,sx,sy,W*zoom,H*zoom,u,v,W,H)
+     ctx.fillStyle='#fff2bc';ctx.fillRect(u,v,2,H);ctx.fillRect(u,v,W,2)
+    },
+    png(){return c.toDataURL().split(',')[1]}
+   }
+  }
+  const cast=strip(6,5),parade=strip(6,3)
+  stop()
+  Object.assign(S,{room:'',pier:false,calm:false,stroll:true,zoom:1,audio:false,theta:0})
+  for(let i=0;i<6;i++){
+   const role=i+1,n=npcs[i],speed=role===3?.8:role===6?1.13:1
+   Object.assign(S,{d:n.d,x:n.x+2.03,z:n.z+3.264})
+   refresh();world.resize()
+   moveCourier(1000,.08,0)
+   for(const [j,q] of [2.6,3.82,4.45,5.35,.762].entries()){
+    const t=((9+role*.38)*(3+j)+q)/speed-role*1.31
+    world.draw(t-.09,false);world.draw(t,false)
+    cast.frame(i,j,n.x,n.z)
+   }
+  }
+  const checks=[]
+  for(const [j,[x,z]] of [[20,18],[15,15.5],[20.5,11.97]].entries()){
+   Object.assign(S,{d:2,x,z})
+   refresh();world.resize()
+   const towards=Math.atan2((x-20)/5.21,(z-15.2)/3.4)
+   const beat=(Math.PI*2*3+towards-.23)/.411
+   for(let k=-140;k<=67;k++){
+    const t=beat+k/60
+    const g=parkGuests(t)[0]
+    if(k>=-75)checks.push([j,k,+(Math.hypot(g.x-x,g.z-z)).toFixed(3),g.visible])
+    if(k%25||k< -75)continue
+    world.draw(t,false)
+    parade.frame(k/25+3,j,x,z)
+   }
+  }
+  return {mode,cast:cast.png(),parade:parade.png(),checks}
+ })
+ for(const [label,data] of Object.entries({cast,parade}))fs.writeFileSync(dir+'/'+label+'-street-'+mode+'.png',Buffer.from(data,'base64'))
+ const min=Math.min(...checks.map(c=>c[2])),hidden=checks.filter(c=>!c[3]).length
+ console.log({mode,min,hidden})
+ assert.equal(hidden,0)
+ assert.ok(min>1.05)
+ return mode+' six named neighbours, 5 phases and 3 passes'
+}

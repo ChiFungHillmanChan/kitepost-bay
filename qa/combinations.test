@@ -1,0 +1,30 @@
+// Exhaust all 7 choices (including the original) in each of the five slots.
+// This covers the catalogue and ownership rules. The touch tests cover rendering.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const counts=await p.evaluate(()=>{
+   const base=wardrobeBase(),saved=JSON.stringify(base),counts={checked:0,free:0,prize:0,priced:0}
+   for(let i=0;i<7**5;i++){
+    const code=i.toString(7).padStart(5,'0')
+    const {price,buy,rides}=clothesNeed(code)
+    const keys=Array.from(code,(v,i)=>collections[v]?.key)
+    const items=dressed(base,code).items
+    if(keys.some((key,i)=>key!==items?.[i]?.key))throw Error('Wrong combination '+code)
+    if(price!==buy.reduce((sum,[slot,digit])=>sum+collections[digit].cost[slot],0))throw Error('Amount '+code)
+    const check=(owned,cards)=>validCloset({worn:code,owned,saved:[null,code,null]},cards)
+    const cards=Object.fromEntries(rides.map(ride=>[ride,1]))
+    if(!check(buy,cards))throw Error('Valid rejected '+code)
+    if(buy.length&&check(buy.slice(1),cards))throw Error('Missing purchase '+code)
+    if(rides.length&&check(buy,{}))throw Error('Missing prize '+code)
+    counts.checked++
+    if(!price&&!rides.length)counts.free++
+    if(rides.length)counts.prize++
+    if(price)counts.priced++
+   }
+   if(saved!==JSON.stringify(base))throw Error('Wrote to underlying outfit')
+   return counts
+ })
+ assert.equal(counts.checked,16807)
+ assert.equal(counts.free,432)
+ return counts
+}

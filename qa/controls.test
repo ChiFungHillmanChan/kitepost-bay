@@ -1,0 +1,47 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ await p.keyboard.press('j')
+ await p.locator('[data-guide=I03]').focus();await p.keyboard.press('Enter')
+ await p.locator('#reveal').waitFor();await p.keyboard.press('Enter')
+ await p.waitForFunction(()=>!modal.open)
+ assert.equal(await p.evaluate(()=>S.found[0]),2)
+ await p.keyboard.down('ArrowUp');await p.waitForFunction(()=>S.z<21.2);await p.keyboard.up('ArrowUp')
+ assert.ok(await p.evaluate(()=>valid(S.x,S.z)))
+ await p.keyboard.press('e');await p.waitForFunction(()=>modal.open)
+ await p.keyboard.press('Escape')
+ const result=await p.evaluate(async()=>{
+  const pad={mapping:'standard',index:0,buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0]}
+  Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]});connectPad({gamepad:pad})
+  const press=i=>{pad.buttons[i].pressed=true;padInput();pad.buttons[i].pressed=false;padInput()}
+  const select=el=>{
+   for(let i=0;i<100&&document.activeElement!==el;i++)press(5)
+   if(!el||document.activeElement!==el)throw Error('No focus')
+   press(0)
+  }
+  const until=async(test,label)=>{
+   const end=performance.now()+5000
+   while(!test()&&performance.now()<end)await new Promise(requestAnimationFrame)
+   if(!test())throw Error(label)
+  }
+  press(1);select($('gostudio'))
+  select($('lifecv'));press(15);press(0)
+  select($('actions').querySelector('.primary'))
+  press(1)
+  select($('gopark'));press(0)
+  select($('parkBar').querySelector('[data-ac=boat]'))
+  for(let j=0;j<450&&target;j++)advance(.075)
+  if(activeRide?.id!=='boat'||modal.open)throw Error('Did not board the boat')
+  await until(()=>activeRide.time>0||activeRide.still,'Boat did not start')
+  press(7);press(9)
+  if(!activeRide.wide||!activeRide.paused)throw Error('View or pause unavailable')
+  press(9)
+  if(activeRide.paused)throw Error('Could not resume')
+  for(const k of ['dir0','dir1','dir0'])select($('rideHud').querySelector('[data-ac="'+k+'"]'))
+  if(!activeRide.done||modal.open)throw Error('No prize on board')
+  select($('rideHud').querySelector('[data-ac=leave]'))
+  await until(()=>!activeRide&&valid(S.x,S.z),'No way off the boat')
+  return [S.life.all.length,S.rides.cards.boat,S.d]
+ })
+ assert.deepEqual(result,[1,1,2])
+ return 'Keyboard pickup and obstacle, simulated standard controller design and boat ride passed'
+}

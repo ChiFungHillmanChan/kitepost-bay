@@ -1,0 +1,65 @@
+// All payments use the real interface. Only local storage availability is
+// faked, and only in the suite's isolated profile.
+const assert=require('node:assert/strict')
+const {setup,inspect,ready}=require('./town-fixtures.cjs')
+module.exports=async p=>{
+ const {click,action,open,meet,finish,shot,close}=require('./town-request-paths.cjs')(p)
+ const bag=async()=>{await click('#gobag');await p.getByRole('button',{name:'道具',exact:true}).click()}
+ const balance=async()=>{
+  const s=await inspect(p),c=s.town
+  return [s.money,c.items,c.gifts,c.done,c.quests,c.bonus,c.kind,c.helps,c.paid,c.sequence,s.receipts.length,c.slips]
+ }
+ const fail=async(button)=>{
+  // Let the walk save normally. Simulate losing storage only after arrival.
+  await button.waitFor({state:'visible'})
+  const before=await balance()
+  await p.evaluate(()=>{
+   const original=Storage.prototype.setItem
+   Storage.prototype.setItem=function(k,v){
+    if(k.startsWith(keyname+slot+'-'))throw Error('Fixture read-only')
+    return original.call(this,k,v)
+   }
+  })
+  await button.click()
+  await p.waitForSelector('#saveNote:visible')
+  assert.deepEqual(await balance(),before)
+  await p.reload();await ready(p)
+  assert.deepEqual(await balance(),before)
+ }
+ await setup(p,{calm:true,money:100},{items:{bubbles:8,tea:2},quests:{petals:{step:2,n:0}},moths:false})
+ await meet('petals')
+ await fail(p.locator('#actions').getByRole('button',{name:/回覆/}))
+ await finish('petals',{bubbles:2})
+ await p.reload();await ready(p)
+ assert.equal((await inspect(p)).town.items.bubbles,9)
+ assert.equal((await inspect(p)).town.gifts.petals.bubbles,1)
+ await open()
+ await shot('waiting')
+ await click('[data-claim=petals]')
+ await click('[data-use=bubbles]')
+ await open()
+ const claim=p.locator('[data-claim=petals]')
+ await fail(claim)
+ await open()
+ await claim.evaluate(b=>{window.oldClaim=b});await claim.click()
+ await p.evaluate(()=>{oldClaim.click();oldClaim.click()})
+ assert.equal((await inspect(p)).town.items.bubbles,9)
+ assert.deepEqual((await inspect(p)).town.gifts,{})
+ await close()
+ await bag()
+ await fail(p.locator('[data-buy=tea]'))
+ await bag()
+ await fail(p.locator('[data-use=bubbles]'))
+ await open(3)
+ await p.locator('#questList button').first().click()
+ await fail(p.locator('#actions').getByRole('button',{name:/送暖薑茶/}))
+ await open(3)
+ await p.locator('#questList button').first().click()
+ await action(/送暖薑茶/)
+ const after=await balance()
+ await p.reload();await ready(p)
+ assert.deepEqual(await balance(),after)
+ assert.deepEqual(after,[112,{bubbles:9,tea:1},{},['petals'],{},20,5,1,after[8],2,2,{1:'quest:petals',2:'tea:2'}])
+ assert.equal(after[8].length,2)
+ return {failedWrites:5,successful:after}
+}

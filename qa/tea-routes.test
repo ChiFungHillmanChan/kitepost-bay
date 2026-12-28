@@ -1,0 +1,77 @@
+// Chair, door, job. Verify the real walk to every snack from a fresh slot.
+// Give credit only after testing each distinct underlying progress source.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const tours=await p.evaluate(()=>{
+  S.audio=false;S.calm=true;S.transitions=false
+  crew.join('Z')
+  const check=(ok,label)=>{if(!ok)throw Error(label+' @ '+S.d+' '+S.room+' '+$('title').innerText)}
+  const wallet=()=>JSON.stringify([S.money,S.shells,S.receipts,S.n,S.found])
+  const before=wallet()
+  let steps=0,doors=0
+  function walk(label){
+   $('skip')?.click()
+   let n=0
+   while(target&&n++<265){
+    advance(.069);steps++
+    check(valid(S.x,S.z),label+' unreachable')
+   }
+   check(n<265,label+' stalled')
+  }
+  const done=new Set()
+  check(!dayPlans.all(),'unvisited')
+  for(const [i,v] of teaStories.entries()){
+   const a=hideaways[i],w=farLands[i]
+   check(v.i===i&&v.d===w.d&&v.steps.length===5&&teaTalk[i].length===6,'table '+i)
+   for(const b of v.steps){
+    const r=dayPlans.stop(b),id=b.id,label=b.en+' '+b.key
+    check(r.where&&b.ask&&b.prompt&&b.en&&b.zh&&v.hello&&v.ending&&v.final,label+' content')
+    check(!r.ready&&!done.has(id),label+' already there')
+    dayPlans.book(i)
+    check($('teaStops').querySelectorAll('.ready').length===b.j,label+' ticks')
+    $('teaStops').children[b.j].click()
+    walk(label)
+    if(b.key.startsWith('door')){
+     const venue=w.rooms[+b.key[4]]
+     check(S.room===venue.id&&modal.open&&$('portPlay'),label+' game')
+     ;(S.stamps??=[]).push(venue.id);doors++
+    }else if(b.key==='wishes'){
+     check(S.room===a.id,label+' visitor')
+     if(!modal.open){r.go();walk(label)}
+     check(modal.open&&$('animalMirror'),label+' host')
+     S.nests??=Array.from({length:10},()=>[0,0,0,0])
+     S.nests[i]=[...a.props.map(p=>p.wish),1]
+    }else if(b.key==='trail'){
+     const trail=fieldPaths[i]
+     check(S.room===trail.id&&modal.open&&$('fieldFocus'),label+' field camera')
+     ;(S.sightings??=[]).push(...trail.notes.map(n=>n.id))
+    }else if(b.key==='float'){
+     const yard=yardAt(w.d)
+     check(modal.open&&$('fairModel'),label+' workshop')
+     festival.visit(yard);walk(label)
+     check(S.room===yard.id,label+' yard')
+     S.floats??=Array(10).fill('00000')
+     S.floats[i]='21221'
+    }else if(b.key==='mail'){
+     check(S.room===w.rooms[0].id&&modal.open&&$('parcelTask'),label+' parcel')
+     S.deliveries??=Array(10).fill(0);S.deliveries[i]=3
+    }else{
+     const word=pocketStories[i].find(n=>n.word===b.key)
+     check(modal.open&&$('pocketQuiz')&&S.room===word.r.id,label+' picture')
+     S.skyWords??=Array(10).fill(0);S.skyWords[i]|=word.flag
+    }
+    if(modal.open)closePanel()
+    done.add(id)
+    check(dayPlans.stop(b).ready&&dayPlans.all()===done.size,label+' cross-credit')
+   }
+   check(dayPlans.count(i)===5,'incomplete table')
+  }
+  check(save()&&wallet()===before,'wallet changed')
+  return {dishes:done.size,visits:teaStories.length,doors,steps}
+ })
+ assert.equal(tours.dishes,50)
+ await p.reload()
+ await p.waitForFunction(()=>prevTime&&$('daybreak').hidden)
+ assert.deepEqual(await p.evaluate(()=>[dayPlans.all(),crew.on]),[50,false])
+ return tours
+}

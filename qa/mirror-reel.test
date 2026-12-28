@@ -1,0 +1,98 @@
+// Instrument the actual mirror canvases, including standing headroom, hands,
+// the rear view, stepping shoes and the height of the resting pose. The
+// production page's animation loop is unmodified outside one mirror paint.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const result=await p.evaluate(()=>{
+  S.audio=false;S.calm=false
+  const holder=document.createElement('div')
+  document.body.append(holder)
+  const base=lifeStyle()
+  const models=[]
+  for(const id of Object.keys(clothesById).filter(id=>id!=='0')){
+   const code=id.repeat(5)
+   models.push([code,dressed(base,code)])
+  }
+  for(const v of islandRoles)models.push(['I'+v.code,roleStyle(base,attireCode(v))])
+  for(let i=1;i<skinCatalog.length;i++)models.push(['H'+i,previewSuit(i)])
+  for(const id of ['A3Nre','1zYLA','Bt7ek','w0C1z','00000','62513','0Hc10','h1JNg','LpqTy','2uLc0']){
+   if(validClothes(id))models.push([id,dressed(base,id)])
+  }
+  for(const id of ['381402310216','081111473309','253546092303','150224133900'])
+    models.push([id.slice(0,4)+'…',roleStyle(base,id)])
+  const raw=requestAnimationFrame
+  const sample=document.createElement('canvas')
+  const test=sample.getContext('2d',{willReadFrequently:true})
+  const views=[['still',0],['still',2],['sit',1],['walk',3],['cheer',0]]
+  const border=[],records=[]
+  let painted=0
+  const render=(look,act,angle,age=.67)=>{
+   const next=[]
+   const mount=document.createElement('div')
+   holder.append(mount)
+   try{
+    window.requestAnimationFrame=f=>next.push(f)
+    const began=performance.now()
+    castView(mount,{...look,avatar:{...look.avatar,studioTurn:Math.round(angle+4)%4}},0,angle,act)
+    next.shift()?.(began+age*1000)
+    const canvas=mount.querySelector('canvas')
+    if(!canvas)throw Error('Missing canvas')
+    ++painted
+    return canvas
+   }finally{
+    mount.remove()
+    next.shift()?.(performance.now()+1000)
+    window.requestAnimationFrame=raw
+   }
+  }
+  // Bound by the alpha of the painted outfit, ignoring translucent shadows.
+  function measure(c){
+   const w=c.width,h=c.height
+   if(sample.width!==w||sample.height!==h){sample.width=w;sample.height=h}
+   test.clearRect(0,0,w,h);test.drawImage(c,0,0)
+   const data=test.getImageData(0,0,w,h).data
+   let x=w,y=h,X=0,Y=0,feet=0,edge=0
+   for(let i=3;i<data.length;i+=4)if(data[i]>172){
+    const a=(i>>2)%w,b=Math.floor((i>>2)/w)
+    if(!a||!b||a===w-1||b===h-1)edge++
+    if(b>h*.807)feet++
+    x=Math.min(x,a);X=Math.max(X,a);y=Math.min(y,b);Y=Math.max(Y,b)
+   }
+   if(x>=X||y>=Y)throw Error('empty outfit')
+   return [x,y,X,Y,X-x,Y-y,feet,edge]
+  }
+  for(const [code,look] of models){
+   const data=views.map(([act,angle])=>{
+    const frame=measure(render(look,act,angle,act==='walk'?.206:.916))
+    if(frame.at(-1))border.push([code,act,angle,...frame])
+    return frame
+   })
+   records.push({code,look,data})
+  }
+  const extreme=(view,col,dir=1)=>records.slice().sort((a,b)=>dir*(b.data[view][col]-a.data[view][col]))[0]
+  const picks=[...new Set([extreme(0,1,-1),extreme(0,4),extreme(1,4),extreme(2,4),extreme(3,6,-1),
+     records.find(r=>r.code==='H1'),...records.slice(-4),records.find(r=>r.code==='A3Nre'),records.find(r=>r.code==='I50')])].filter(Boolean)
+  const phases=[['still',0],['still',1],['still',2],['walk',1,.157],['walk',1,.392],['sit',0],['sit',1],['sit',2],['cheer',0,.915]]
+  const sheet=document.createElement('canvas'),size=163
+  sheet.width=size*phases.length;sheet.height=size*picks.length
+  const g=sheet.getContext('2d')
+  g.imageSmoothingEnabled=world.is3d
+  for(const [j,m] of picks.entries()){
+   for(const [i,[act,turn,age]] of phases.entries()){
+    g.fillStyle=(i+j)%2?'#fff2d7':'#d5f2f0'
+    g.fillRect(i*size,j*size,size,size)
+    g.drawImage(render(m.look,act,turn,age),i*size,j*size,size,size)
+   }
+   g.fillStyle='#422e4e';g.font='bold 14px sans-serif';g.fillText(m.code,5,j*size+19)
+  }
+  holder.remove()
+  return {png:sheet.toDataURL().split(',')[1],count:records.length,picks:picks.map(m=>m.code),border,painted}
+ })
+ fs.writeFileSync((process.env.KITEPOST_SEQUENCE||'output/playwright')+'/wardrobe-'+mode+'.png',Buffer.from(result.png,'base64'))
+ delete result.png
+ console.log(JSON.stringify(result))
+ assert.ok(result.count>=116)
+ assert.deepEqual(result.border,[])
+ return mode
+}

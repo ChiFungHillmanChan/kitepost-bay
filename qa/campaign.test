@@ -1,0 +1,41 @@
+const {toggleSound}=require('./preferences.cjs')
+module.exports = async page=>{
+ const logs=[],errors=[]
+ page.on("pageerror",e=>errors.push(String(e)))
+ const click=async s=>page.locator(s).click({timeout:3400})
+ const shot=async name=>page.screenshot({path:'output/playwright/'+name+'.png'})
+ const wait=async (f,n)=>page.waitForFunction(f,n,{timeout:10000})
+ const puzzles=['match0 match1 match2','plus0 plus0 plus1 plus1 plus1 sum5','key2 key0 key1','pipe0 pipe1 pipe1 pipe2 pour','crate1 crate0 crate1 crate2 crate0 crate1 num2 num3 num1','key0 key1 key2 vent','match0 match1 match2 ride1','glass1 glass0 glass3 glass2','key0 key1 key1 key2','dir3 dir1 dir3','pan0 pan0 pan1 test','match0 match1 match2']
+ try{
+ await toggleSound(page,'town')
+ await page.evaluate(()=>{S=loadProfile('qa');S.audio=false;S.zoom=1;slot=1;version='';save();refresh()})
+ for(let i=0;i<12;i++){
+   for(let j=0;j<3;j++){
+    const id=i*3+j
+    if(i===0)await click('[data-pin="I0'+(j+1)+'"]')
+    else{
+     await click('#task')
+     await click('#items button:enabled >> nth=0')
+     if(j===0&&i%3===0)await click('#skip')
+    }
+    await page.locator("#reveal").click({timeout:11000})
+    await page.waitForSelector("#modal",{state:"hidden"})
+    await wait(idx=>S.found.includes(idx),id)
+   }
+   if(i%3===0)await shot('d'+i)
+   if(i===0)await click('[data-pin="Pip"]')
+   else{await click('#task');await click('#actions .primary')}
+   await wait(()=>document.querySelector('#modal[open]')&&document.querySelector('#actions .primary')?.textContent==='Start puzzle')
+   await click('#actions .primary')
+   if(i===0||i===4||i===8||i===10)await shot('q'+i)
+   for(let p of puzzles[i].split(' '))await click('[data-q="'+p+'"]')
+   if(i===11)await click('#actions .primary')
+   await wait(n=>S.n===n,i+1)
+   if(!await page.evaluate(n=>S.d===Math.floor(n/3),i))throw Error("Hand-in in wrong district")
+   logs.push(await page.evaluate(()=>[S.n,S.d,S.found.length,S.flights]))
+   await click('#close')
+ }
+ await shot('festival')
+ return {logs,errors}
+ }catch(e){await shot('stuck');return {logs,errors,why:String(e).slice(0,700),state:await page.evaluate(()=>[S.n,S.x,S.z,S.found,document.querySelector('#modal').innerText.slice(0,330)])}}
+}

@@ -1,0 +1,59 @@
+// All writes target Playwright's isolated, temporary browser context.
+const assert=require('node:assert/strict')
+const {toggleSound}=require('./preferences.cjs')
+module.exports=async p=>{
+ const read=()=>p.evaluate(()=>[slot,S.n,S.found,S.money,S.lang,S.audio,S.d,S.life.all.length,S.flights,S.tickets])
+ const click=s=>p.locator(s).click({timeout:5500})
+ const change=async n=>{await click('#help');await click('#actions button:first-child');await click('#profiles button:nth-child('+n+')')}
+ const legacy=await p.evaluate(()=>{
+  const a={n:1,found:[0,1,2,35],money:39,lang:'zh',audio:false,d:3,x:13,z:11.9,flights:1,life:JSON.parse(JSON.stringify(S.life))}
+  // v3 design records use the older immutable pattern data and numeric item indexes.
+  const d={...S.life.drafts[0],id:1}
+  d.p[4]=1
+  a.life.all=[d];a.life.wear=1;a.life.sales=[{id:1,pay:9}]
+  localStorage.setItem('kitepost-bay-v3-2',JSON.stringify(a))
+  return JSON.stringify(a)
+ })
+ await change(2)
+ assert.deepEqual(await read(),[2,1,[0,1,2,35],39,'zh',false,3,1,1,{'1':1}])
+ assert.equal(await p.evaluate(()=>lifeStyle().displays[0].patch[4]),'#ffab37')
+ await p.reload()
+ assert.deepEqual(await read(),[2,1,[0,1,2,35],39,'zh',false,3,1,1,{'1':1}])
+ assert.equal(await p.evaluate(()=>localStorage.getItem('kitepost-bay-v3-2')),legacy)
+ assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem(keyname+'2-a')).data.found),['I01','I02','I03','I36'])
+ await change(3)
+ await toggleSound(p,'town')
+ await click('#gostudio')
+ await p.getByRole('button',{name:'Save design',exact:true}).click()
+ await click('#close')
+ await change(1)
+ assert.deepEqual(await read(),[1,0,[],30,'en',true,0,0,0,{}])
+ await change(3)
+ assert.deepEqual(await read(),[3,0,[],30,'en',false,0,1,0,{}])
+ // Force an interrupted write, then recover the last valid generation.
+ await p.evaluate(()=>{
+  S.textSize=125;save()
+  S.textSize=150;save()
+  const k=keyname+slot+'-'+(generation%2?'a':'b')
+  localStorage.setItem(k,'{"schema":4,"rev":')
+ })
+ await p.reload()
+ assert.equal(await p.evaluate(()=>S.textSize),125)
+ assert.deepEqual(await read(),[3,0,[],30,'en',false,0,1,0,{}])
+ await p.evaluate(()=>{
+  const fn=Storage.prototype.setItem
+  Storage.prototype.setItem=function(k,v){if(k.startsWith(keyname))throw new Error('full');return fn.call(this,k,v)}
+  S.money-=20;S.life.buys.push(4);save()
+ })
+ assert.deepEqual(await p.evaluate(()=>[canSave,S.money,S.life.buys,S.receipts.length]),[false,30,[],0])
+ await p.reload()
+ assert.deepEqual(await read(),[3,0,[],30,'en',false,0,1,0,{}])
+ await p.evaluate(()=>localStorage.setItem(keyname+'3-b','{"schema":99,"rev":1000}'))
+ await p.reload()
+ assert.equal(await p.evaluate(()=>protectedSlot),true)
+ assert.equal(await p.locator('#profiles button').nth(2).isDisabled(),true)
+ await click('#profiles button:first-child')
+ assert.equal(await p.evaluate(()=>localStorage.getItem(keyname+'3-b')),'{"schema":99,"rev":1000}')
+ assert.equal(await p.evaluate(()=>localStorage.getItem('kitepost-bay-v3-2')),legacy)
+ return 'Three slots, v3 migration, intact artwork, recovery, quota failure and newer format protection passed'
+}

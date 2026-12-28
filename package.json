@@ -1,0 +1,15 @@
+{
+  "name": "kitepost-bay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kitepost Bay, an offline bilingual browser game for children",
+  "license": "(MIT AND CC-BY-4.0)",
+  "scripts": {
+    "build": "python3 build.py",
+    "check": "npm run build && bash qa/verify.sh source",
+    "test": "npm run build && node qa/batch.cjs sanity sanity:flat campaign storybook storybook:flat life life:flat safety"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

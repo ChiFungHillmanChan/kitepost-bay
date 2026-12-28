@@ -1,0 +1,103 @@
+// Ten doors inside venues, each with its own character and decorations.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.evaluate(()=>{S.calm=true;S.audio=false;S.transitions=false;crew.join('M');save()})
+ for(let i=0;i<10;i++){
+  const name=await p.evaluate(i=>{
+   const a=hideaways[i],w=beyond(a.d),parent=venues[a.parent]
+   const check=(v,label)=>{if(!v)throw Error(a.id+' '+label)}
+   const finish=()=>{for(let j=0;j<600&&target;j++)advance(.05)}
+   const run=id=>{walkTo(id);finish()}
+   worldChart(a.d)
+   check($('friendLink')?.innerText.includes(residentName(a)),'ticket')
+   $('friendLink').click();$('skip')?.click();finish()
+   check(S.room===a.id&&valid(S.x,S.z)&&valid(crew.x,crew.z),'arrival '+S.room)
+   check(reachableFromDoor(),'blocked return')
+   const cells=roomObjects().flatMap(o=>o.cells)
+   check(new Set(cells).size===cells.length,'overlap')
+   for(const m of markers){
+    const [x,z]=approach(m.o),hops=path(x,z)
+    const t=threshold(m.o)
+    check(valid(x,z)&&hops.at(-1)?.[0]===x&&hops.at(-1)?.[1]===z,'approach '+m.o.id+' '+[x,z])
+    let last=[S.x,S.z]
+    for(const hop of hops){check(clearStep(...last,...hop),'clip '+m.o.id);last=hop}
+    if(t)check(valid(t[0],t[1]),'trigger '+m.o.id)
+   }
+   run('host');check(modal.open&&$('animalMirror')?.firstChild,'profile')
+   for(let j=0;j<3;j++){
+    if(j)run('host')
+    document.querySelector('[data-wish="'+j+'"]').click();finish()
+    check(modal.open&&$('title').innerText===who(a.props[j]),'station '+j)
+    $('actions').lastChild.click()
+    check(document.querySelector('.pickDecor button.selected')?.dataset.finish==a.props[j].wish,'hint')
+    closePanel()
+   }
+   run('exit')
+   check(S.room===a.parent&&valid(S.x,S.z),'back to shop')
+   let door=markers.find(m=>m.o.id==='inside')
+   check(door&&Math.hypot(door.o.x-S.x,door.o.z-S.z)<3,'return by door')
+   run('inside')
+   check(S.room===a.id,'return inside')
+   return residentName(a)
+  },i)
+  const shot=async slug=>{
+   await p.waitForFunction(()=>prevTime>0&&$('daybreak').hidden&&$('landfall').hidden)
+   await p.screenshot({path:'output/playwright/nest-'+mode+'-'+i+'-'+slug+'.png'})
+  }
+  await shot('before')
+  await p.evaluate(i=>{
+   const a=hideaways[i]
+   const check=(v,label)=>{if(!v)throw Error(a.id+' '+label)}
+   const original=S.money
+   for(let j=0;j<3;j++){
+    const p=a.props[j],wish=p.wish
+    for(const v of [wish%3+1,(wish+1)%3+1,wish]){
+     walkTo('decor'+j)
+     for(let m=0;m<300&&target;m++)advance(.05)
+     check(modal.open&&$('title').innerText===who(p),'walk '+j+' '+v)
+     switchLanguage()
+     check($('body').innerText.includes(t(p.hint,p.hintZh)),'translated hint')
+     const tile=document.querySelector('[data-finish="'+v+'"]')
+     const fn=tile.onclick
+     fn()
+     check(roomChoices(a)[j]===v,'decor '+j+' '+v)
+     const rev=generation
+     fn()
+     check(generation===rev,'repeat tap')
+     check(friendship(a)===(j===2&&v===wish),'premature friendship')
+     check(valid(S.x,S.z)&&valid(crew.x,crew.z),'trapped by furniture')
+    }
+   }
+   check(modal.open&&$('animalMirror')&&$('actions').children.length===3,'celebration')
+   check(S.money===original,'free')
+   $('actions').lastChild.click()
+   check($('castPick').value==9+a.index,'photo option')
+   check($('sitRight').querySelector('canvas'),'photo portrait')
+   closePanel()
+   S.x=20;S.z=20.6;S.theta=0;crew.x=22;crew.z=20.6;crew.theta=0
+   save()
+  },i)
+  await shot('after')
+  console.log(name)
+ }
+ const all=await p.evaluate(()=>S.nests)
+ assert.ok(all.every(row=>row[3]===1))
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>S.nests),all)
+ const result=await p.evaluate(()=>{
+  const a=sideRoom(S.room)
+  if(a?.index!==9)throw Error('not returned to the nest')
+  chooseDecor(a,0)
+  document.querySelector('[data-finish="1"]').click()
+  if(!friendship(a))throw Error('lost friendship')
+  postcardBooth()
+  const count=$('castPick').querySelectorAll('option').length
+  if(count!==17)throw Error('missing photos '+count)
+  closePanel()
+  travel(6);$('skip')?.click()
+  return [S.room,S.d,hideaways.filter(friendship).length]
+ })
+ assert.deepEqual(result,['',6,10])
+ return [mode,'10 return trips, 90 choices, 10 friendships and photo invites']
+}

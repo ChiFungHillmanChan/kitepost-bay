@@ -1,0 +1,118 @@
+// Follow the actual signs. No save fixtures, automatic targeting functions,
+// internal teleports, forced clicks, or test-only modes in this journey.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(16400)
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const out=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const shot=id=>p.screenshot({path:out+'/avenue-'+tag+'-'+id+'.png'})
+ const tap=s=>p.locator(s).tap()
+ const pin=id=>tap('[data-pin="'+id+'"]')
+ const still=async()=>p.waitForFunction(()=>!target&&!travelTimer&&!modal.open&&$('daybreak').hidden&&$('landfall').hidden)
+ const next=async()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+ const size=async(width,height)=>{await p.setViewportSize({width,height});await next()}
+ const screens=[[1440,900],[1024,768],[844,390],[568,320],[390,844],[320,568]]
+ await still()
+ await tap('#help')
+ if(await p.evaluate(()=>S.audio))await tap('#audio')
+ if(!(await p.evaluate(()=>S.calm)))await tap('#calm')
+ await tap('[data-language=zh]')
+ await p.getByRole('button',{name:'150%',exact:true}).tap()
+ await tap('#close')
+ const rows=[]
+ const layout=async dual=>{
+  await p.waitForFunction(()=>players.here().every(k=>!world.kidReady||world.kidReady(k)))
+  const q=await p.evaluate(dual=>{
+   const trouble=[],social=['myLevel','goEmote','goSpeak','goQuest'],hit=[]
+   const check=b=>{
+    const r=b.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2
+    const top=document.elementFromPoint(cx,cy)
+    if(!r.width||!r.height||r.x<-.6||r.y<-.6||r.right>innerWidth+.6||r.bottom>innerHeight+.6||!b.contains(top)){
+     trouble.push([b.id||b.dataset.pin||b.dataset.kid,[r.x,r.y,r.width,r.height].map(Math.round),top?.closest('button')?.id||top?.closest('button')?.dataset.pin||top?.closest('button')?.dataset.kid])
+    }else hit.push(b.id||b.dataset.kid||b.dataset.pin)
+   }
+   social.forEach(s=>check($(s)))
+   const dock=[...$('dock').querySelectorAll('button')]
+   if(dock.length!==8)trouble.push(['dock',dock.length])
+   dock.forEach(check)
+   if(dual)[...$('duoTouch').querySelectorAll('button')].forEach(check)
+   const cast=players.here().map(v=>[v.name[0],Math.round(v.x*100)/100,Math.round(v.z*100)/100])
+   const face=players.here().map(v=>{
+    const [x,y]=world.project(v.x,world.is3d?1.791:1.96,v.z)
+    return document.elementFromPoint(x,y)?.closest('button')?.dataset.pin
+   })
+   const kids=[...document.querySelectorAll('.kidTag:not([hidden])')]
+   for(const b of kids)if(!/電腦朋友|Computer friend/.test(b.textContent))trouble.push(['anonymous',b.textContent])
+   if(!dual){
+    for(const id of ['I01','I02','I03','Pip'])check(document.querySelector('[data-pin="'+id+'"]'))
+    if(innerWidth>=1024)document.querySelectorAll('.homeDoor').forEach(check)
+   }
+   return {width:innerWidth,team:dual,hit:hit.length,visible:kids.length,face,cast,trouble}
+  },dual)
+  console.log(q)
+  rows.push(q)
+  await shot((dual?'pair-':'solo-')+q.width)
+  assert.deepEqual(q.trouble,[],'blocked at '+q.width)
+  if(q.width===1440&&!dual)assert.ok(q.visible>=5)
+  if(q.visible===0){
+   await tap('#nearbyGroup')
+   const entries=p.locator('#townFriends [data-visit]')
+   assert.equal(await entries.count(),q.cast.length)
+   assert.ok((await entries.allTextContents()).every(v=>/電腦朋友|Computer friend/.test(v)))
+   await tap('#close')
+  }
+ }
+ for(const [w,h] of screens){await size(w,h);await layout(false)}
+ await size(1440,900)
+ const totals=()=>p.evaluate(()=>[S.money,S.n,S.receipts.length,S.flights,S.town.sequence])
+ const before=await totals()
+ for(const [id,station,x,z,caption] of [
+  ['post','mail',7.5,14.2,'郵局'],['cottage','desk',3.65,23.1,'我的小屋'],
+  ['jobs','doctor',36.35,23.1,'職業中心'],['bakery','oven',32.5,14.2,'麵包店']]){
+  const sign=p.locator('[data-pin="'+id+'"] em')
+  assert.ok(await sign.isVisible(),id)
+  assert.equal(await sign.innerText(),caption)
+  await pin(id)
+  await p.waitForFunction(id=>S.room===id,id)
+  await still()
+  assert.equal(await p.locator('#kids button:visible').count(),0)
+  assert.equal(await p.locator('#streetBar:visible').count(),0)
+  await shot(id)
+  await pin(station)
+  await p.waitForSelector('#modal[open]')
+  assert.ok((await p.locator('#title').innerText()).length>0,station)
+  if(id==='post'){
+   await tap('[data-bay=parcel0]');await tap('[data-bay=send0]')
+   await p.waitForFunction(()=>S.sunny?.served===1)
+  }else{
+   await tap('#close');await still()
+   if(id==='jobs')await pin('exit')
+   else await tap('#roomExit')
+  }
+  await p.waitForFunction(()=>S.room==='')
+  await still()
+  assert.deepEqual(await p.evaluate(()=>[S.x,S.z,valid(S.x,S.z)]),[x,z,true],id)
+ }
+ assert.deepEqual(await totals(),[...before.slice(0,4),before[4]+1],'one correct parcel, no other transactions')
+ assert.equal(await p.evaluate(()=>town.xp()),10)
+ await pin('trail')
+ await p.waitForFunction(()=>S.d===1)
+ await still()
+ await shot('orchard')
+ await pin('trail')
+ await p.waitForFunction(()=>S.d===0)
+ await still()
+ await tap('#crew');await tap('#actions .primary')
+ await p.waitForFunction(()=>crew.on&&!modal.open)
+ await changeLanguage(p,'town','tap')
+ for(const [w,h] of screens){
+  await size(w,h);await layout(true)
+  if([320,568,844].includes(w)){
+   for(const [key,panel] of [['goQuest','#questTabs'],['goEmote','[data-hello=wave]'],['myLevel','#paths'],['goSpeak','#lineGrid']]){
+    await tap('#'+key);await p.waitForSelector(panel);await tap('#close')
+   }
+  }
+ }
+ return {doors:4,stations:4,returns:4,trails:2,tests:rows.length,centres:rows.reduce((a,r)=>a+r.hit,0)}
+}

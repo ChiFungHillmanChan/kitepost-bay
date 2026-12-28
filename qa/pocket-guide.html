@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>風箏灣 · 入鎮指南</title>
+<style>
+:root{--ink:#233d4d;--sea:#14687a;--paper:#fffdf1;--warm:#ffdb6e;--edge:#29516a}
+*{box-sizing:border-box}
+body{color:var(--ink);background:#e6f4ef;margin:0;font-family:"PingFang HK","Heiti TC",system-ui,sans-serif;line-height:1.56}
+body:before{content:'';display:block;height:9px;background:repeating-linear-gradient(117deg,#2f8497 0 19px,#fffde4 19px 27px,#e0644f 27px 46px,#fffde4 46px 54px)}
+a,button,select{font:inherit;font-weight:760;color:inherit;touch-action:manipulation;cursor:pointer}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #c74420;outline-offset:4px}
+header{max-width:1320px;margin:auto;display:flex;align-items:center;gap:13px;padding:19px clamp(12px,3vw,38px)}
+header svg{width:67px;height:auto;flex:none}
+nav{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:14px;gap:6px}
+nav a,.launch,.step{display:flex;align-items:center;justify-content:center;text-decoration:none;gap:11px;border-radius:14px;min-height:46px;padding:7px}
+nav a[aria-current]{background:var(--sea);color:white}
+nav a:hover,nav a:focus-visible{background:#30566a;color:#fff}
+nav span{display:inline-block;font-size:.82em;opacity:.8;letter-spacing:.06em}
+.launch,.step{background:var(--warm);border:2px solid var(--edge);box-shadow:0 3px var(--edge);padding:9px 22px;white-space:nowrap}
+.launch{margin-left:auto}
+.launch:hover,.step:hover,select:hover{background:#fff3bd}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(1.25rem,2.2vw,1.78rem);line-height:1.15;letter-spacing:.025em}
+header small,main small{font-size:.75rem;font-weight:830;letter-spacing:.15em;color:var(--sea)}
+main{max-width:1320px;margin:0 auto 32px;padding:0 clamp(12px,3vw,38px)}
+article{display:grid;grid-template-columns:minmax(0,1.47fr) minmax(0,1fr);background:var(--paper);border:2px solid var(--edge);overflow:hidden;border-radius:25px;box-shadow:0 7px #bad9d0}
+aside{display:flex;flex-direction:column;padding:clamp(18px,2.6vw,37px);gap:18px;min-width:0}
+form{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:11px}
+label{font-variant-numeric:tabular-nums;font-size:1rem;font-weight:810;color:var(--sea)}
+select{min-height:46px;border:1.7px solid var(--edge);border-radius:12px;padding:6px 9px;background:#fff;max-width:100%}
+h2{line-height:1.36;font-weight:900;margin-bottom:10px;font-size:clamp(1.43rem,2.85vw,2.08rem);text-wrap:balance}
+#steps{font-weight:580;line-height:1.8;font-size:clamp(1.03rem,1.32vw,1.23rem)}
+#hint{padding:12px 18px 14px;border-left:5px solid #ed9b43;background:#fff0c3;border-radius:3px 13px 13px 3px;font-size:1rem;font-weight:610;line-height:1.65}
+footer{margin-top:auto;border-top:2px dashed #d5b985;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:18px;align-items:center}
+#prev{background:#fff}
+#prev:hover{background:#ebf5f8}
+figure{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;background:radial-gradient(ellipse at 47% 35%,#a3e2dc,#69c5bf);padding:18px;border-right:2px dashed #407d81;min-width:0}
+#photo{border:0;background:none;display:grid;width:100%;flex:1;place-content:center;cursor:zoom-in;padding:0;grid-template-columns:minmax(0,1fr);justify-items:center}
+#photo img{width:auto;height:auto;max-width:100%;max-height:min(615px,65svh);display:block;object-fit:contain;border-radius:17px;box-shadow:0 4px 16px #16485042}
+figcaption{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;background:#f6fffbf0;border-radius:15px;padding:4px 5px 4px 15px;max-width:100%;font-size:.9rem;font-weight:750}
+figcaption button{background:#fff;border-radius:11px;border:1.5px solid #45707d;min-height:42px;padding:5px 12px}
+figcaption button:hover{background:#fff3bf}
+.tail{display:flex;justify-content:space-between;align-items:baseline;margin-top:22px;color:#325068;font-size:.91rem;gap:16px;flex-wrap:wrap}
+dialog{border:2px solid var(--edge);border-radius:17px;background:var(--paper);padding:0 9px 12px;max-width:95vw;max-height:94svh}
+dialog::backdrop{background:#092934e6}
+dialog header{padding:6px 4px;justify-content:space-between;position:sticky;top:0;background:inherit}
+dialog button{background:var(--warm);border-radius:11px;padding:6px 15px;min-height:44px;border:2px solid var(--edge)}
+#magnifier{overflow:auto;max-width:90vw;max-height:calc(94svh - 80px);overscroll-behavior:contain}
+dialog img{display:block;max-width:none}
+@media(max-width:900px){
+ article{grid-template-columns:minmax(0,1fr);border-radius:18px}
+ aside{display:contents}
+ form{grid-row:1;padding:16px 16px 0}
+ section{grid-row:2;padding:14px 16px}
+ figure{grid-row:3;border-right:0;border-block:2px dashed #407d81;padding:14px}
+ #hint{margin:14px 16px 0}
+ footer{margin:14px 16px 19px;padding-top:14px}
+ nav a{gap:5px}
+ #photo img{max-height:62svh}
+}
+@media(max-width:620px){
+ header{padding:14px 12px;gap:8px}
+ header svg{width:44px}
+ header small{font-size:.61rem;letter-spacing:.06em}
+ h1{font-size:1.16rem}
+ .launch,.step{padding:6px 11px}
+ nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 6px;margin-bottom:9px}
+ nav a{font-size:.94rem;min-height:43px;padding:6px 1px}
+ nav span{display:none}
+ form{padding:12px 12px 0}
+ h2{font-size:1.4rem}
+ #steps{font-size:1rem}
+ figure{padding:9px}
+ figcaption{font-size:.83rem;gap:5px;padding:3px 4px 3px 9px}
+ figcaption button{padding:4px 8px}
+ .tail{gap:6px}
+}
+@media(max-width:370px){
+ header svg{width:37px}
+ h1{font-size:1.03rem}
+ header small{font-size:.56rem}
+ .launch{padding:5px 8px;font-size:.93rem}
+}
+</style>
+</head>
+<body>
+<header>
+ <svg viewBox="0 0 74 72" aria-hidden="true">
+ <g stroke="#234359" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M11 14 59 5 68 35 28 53Z" fill="#ffcc49"/>
+ <path d="m11 14 57 21-40 18Z" fill="#f46753"/>
+ <path d="M11 14 59 5 39 24Z" fill="#fffce6"/>
+ <path d="M59 5 28 53M11 14 68 35M28 53Q34 72 48 57T70 60" fill="none"/>
+ <path d="m36 67 1-15 15 14 1-15Z" fill="#76cfb6"/>
+ <path d="M5 38h9M10 47h7M27 5l4-1" fill="none" stroke="#137587"/>
+ </g></svg>
+ <div><small>KITEPOST BAY</small><h1>風箏灣入鎮指南</h1></div>
+ <a class="launch" href="../Kitepost-Bay-Next.html">入鎮玩 <span aria-hidden="true">→</span></a>
+</header>
+<main>
+ <nav aria-label="揀章節"></nav>
+ <article>
+  <figure>
+   <button type="button" id="photo" aria-haspopup="dialog" aria-label="放大遊戲畫面"><img id="image" alt=""></button>
+   <figcaption><span id="modeLabel"></span> <button type="button" id="mode"></button></figcaption>
+  </figure>
+  <aside>
+   <form onsubmit="return false"><label for="index"></label><select id="index" aria-label="揀一頁"></select></form>
+   <section aria-live="polite"><h2></h2><p id="steps"></p></section>
+   <p id="hint"></p>
+   <footer><a class="step" id="prev">← 上一頁</a><a class="step" id="next">下一頁 →</a></footer>
+  </aside>
+ </article>
+ <div class="tail"><b>點遊戲畫面放大，用左右方向鍵翻頁。</b><span>離線玩　·　冇自由打字　·　唔使用真錢</span></div>
+</main>
+<dialog aria-labelledby="zoomTitle"><header><b id="zoomTitle"></b><button id="close" type="button">閂返</button></header><div id="magnifier" tabindex="0"><img id="zoom" alt=""></div></dialog>
+<script>
+'use strict'
+const {chapters,pages}=/*guide-data*/null
+const $=s=>document.querySelector(s)
+const pad=i=>String(i).padStart(2,'0')
+let current=0,mode=0
+const url=(n)=>'#'+pages[(n+pages.length)%pages.length][1]
+const toc=$('#index'),zoom=$('dialog')
+const tabs=chapters.map((name,n)=>{
+ const a=document.createElement('a')
+ a.href=url(pages.findIndex(p=>p[0]===n))
+ a.innerHTML='<span>'+pad(n+1)+'</span>'+name
+ $('nav').append(a)
+ return a
+})
+for(const [i,p] of pages.entries()){
+ const option=document.createElement('option')
+ option.value=i;option.textContent=pad(i+1)+'　'+p[2]
+ toc.append(option)
+}
+function photo(){
+ const im=$('#image'),p=pages[current],style=mode?'像素':'3D'
+ im.src=p[6+mode];im.alt=p[2]+' · '+p[3]+' · '+style+' 遊戲截圖'
+ $('#modeLabel').textContent=style+' 遊戲畫面'
+ $('#mode').textContent=mode?'睇 3D 版':'睇像素版'
+}
+function turn(){
+ const old=location.hash.match(/^#s([1-9])$/)
+ const i=old?pages.findIndex(p=>p[1]==='menu')+Number(old[1])-1:pages.findIndex(p=>'#'+p[1]===location.hash)
+ current=i<0||i>=pages.length?0:i
+ const [chapter,ref,topic,title,steps,hint]=pages[current]
+ for(const [n,a] of tabs.entries()){
+  if(chapter===n)a.setAttribute('aria-current','true')
+  else a.removeAttribute('aria-current')
+ }
+ toc.value=current;$('label').textContent=pad(current+1)+' / '+pages.length
+ $('h2').textContent=title;$('#steps').textContent=steps;$('#hint').textContent=hint
+ document.title=topic+' · 風箏灣入鎮指南'
+ $('#prev').href=url(current-1);$('#next').href=url(current+1)
+ $('#next').textContent=current===pages.length-1?'返首頁 →':'下一頁 →'
+ photo()
+}
+toc.onchange=()=>location.hash=url(+toc.value)
+$('#photo').onclick=()=>{
+ $('#zoom').src=$('#image').src
+ $('#zoom').alt=$('#image').alt
+ $('#zoomTitle').textContent=pages[current][2]
+ zoom.showModal();$('#magnifier').scrollTo(0,0)
+}
+$('#close').onclick=()=>zoom.close()
+$('#mode').onclick=()=>{mode=1-mode;photo()}
+addEventListener('hashchange',()=>{
+ if(zoom.open)zoom.close()
+ turn()
+ if(innerWidth<901)document.querySelector('nav').scrollIntoView({block:'start'})
+})
+addEventListener('keydown',e=>{
+ if(zoom.open||e.target===toc||e.ctrlKey||e.altKey||e.metaKey)return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault();location.hash=url(current+(e.key==='ArrowLeft'?-1:1))
+ }
+})
+turn()
+</script>
+</body>
+</html>

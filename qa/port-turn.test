@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const observations=await p.evaluate(()=>{
+  S.transitions=false;S.calm=true;S.audio=false
+  crew.join('n')
+  travel(8);$('skip')?.click()
+  enterRoom('press');startPortGame(venues.press)
+  const side=()=>document.querySelector('.typist')
+  const next=()=>side().querySelector('.lit').textContent
+  const btn=()=>side().querySelector('[data-play="'+next()+'"]')
+  const result=[],check=tag=>result.push([tag,side().querySelectorAll('.typed').length])
+  const old=btn()
+  switchLanguage()
+  old.click()
+  check('replaced button')
+  const step=$('portPlay').key
+  switchLanguage()
+  step(next())
+  check('replaced key')
+  startPortGame(venues.press)
+  const under=btn()
+  $('dialogSettings').click()
+  under.click()
+  check('under settings')
+  $('preferencesClose').click()
+  const s=S
+  S=JSON.parse(JSON.stringify(S))
+  btn().click()
+  check('another visit, same slot')
+  S=s
+  closePanel()
+  return result
+ })
+ assert.deepEqual(observations.map(a=>a[1]),[0,0,0,0],JSON.stringify(observations))
+ return observations
+}

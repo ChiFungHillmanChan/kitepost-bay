@@ -1,0 +1,40 @@
+const assert=require('node:assert/strict')
+const {toggleSound}=require('./preferences.cjs')
+module.exports=async p=>{
+ const read=()=>p.evaluate(()=>Array.from(document.querySelectorAll('audio'),a=>[a.id,a.paused,a.muted,a.readyState,a.currentTime]))
+ assert.ok((await read()).every(a=>a[1]&&a[4]===0))
+ await p.locator('#gobag').click()
+ await p.waitForFunction(()=>$('tune').currentTime>0&&$('openfx').currentTime>0)
+ await p.locator('#close').click()
+ await p.keyboard.down('ArrowLeft')
+ await p.waitForFunction(()=>$('step').currentTime>0)
+ await p.keyboard.up('ArrowLeft')
+ const click=s=>p.locator(s).click({timeout:7600})
+ for(let i=0;i<50;i++){
+  await click('#gobag')
+  await click('#close')
+ }
+ for(const d of [2,0]){
+  await click('#gomap')
+  await click('[data-zone="'+d+'"]')
+  await click('#actions .primary')
+  await click('#skip')
+  await p.waitForFunction(d=>S.d===d&&!travelTimer&&$('landfall').hidden&&$('daybreak').hidden,d)
+  await p.waitForFunction(()=>!music.paused&&music.currentTime>0)
+  assert.equal((await read()).filter(a=>a[0]==='tune'&&!a[1]).length,1)
+ }
+ assert.equal(await p.evaluate(()=>S.flights),2)
+ await click('[data-pin=I01]')
+ await click('#reveal')
+ await p.waitForFunction(()=>S.found.length===1&&!modal.open)
+ await p.waitForFunction(()=>$('got').currentTime>0)
+ const current=await read()
+ assert.ok(current.every(a=>a[3]>=2))
+ assert.equal(current.filter(a=>a[0]==='tune'&&!a[1]).length,1)
+ await toggleSound(p,'town')
+ assert.ok((await read()).every(a=>a[1]&&a[2]))
+ await p.reload()
+ await p.locator('#gobag').click()
+ assert.ok((await read()).every(a=>a[1]&&a[2]))
+ return 'No autoplay, music and all 3 effects decoded and played, 50 bag opens, two real flights and a mailbox reveal, persistent mute passed'
+}

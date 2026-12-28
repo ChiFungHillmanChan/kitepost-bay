@@ -1,0 +1,105 @@
+// Both keyboard halves are also selectable using two synthetic standard
+// controllers. Play all ten locations and both rule sets from visible cues.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async page=>{
+ const mode=await page.evaluate(()=>world.is3d?'3d':'pix')
+ const picture=key=>'output/playwright/rescue-'+mode+'-'+key+'.png'
+ page.on('pageerror',e=>console.error(e.stack))
+ const result=await page.evaluate(async()=>{
+  const check=(n,k)=>{if(!n)throw Error(k)}
+  const pads=[0,1].map(index=>({index,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  Object.defineProperty(navigator,'getGamepads',{value:()=>pads})
+  for(const pad of pads)connectPad({gamepad:pad})
+  const press=(i,n)=>{pads[i].buttons[n].pressed=true;padInput();pads[i].buttons[n].pressed=false;padInput()}
+  const use=(p,k)=>{
+   const phase=$('wingGame').dataset.phase
+   if(phase==='spell'){
+    const marked=()=>document.querySelector('.wingSide'+p+' .padPick')
+    let attempts=0
+    while(marked().dataset.fly!==k&&attempts++<12)press(p,15)
+    check(marked().dataset.fly===k,'pad cursor '+k)
+    press(p,0)
+   }else if(phase==='block'){
+    press(p,[14,12,13,15]['←↑↓→'.indexOf(k)])
+   }else press(p,0)
+  }
+  let rows=0,finished=0
+  const sheet=(width,height)=>{
+   const cv=document.createElement('canvas');cv.width=width;cv.height=height;return cv
+  }
+  const film=sheet(2*612,5*226),homes=sheet(2*599,5*380)
+  function flight(i,recall,quota=false){
+   stop()
+   Object.assign(S,{d:i+6,room:'',x:19,z:19.5,theta:0,islandSky:i%3})
+   refresh()
+   save()
+   skyRescue.book(i,recall)
+   $('actions').lastChild.click()
+   check($('wingGame')&&!$('wingGame').hidden,'launch')
+   const game=$('wingGame')
+   if(!recall)film.getContext('2d').drawImage($('wingSky'),i%2*612,Math.floor(i/2)*226,612,226)
+   let loops=0,waves=0
+   while(game.dataset.phase!=='home'&&++loops<128){
+    if(game.dataset.phase==='study'){press(1,0);continue}
+    if(game.dataset.phase==='spell')press(1,2)
+    const moves=[...document.querySelectorAll('.wingOrders')].map(el=>el.querySelector('em.active')?.textContent)
+    if(game.dataset.phase==='cast'){
+     if(!moves[0]||!moves[1])waves++
+     if(quota&&waves===4){
+      const before=saved
+      const original=Storage.prototype.setItem
+      Storage.prototype.setItem=function(k,v){if(k.startsWith(keyname+slot+'-'))throw Error('fixture failure');return original.call(this,k,v)}
+      try{press(moves[0]?0:1,0)}finally{Storage.prototype.setItem=original}
+      check(saved===before&&!S.skyFriends&&!canSave,'rejected badge')
+      return
+     }
+    }
+    const p=!moves[1]?0:!moves[0]?1:loops%2
+    use(p,moves[p])
+   }
+   const badge=recall?2:1
+   check(loops<128&&waves===(recall?6:4),'wave count '+waves+' '+loops)
+   check(S.skyFriends[i]&badge,'save')
+   rows+=waves;finished++
+   const before=JSON.stringify(S.skyFriends)
+   game.key('/');game.key('e')
+   translatePanel()
+   check(JSON.stringify(S.skyFriends)===before,'translation duplicate')
+   closePanel()
+   world.draw(2,false)
+   const where=markers.find(p=>p.o.id==='local2')
+   check(where&&where.o.local&&tourCast(dayTrip())[2].guardian.i===i,'guest')
+   if(recall)homes.getContext('2d').drawImage($('world'),i%2*599,Math.floor(i/2)*380,599,380)
+   const [x,z]=where.o.front
+   check(valid(x,z),'welcome point')
+  }
+  Object.assign(S,{calm:true,audio:false,transitions:false,islandWear:'050505050505'})
+  crew.join('!090909090909')
+  flight(0,false,true)
+  await Promise.resolve()
+  check(save(),'restore')
+  for(const n of [true,null,1,'abc',[],{},Array(10).fill(4),Array(11).fill(1),Array(10).fill(-1),Array(10).fill(.5)]){
+   check(!migrateProfile({...newProfile(),skyFriends:n}),'invalid badges '+n)
+  }
+  for(let i=0;i<10;i++){
+   flight(i,false);flight(i,true)
+  }
+  flight(9,false)
+  const result=[S.skyFriends,rows,finished,S.money,S.n,S.receipts]
+  return [result,film.toDataURL().split(',')[1],homes.toDataURL().split(',')[1]]
+ })
+ const [meta,movie,homes]=result
+ fs.writeFileSync(picture('worlds'),Buffer.from(movie,'base64'))
+ fs.writeFileSync(picture('returned'),Buffer.from(homes,'base64'))
+ assert.deepEqual(meta,[Array(10).fill(3),104,21,30,0,[]])
+ await page.reload()
+ await page.waitForFunction(()=>prevTime&&$('daybreak').hidden)
+ assert.equal(await page.evaluate(()=>skyRescue.known().length),10)
+ const [x,y]=await page.evaluate(()=>{const o=tourCast(dayTrip())[2];return world.project(o.x,1.22,o.z)})
+ await page.mouse.click(x,y)
+ await page.waitForSelector('#spiritView',{timeout:9000})
+ await page.screenshot({path:picture('returned-friend')})
+ await page.click('#actions .primary')
+ assert.equal(await page.inputValue('#castPick'),'109')
+ return {mode,waves:meta[1],badges:meta[0].length*2,quota:'rolled back'}
+}

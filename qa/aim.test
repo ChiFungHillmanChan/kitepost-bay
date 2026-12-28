@@ -1,0 +1,37 @@
+// At the marked stop for every public and private room, P1's E and P2's
+// Interact must select that station. Some hospital counters are 4 m deep.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const counts=await p.evaluate(()=>{
+  let stops=0,hits=0
+  const stations=new Set()
+  S.transitions=false;crew.join('A')
+  const problems=[]
+  for(const r of [...Object.values(venues),...hideaways]){
+   Object.assign(S,{d:r.d,x:20,z:20.8,room:r.id});refresh()
+   let picked
+   for(const m of markers)m.fn=()=>{picked=m.o.id}
+   for(const {o} of markers){
+    if(!o.front)continue
+    const [x,z]=o.front
+    if(!valid(x,z)){problems.push([r.id,o.id,'bad approach',x,z]);continue}
+    stops++;stations.add(o.id)
+    for(const [u,v] of [[0,0],[-.134,.087],[.129,-.127]]){
+     if(!valid(x+u,z+v))continue
+     for(const a of [S,crew]){
+      a.x=x+u;a.z=z+v;picked=null
+      if(a===S){nearest();picked=target?.o.id;stop()}
+      else crew.interact()
+      if(picked!==o.id)problems.push([r.id,a===S?'P1':'P2',o.id,picked,x+u,z+v])
+      else hits++
+     }
+    }
+   }
+  }
+  if(problems.length)throw Error(JSON.stringify(problems))
+  return {hits,stops,stations:[...stations],mode:world.is3d?'3d':'pix'}
+ })
+ assert.equal(counts.stops,310)
+ assert.ok(counts.hits>=counts.stops*2)
+ return counts
+}

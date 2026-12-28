@@ -1,0 +1,82 @@
+// Set up the street at walking distance, then use real screen taps.
+// Include both the digital label and the painted roof itself.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const out=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(out,{recursive:true})
+ const tap=s=>p.locator(s).tap({timeout:6400})
+ const shot=k=>p.screenshot({path:out+'/outside-'+mode+'-'+k+'.png'})
+ const idle=async()=>p.waitForFunction(()=>!target&&!modal.open&&!travelTimer&&$('daybreak').hidden&&prevTime,null,{timeout:9000})
+ const seen=[],failures=[]
+ const cases=[[320,568],[390,844],[844,390],[1024,768],[1350,850]]
+ const doors=[['petalNest','dewCafe','beeLanding'],['novaNest','moonCamp','tailLaunch']]
+ let walked=0,boards=0,labels=0,physical=0,key
+ try{
+  for(const [j,[width,height]] of cases.entries()){
+   await p.setViewportSize({width,height})
+   for(const d of [4,5])for(const i of [1,0,2]){
+    const id=doors[d-4][i],board=['heart','west','east'][i]
+    key=width+'-'+d+'-'+i
+    await p.evaluate(({d,i,j})=>{
+     stop()
+     const x=[20,7,33][i],z=i?13:11
+     Object.assign(S,{d,x:x+.502,z:z+3.105,room:'',pier:false,theta:0,walkIn:false,labels:true,calm:!!(j%2),textSize:150,
+      transitions:false,audio:false,detail:true,lang:(i+j+d)%2?'en':'zh',zoom:1,novaSky:[2,0,1,2,1][j]})
+     if((i+j)%2===1)crew.join('k')
+     else crew.leave()
+     refresh()
+    },{d,i,j})
+    await idle()
+    const data=await p.evaluate(async({id,board})=>{
+     await new Promise(d=>requestAnimationFrame(()=>requestAnimationFrame(d)))
+     const b=[],a=[],r=flightSchool.room(id)
+     for(const s of [id,board]){
+      const btn=document.querySelector('[data-pin="'+s+'"]')
+      const rect=btn.getBoundingClientRect()
+      const x=rect.x+rect.width/2,y=rect.y+rect.height/2,c=document.elementFromPoint(x,y)
+      if(btn.hidden||!btn.contains(c))b.push([s,c?.id||c?.closest('button')?.dataset.pin||c?.tagName])
+      a.push([s,Math.round(x),Math.round(y),rect.width,rect.height])
+     }
+     const spots=[]
+     for(const h of [4.6,3.76,5.358,2.746,5.946,3.019])for(const m of [0,-.745,.745]){
+      const xy=world.project(r.x+m,h,r.z)
+      if(document.elementFromPoint(...xy)===$('world'))spots.push(xy)
+     }
+     const [u,v]=world.project(r.x,.289,r.z)
+     const travel=Math.hypot(a[0][1]-u,a[0][2]-v+a[0][4]*.5)
+     return {a,b,spots,travel,start:[S.x,S.z,valid(S.x,S.z)],crew:crew.on,lang:S.lang}
+    },{id,board})
+    seen.push([key,data.a,data.start,data.crew,data.lang,data.spots.length,+data.travel.toFixed(1)])
+    labels+=2
+    if(!data.start[2]||data.b.length||data.travel>56)failures.push([key,data.start,data.b,+data.travel.toFixed(2)])
+    if(j===0||j===2||i===0)await shot(key)
+    if(data.b.length||!data.start[2])continue
+    if((i+d+j)%2&&data.spots.length){
+     await p.touchscreen.tap(...data.spots[0]);physical++
+    }else await tap('[data-pin="'+id+'"]')
+    await idle()
+    assert.deepEqual(await p.evaluate(()=>[S.room,valid(S.x,S.z)]),[id,true])
+    await tap('#roomExit');await idle()
+    assert.deepEqual(await p.evaluate(()=>[S.room,valid(S.x,S.z)]),['',true])
+    walked++
+    await tap('[data-pin="'+board+'"]')
+    await p.locator('[data-square]').first().waitFor({timeout:6000})
+    assert.equal(await p.locator('[data-square]').count(),i===2&&d===4?16:9)
+    boards++
+    await tap('#close');await idle()
+   }
+  }
+  assert.equal(await p.evaluate(()=>S.money),30)
+  assert.deepEqual(failures.slice(0,4),[])
+  assert.equal(walked,30)
+  assert.equal(boards,30)
+  assert.ok(physical>=10)
+  return {mode,walked,boards,physical,labels}
+ }catch(e){
+  console.log('Failed at',key,await p.evaluate(()=>[S.d,S.room,S.x,S.z,modal.open,$('title').textContent,target?.o?.id]))
+  await shot('problem');throw e
+ }finally{
+  fs.writeFileSync(out+'/flight-street-'+mode+'.json',JSON.stringify({seen,failures,walked,boards,physical}))
+ }
+}

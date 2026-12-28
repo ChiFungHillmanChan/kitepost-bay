@@ -1,0 +1,70 @@
+// A child with just one controller can practise both halves. The left
+// face button (X) passes it, the top face button (Y) hides my letters.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const result=await p.evaluate(()=>{
+  const pads=[0,1].map(index=>({index,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  const check=(v,why)=>{if(!v)throw Error(why)}
+  Object.defineProperty(navigator,'getGamepads',{value:()=>pads})
+  connectPad({gamepad:pads[0]})
+  const pad=(k,i=0)=>{
+   const b=pads[i].buttons[k]
+   b.pressed=true;padInput();b.pressed=false;padInput()
+  }
+  const lanes=()=>[...document.querySelectorAll('.typist')]
+  const selection=()=>lanes().map(s=>s.querySelector('.padPick')?.innerText||'').join('/')
+  const solo=id=>{
+   const r=venue(id)
+   travel(r.d);$('skip')?.click();enterRoom(id);startPortGame(r);$('actions').firstChild.click()
+  }
+  S.audio=false;S.transitions=false;S.calm=true
+  solo('press')
+  pad(15);pad(15)
+  const before=selection()
+  switchLanguage()
+  check(selection()===before,'translation lost selection '+before+' → '+selection())
+  pad(3)
+  check(lanes()[0].querySelector('.lit').innerText==='?','hide only mine')
+  pad(3)
+  let presses=0
+  for(let j=0;j<4;j++)for(let i=0;i<2;i++){
+   if(j||i)pad(2)
+   check(lanes()[i]?.querySelector('.padPick'),'pass to '+i+' at '+j)
+   for(let step=0;step<8;step++){
+    const side=()=>lanes()[i],next=()=>side()?.querySelector('.lit')?.innerText
+    const key=next()
+    if(!key)break
+    for(let n=0;n<14&&side().querySelector('.padPick').textContent!==key;n++)pad(15)
+    pad(0);presses++
+    if(!i&&!next()||i&&!lanes()[0]?.querySelector('.typed'))break
+   }
+  }
+  check(!!$('readEdition')&&!S.stamps?.length,'no stamps for one typist')
+  closePanel();solo('keep')
+  for(let n=0;n<6;n++){
+   for(let i=0;i<2;i++){
+    if(n||i)pad(2)
+    const lanes=[...document.querySelectorAll('.guardLane')]
+    const x=lanes.findIndex(el=>el.querySelector('.f'+i))
+    const z=lanes.findIndex(el=>el.querySelector('div').querySelector('[fill="'+(i?'#64daf8':'#ffdc4a')+'"]'))
+    for(let j=0;j<Math.abs(x-z);j++)pad(x>z?14:15)
+    pad(0)
+   }
+   check(!!document.querySelector('[data-play=fire]'),'cast together '+n)
+   pad(0)
+  }
+  check(!!document.querySelector('.passport')&&!S.stamps?.length,'practice defence')
+  closePanel()
+  connectPad({gamepad:pads[1]});crew.join()
+  enterRoom('library');startPortGame(venues.library)
+  pad(15,1);pad(15,1);pad(15)
+  const both=selection()
+  switchLanguage()
+  check(selection()===both,'translation while both are choosing')
+  pad(3,1)
+  check(lanes()[0].querySelector('.lit').innerText!=='?'&&lanes()[1].querySelector('.lit').innerText==='?','partner recall')
+  return [presses,both,S.money,S.receipts.length,crew.on]
+ })
+ assert.deepEqual(result.slice(-3),[30,0,true])
+ return result
+}

@@ -1,0 +1,45 @@
+const assert=require('node:assert/strict')
+const {changeLanguage,toggleSound}=require('./preferences.cjs')
+module.exports=async p=>{
+ const hit=s=>p.locator(s).click({timeout:6000})
+ const ac=id=>hit('[data-ac="'+id+'"]')
+ const cue=async (id,playing=true)=>{
+  await p.waitForFunction(([id,playing])=>{
+   const a=$('tune')
+   return a.dataset.track===id&&a.paused===!playing&&(!playing||a.currentTime>0&&a.readyState>=2&&!a.muted)
+  },[id,playing],{timeout:7000})
+  assert.deepEqual(await p.evaluate(()=>[document.querySelectorAll('#tune').length,music.loop]),[1,true])
+ }
+ const board=async id=>{
+  await ac(id)
+  await p.evaluate(()=>{for(let i=0;i<600&&target;i++)advance(.075)})
+  await p.waitForFunction(id=>activeRide?.id===id,id,{timeout:5000})
+ }
+ const exit=async()=>{await ac('more');await p.waitForFunction(()=>!activeRide)}
+ await cue('Harbor',false)
+ await hit('#gopark');await cue('Harbor');await hit('#skip');await cue('Promenade')
+ await board('coaster');await cue('Cloud')
+ await ac('pause');await cue('Cloud',false)
+ await ac('pause');await cue('Cloud')
+ await toggleSound(p,'ride');await cue('Cloud',false)
+ await toggleSound(p,'ride');await cue('Cloud')
+ await exit();await cue('Promenade')
+ await board('ship');await cue('Captain')
+ await exit();await cue('Promenade')
+ await ac('leave');await hit('#help')
+ const options=p.locator('#score')
+ await options.selectOption('Cloud');await cue('Cloud')
+ await p.locator('#musicLevel').press('Home');await cue('Cloud',false)
+ await p.locator('#musicLevel').press('End');await cue('Cloud')
+ await p.reload();await cue('Cloud',false)
+ await hit('#help');await cue('Cloud')
+ assert.equal(await options.inputValue(),'Cloud')
+ await changeLanguage(p,'settings')
+ assert.equal(await options.locator('option:checked').innerText(),'雲端小飛車')
+ await options.selectOption('auto');await cue('Promenade')
+ await hit('#close')
+ await p.evaluate(()=>{travel(0);$('skip').click()})
+ await cue('Harbor')
+ assert.ok(await p.evaluate(()=>!S.pier&&S.audio&&S.score==='auto'&&S.fxLevel===70))
+ return 'All four themes, boarding, pause, mute, volume, preference, persistence and automatic walking music passed'
+}

@@ -1,0 +1,70 @@
+// Simulate app switching with real held keys and pointer and two virtual
+// controllers. No keyup, pointerup or centred axis until after the check.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.evaluate(()=>{Object.assign(S,{audio:false,transitions:false});crew.join('A');refresh()})
+ const frames=n=>p.evaluate(async count=>{while(count-->0)await new Promise(requestAnimationFrame)},n)
+ const xy=()=>p.evaluate(()=>[S.x,S.z,crew.x,crew.z])
+ const blur=()=>p.evaluate(()=>window.dispatchEvent(new Event('blur')))
+ const wake=()=>p.evaluate(()=>window.dispatchEvent(new Event('focus')))
+ const drift=async label=>{
+  const before=await xy()
+  await frames(14)
+  const now=await xy()
+  const delta=Math.hypot(...now.map((v,i)=>v-before[i]))
+  console.log(label,before,now,delta)
+  return delta
+ }
+ const g=await p.locator('[data-second="right"]').boundingBox()
+ await p.mouse.move(g.x+g.width/2,g.y+g.height/2)
+ const before=await xy()
+ await p.mouse.down();await p.keyboard.down('a')
+ await frames(7)
+ const moved=await xy()
+ assert.ok(moved[0]<before[0]&&moved[2]>before[2])
+ await blur()
+ const pointer=await drift('keys and pointer')
+ await p.mouse.up();await p.keyboard.up('a')
+ await wake()
+ await p.evaluate(()=>{
+  const pads=Array.from({length:2},(_,index)=>({index,mapping:'standard',axes:[index?1:-1,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  Object.defineProperty(navigator,'getGamepads',{value:()=>pads})
+  for(const gamepad of pads){
+   const e=new Event('gamepadconnected')
+   Object.defineProperty(e,'gamepad',{value:gamepad})
+   window.dispatchEvent(e)
+  }
+ })
+ const sticks=await xy()
+ await frames(6)
+ const game=await xy()
+ assert.ok(game[0]<sticks[0]&&game[2]>sticks[2])
+ await blur()
+ const stick=await drift('blur with both sticks held')
+ await wake()
+ const resume=await drift('focus before release')
+ await p.evaluate(()=>{for(const pad of navigator.getGamepads())pad.axes=[0,0]})
+ await frames(4)
+ const stopped=await xy()
+ await p.evaluate(()=>{for(const pad of navigator.getGamepads())pad.axes=[pad.index?-1:1,0]})
+ await frames(6)
+ const ok=await xy()
+ assert.ok(ok[0]>stopped[0]&&ok[2]<stopped[2])
+ await p.evaluate(()=>{
+  Object.defineProperty(document,'hidden',{value:true,configurable:true})
+  document.dispatchEvent(new Event('visibilitychange'))
+ })
+ const hidden=await drift('hidden')
+ await p.evaluate(()=>{
+  for(const pad of navigator.getGamepads())pad.axes=[0,0]
+  delete document.hidden
+  document.dispatchEvent(new Event('visibilitychange'))
+ })
+ await frames(3)
+ const accounting=await p.evaluate(()=>[S.found,S.money,S.n,keys.size,crew.stick.size,padDirections.size,document.querySelectorAll('#duoTouch .down').length])
+ assert.deepEqual(accounting,[[],30,0,0,0,0,0])
+ assert.deepEqual([pointer,stick,resume,hidden],[0,0,0,0])
+ return {mode,accounting}
+}
+

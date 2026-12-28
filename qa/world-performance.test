@@ -1,0 +1,55 @@
+// Sample a busy plaza, clinic, resident suite, coral trail and action game.
+// Measure actual draws. A browser refresh with no game draw does not count.
+const assert=require('node:assert/strict')
+module.exports=async page=>{
+ const report=[]
+ for(const [d,room] of [[8,''],[6,'hospital'],[7,'suite'],[9,'shoals'],[15,'patrol']]){
+  const row=await page.evaluate(async([d,room])=>{
+   const frame=()=>new Promise(requestAnimationFrame)
+   S.transitions=false;S.audio=false;S.detail=true;S.calm=false
+   if(room==='suite')room=hideaways[1].id
+   stop();crew.join('D')
+   travel(d);$('skip')?.click()
+   if(room==='patrol'){
+    crew.menu();$('guardDoor').click()
+    document.querySelector('[data-patrol="'+d+'"]').click()
+   }else if(room)enterRoom(room)
+   if((room==='patrol'?!patrol.active():S.room!==room)||S.d!==d)throw Error('wrong scene '+room)
+   for(let i=0;i<17;i++)await frame()
+   const draw=world.draw,points=[...markers],gaps=[]
+   let next=0,walked=0,prev=performance.now(),begin=prev
+   world.draw=(t,m)=>{
+    const now=performance.now()
+    gaps.push(now-prev);prev=now
+    draw(t,m)
+   }
+   try{
+    while(prev-begin<5000){
+     if(!target){
+      if(room==='patrol'){
+       walk({x:next++%2?13:27,z:18.82})
+       crew.routeTo(next%2?13:27,18.84)
+      }else{
+       const [x,z]=approach(points[next++%points.length].o)
+       walk({x,z});crew.routeTo(x,z)
+      }
+     }
+     const a=S.x,b=S.z
+     await frame()
+     walked+=Math.hypot(S.x-a,S.z-b)
+     if(!valid(S.x,S.z)||!valid(crew.x,crew.z))throw Error('solid '+room)
+     if(performance.now()-begin>12000)throw Error('stalled '+room)
+    }
+   }finally{world.draw=draw;stop()}
+   gaps.sort((a,b)=>a-b)
+   const metrics={scene:room||districtName(d),fps:+(gaps.length*1000/(prev-begin)).toFixed(2),median:+gaps[gaps.length>>1].toFixed(2),
+    p95:+gaps[Math.floor(.95*gaps.length)].toFixed(2),max:+gaps.at(-1).toFixed(2),walked:+walked.toFixed(1),...world.stats?.()}
+   if(patrol.active()){patrol.pause();$('actions').firstChild.click()}
+   return metrics
+  },[d,room])
+  assert.ok(row.fps>0&&row.walked>0)
+  console.log(JSON.stringify(row))
+  report.push(row)
+ }
+ return report.length
+}

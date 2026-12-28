@@ -1,0 +1,87 @@
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=id=>p.screenshot({path:'output/playwright/fox-'+mode+'-'+id+'.png'})
+ const tap=q=>p.locator(q).tap({timeout:5300})
+ const hit=id=>tap('[data-club="'+id+'"]')
+ const wait=q=>p.waitForFunction(q,null,{timeout:6700})
+ await p.evaluate(()=>{S.audio=false;S.calm=false;S.transitions=false})
+ await tap('#bayLife');await hit('tab3')
+ await p.setViewportSize({width:320,height:568})
+ await changeLanguage(p,'dialog')
+ await shot('adopt')
+ const variants=await p.locator('.cubChoice canvas').evaluateAll(cs=>new Set(cs.map(c=>c.toDataURL())).size)
+ assert.equal(variants,3)
+ await hit('3');await hit('adopt')
+ await p.evaluate(()=>{S.club.food[2]=3;save();townLife.pet()})
+ await hit('feed2')
+ await shot('feed')
+ assert.deepEqual(await p.evaluate(()=>[S.club.pet,S.club.full,S.club.food[2],S.money]),[3,1,2,30])
+ assert.ok(await p.evaluate(()=>modal.scrollWidth<=modal.clientWidth+1&&$('body').scrollWidth<=$('body').clientWidth+1))
+ await tap('#close')
+ await wait(()=>courierMotion.fox?.action.smile)
+ await shot('follow-small')
+ await p.setViewportSize({width:1320,height:851})
+ await wait(()=>document.querySelector('.clubBuddy')?.getBoundingClientRect().width>5)
+ await tap('.clubBuddy')
+ await hit('trick')
+ await tap('#close')
+ await wait(()=>courierMotion.fox?.action.roll>.1)
+ await shot('roll')
+ await p.evaluate(()=>{travel(2);$('skip')?.click()})
+ await wait(()=>S.d===2&&$('landfall').hidden&&courierMotion.fox?.d===S.d)
+ await p.keyboard.press('l');await hit('tab3');await hit('bow2');await hit('rest')
+ await tap('#close')
+ await wait(()=>!document.querySelector('.clubBuddy')&&!courierMotion.fox)
+ await p.evaluate(()=>{enterRoom('cottage');$('skip')?.click()})
+ await wait(()=>courierMotion.fox?.rest&&S.room==='cottage'&&$('landfall').hidden)
+ await p.reload()
+ await wait(()=>$('daybreak').hidden&&courierMotion.fox?.action.sleep&&S.room==='cottage')
+ await shot('nest')
+ assert.equal(await p.evaluate(()=>S.club.style),2)
+ await p.keyboard.press('p')
+ await p.locator('#castPick').selectOption('19')
+ await shot('portrait')
+ assert.ok(await p.evaluate(()=>$('sitRight').firstChild.width===(world.is3d?512:60)&&$('memory').getAttribute('aria-label').includes('莓莓')))
+ await tap('#close')
+ await p.keyboard.press('l');await hit('tab3');await hit('rest');await tap('#close')
+ await wait(()=>courierMotion.fox&&!courierMotion.fox.rest)
+ const routes=await p.evaluate(()=>{
+  const assert=(ok,label)=>{if(!ok)throw Error(label)}
+  crew.join('J')
+  S.n=3
+  const out=[]
+  for(const d of [0,1,2,3,4,5,6,9,12,13,15]){
+   S.d=d;S.room='';S.x=20;S.z=18
+   refresh()
+   crew.x=22;crew.z=18
+   let now=performance.now()
+   for(let i=0;i<54;i++){
+    S.theta=i<27?.5:-.5
+    const start=S.x
+    const x=S.x+(i<27?.06:-.06)
+    if(valid(x,S.z))S.x=x
+    moveCourier(now+=18,.018,Math.abs(start-S.x))
+    const f=courierMotion.fox
+    assert([f.x,f.z,f.height,f.yaw,f.bank].every(Number.isFinite),'invalid pose in '+d)
+    assert(Math.hypot(f.x-S.x,f.z-S.z)<3,'lost pet on '+d)
+   }
+   const f=courierMotion.fox
+   assert(Math.hypot(f.x-courierMotion.dot.x,f.z-courierMotion.dot.z)>.8,'Dot overlap '+d)
+   assert(Math.hypot(f.x-crew.x,f.z-crew.z)>.8,'P2 overlap '+d)
+   world.draw(1,false)
+   out.push(d)
+  }
+  S.calm=true;refresh();moveCourier(nowSafe(),.04,0)
+  function nowSafe(){return performance.now()}
+  const spot=()=>{const f=courierMotion.fox;return [f.x,f.z,f.yaw,f.bank,f.height,f.action.flap,f.action.roll]}
+  const calm=spot()
+  moveCourier(performance.now()+350,.35,0)
+  assert(JSON.stringify(calm)===JSON.stringify(spot()),'motion while calm')
+  return out
+ })
+ assert.equal(routes.length,11)
+ await shot('team')
+ return [mode,variants,'adopt, feed, trick, bow, home, portrait, two players, Dot and reduced motion']
+}

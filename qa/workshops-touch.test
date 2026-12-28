@@ -1,0 +1,135 @@
+// Long-press and modal tests use real page input. Breadth checks at the end
+// advance the path follower, and are kept separate from those playthroughs.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=s=>p.locator(s).tap({timeout:9400})
+ const pin=id=>tap('[data-pin="'+id+'"]')
+ const use=k=>tap('[data-bay="'+k+'"]')
+ const shot=k=>p.screenshot({path:'output/playwright/works-'+tag+'-'+k+'.png'})
+ const idle=()=>p.waitForFunction(()=>!modal.open&&!target&&!travelTimer&&$('daybreak').hidden&&$('landfall').hidden)
+ const location=()=>p.evaluate(()=>[S.d,S.room,valid(S.x,S.z)])
+ const rooms=['','packhouse','tidehall','windloft']
+ const reachRoom=async r=>p.waitForFunction(id=>S.room===id&&!target&&!travelTimer,r,{timeout:10500})
+ const bilingual=async(en,zh)=>{
+  await p.waitForSelector('.coastWork')
+  const read=()=>p.locator('.bayChoices [data-bay]').allTextContents()
+  assert.deepEqual(await read(),zh)
+  await changeLanguage(p,'dialog','tap')
+  assert.deepEqual(await read(),en)
+  await changeLanguage(p,'dialog','tap')
+  assert.deepEqual(await read(),zh)
+ }
+ await p.setViewportSize({width:1440,height:900})
+ await p.evaluate(()=>{Object.assign(S,{audio:false,lang:'zh',calm:true,transitions:false});save()})
+ try{
+  await pin('trail');await p.waitForFunction(()=>S.d===1);await idle()
+  await shot('door1');await pin('packhouse');await reachRoom('packhouse')
+  await shot('shop1')
+  await pin('wrap');await bilingual(['Dots','Stripes','Plain'],['斑點','斜紋','素色']);await use(1);await idle()
+  await pin('forecast');await bilingual(['Sun','Mist','Shower'],['晴天','薄霧','雨點']);await use(2);await idle()
+  await pin('sluice');await use(2);await idle()
+  await shot('set1')
+  await tap('#gomap');await tap('#chart [data-walk=packhouse]');await idle()
+  assert.deepEqual(await location(),[1,'packhouse',true])
+  await pin('exit');await idle()
+  assert.deepEqual(await location(),[1,'',true])
+  await tap('#gomap');await tap('[data-zone="2"]')
+  await tap('#actions .primary')
+  await p.waitForFunction(()=>S.d===2);await idle()
+  await shot('door2')
+  await tap('#gomap');await tap('#chart [data-walk=tidehall]');await reachRoom('tidehall')
+  await shot('shop2')
+  await pin('pane');await use('ink1');await use('tile0')
+  assert.equal(await p.evaluate(()=>document.activeElement.dataset.bay),'tile0')
+  await use('tile6');await use('tile10');await use('undo')
+  await p.setViewportSize({width:320,height:568})
+  await p.evaluate(()=>{S.textSize=150;hud()})
+  await shot('pane')
+  await changeLanguage(p,'dialog','tap')
+  assert.ok(await p.evaluate(()=>modal.scrollWidth<=modal.clientWidth+1))
+  await use('ink7');await use('tile7')
+  const colors=await p.locator('.paneSquare').allTextContents()
+  assert.deepEqual(colors.map(Number),[2,6,6,2,8,2,2,8,5,5,5,5,7,3,3,7])
+  await shot('ink')
+  await tap('#actions .primary');await idle()
+  await p.reload();await idle()
+  assert.deepEqual(await p.evaluate(()=>[S.room,S.craft,S.money,S.receipts.length]),['tidehall',{wrap:1,sky:2,flow:2,pane:'15714462'},30,0])
+  await p.setViewportSize({width:1440,height:900})
+  await p.evaluate(()=>{S.textSize=100;S.lang='zh';refresh()})
+  await shot('set2')
+  await pin('chime');await use('key2');await use('key3');await use('key3')
+  await use('key0');await changeLanguage(p,'dialog','tap')
+  assert.deepEqual(await p.locator('.shellBar strong').allTextContents(),['Bell','Bell','Star','Bell'])
+  await use('hear')
+  await p.waitForFunction(()=>$('body').querySelector('.chimeBeat').textContent.includes('3 / 4'))
+  await shot('chime')
+  await tap('#actions .primary');await idle()
+  await p.reload();await idle()
+  assert.equal(await p.evaluate(()=>S.craft.beats),'1121')
+  await p.evaluate(()=>{S.lang='zh';refresh()})
+  await pin('exit');await idle()
+  await pin('trail');await p.waitForFunction(()=>S.d===3);await idle()
+  await shot('door3')
+  await pin('windloft');await reachRoom('windloft');await shot('shop3')
+  await pin('wind');await bilingual(['Soft','Steady','Gusts'],['微風','和風','陣風']);await use(2);await idle()
+  await pin('scale')
+  await use('box0');await use('box1')
+  await shot('tilt')
+  assert.equal(await p.locator('[data-bay=next]').count(),0)
+  await use('box1');await use('box2');await use('tray2');await use('box1')
+  await use('next')
+  await use('box3');await use('box2');await use('tray2');await use('box1');await use('box0')
+  await use('next')
+  await use('box3');await use('box2')
+  await changeLanguage(p,'dialog','tap')
+  await use('tray2');await use('box0');await use('box1');await use('box4')
+  await shot('level')
+  assert.match(await p.locator('.weightResult').textContent(),/^6 ＝ 6 .*Balanced/)
+  await changeLanguage(p,'dialog','tap')
+  await p.locator('#actions button').last().tap();await idle()
+  await pin('exit');await idle()
+  assert.deepEqual(await location(),[3,'',true])
+  await shot('set3')
+  const report=await p.evaluate(ids=>{
+   const fail=(keys)=>{throw Error(JSON.stringify(keys))}
+   const walkNow=id=>{
+    walkTo(id)
+    for(let j=0;target&&j<900;j++)advance(.08)
+    if(!valid(S.x,S.z)||target)fail([id,'blocked'])
+   }
+   let acts=0
+   S.n=12;S.found=finds.map(f=>f.i);S.festival={color:'#ee6847'}
+   for(let d=1;d<=3;d++){
+    Object.assign(S,{d,room:'',x:20,z:16});refresh()
+    walkNow(ids[d])
+    if(S.room!==ids[d])fail([d,'entry'])
+    const stations=markers.map(m=>m.b.dataset.pin).filter(id=>id!=='exit')
+    if(stations.length!==5)fail(stations)
+    for(let id of stations){
+     walkNow(id)
+     if(!modal.open||!$('title').textContent)fail([d,id])
+     acts++
+     closePanel()
+    }
+    const r=shoreRooms.list(d)
+    walkNow('exit')
+    if(S.d!==d||S.room||Math.hypot(S.x-r.x,S.z-r.z-1.1)>.001)fail(['return',S.x,S.z])
+   }
+   return [acts,S.n,S.money,S.receipts.length]
+  },rooms)
+  assert.deepEqual(report,[15,12,30,0])
+  for(let d=1;d<4;d++){
+   await p.evaluate(d=>{Object.assign(S,{room:'',d,x:20,z:18,theta:0});refresh()},d)
+   await shot('after'+d)
+   await p.evaluate(d=>enterRoom(d),rooms[d]);await idle()
+   await shot('room'+d)
+  }
+  return [tag,'Gate, door, map, all 15 stations, mirrors, colour codes and save at 150%, eligible story views',report]
+ }catch(e){
+  await shot('error')
+  console.log(await p.evaluate(()=>[S.d,S.room,S.x,S.z,!!target,modal.open,$('title').textContent]))
+  throw e
+ }
+}

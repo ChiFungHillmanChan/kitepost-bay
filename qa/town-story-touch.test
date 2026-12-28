@@ -1,0 +1,121 @@
+// A fresh profile, no fixture or game commands. Spend the entire allowance
+// through the Bag before Q01. Every route, puzzle and turn-in uses touch.
+const assert=require('node:assert/strict')
+const {ready,range}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(18600)
+ await ready(p)
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=k=>p.screenshot({path:(process.env.KITEPOST_SEQUENCE||'output/playwright')+'/chapter-'+mode+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap()
+ const close=()=>tap('#close')
+ const still=()=>p.waitForFunction(()=>!modal.open&&!target&&!travelTimer&&$('landfall').hidden&&$('daybreak').hidden)
+ const flip=()=>changeLanguage(p,'dialog','tap')
+ const total=()=>p.evaluate(()=>[S.n,S.money,town.xp(),town.level(),!!lifeStyle().avatar.pacifier,S.town.jobs,S.town.items.tea,S.receipts.length,S.found.slice(),S.flights,S.festival?.color||''])
+ const reload=async()=>{
+  const state=await total()
+  await p.reload();await ready(p);await still()
+  assert.deepEqual(await total(),state,'restored exactly after closing the book')
+ }
+ const story=i=>'[data-story="Q'+String(i+1).padStart(2,'0')+'"]'
+ const book=async(i,n)=>{
+  await tap('#goQuest');await tap('[data-page="0"]')
+  const card=p.locator(story(i))
+  assert.match(await card.innerText(),new RegExp(n+'/3'))
+  await tap(story(i)+' button')
+ }
+ const solve=[
+  'match0 match1 match2','plus0 plus0 plus1 plus1 plus1 sum5','key2 key0 key1',
+  'pipe0 pipe1 pipe1 pipe2 pour','crate1 crate0 crate1 crate2 crate0 crate1 num2 num3 num1','key0 key1 key2 vent',
+  'match0 match1 match2 ride1','glass1 glass0 glass3 glass2','key0 key1 key1 key2',
+  'dir3 dir1 dir3','pan0 pan0 pan1 test','match0 match1 match2'
+ ]
+ const screens=[[390,844],[1320,832],[844,390],[360,720]]
+ await p.setViewportSize({width:390,height:844})
+ await tap('#help')
+ if(await p.evaluate(()=>S.audio))await tap('#audio')
+ if(!await p.evaluate(()=>S.calm))await tap('#calm')
+ await tap('[data-language=zh]');await close()
+ await tap('#gobag')
+ await p.locator('#body').getByRole('button',{name:'道具',exact:true}).tap()
+ for(let i=0;i<6;i++)await tap('[data-buy=tea]')
+ assert.deepEqual(await total(),[0,0,0,1,true,[],6,6,[],0,''])
+ await close();await still();await reload()
+ for(let i=0;i<12;i++){
+  const district=Math.floor(i/3)
+  if(!(i%3)){
+   const [width,height]=screens[district]
+   await p.setViewportSize({width,height})
+  }
+  for(let j=0;j<3;j++){
+   await book(i,j)
+   const index=3*i+j,id='I'+String(index+1).padStart(2,'0')
+   assert.equal(await p.locator('#items button:enabled').count(),3-j)
+   await tap('[data-guide="'+id+'"]')
+   await p.locator('#reveal').waitFor()
+   if(!j&&i%3===0)await shot(id)
+   await tap('#reveal');await still()
+   assert.deepEqual(await p.evaluate(()=>[S.d,S.found.slice(),S.money,town.xp()]),[district,range(index+1),0,i*30],id)
+  }
+  await book(i,3)
+  await tap('#actions .primary');await tap('#actions .primary')
+  for(const [n,move] of solve[i].split(' ').entries()){
+   await tap('[data-q="'+move+'"]')
+   if(!n){
+    await flip()
+    if(i%3===2)await shot('puzzle-'+i)
+   }
+  }
+  if(i===11){
+   await flip()
+   await p.locator('#actions').getByRole('button',{name:/太陽風箏|Sun kite/}).tap()
+  }
+  await p.waitForFunction(n=>S.n===n,i+1)
+  const n=i+1,xp=n*30
+  let lv=1,need=15
+  while(need<=xp)need+=10+5*++lv
+  const expected=[n,0,xp,lv,lv<5,[],6,6,range(n*3),district>=2?1:0,i===11?'#fa614e':'']
+  assert.deepEqual(await total(),expected,'complete Q'+n)
+  await flip()
+  assert.deepEqual(await total(),expected,'translate Q'+n)
+  console.log('Q'+n,expected.slice(0,5),'finds',n*3,'flight',expected[9])
+  if(i%3===2)await shot('stamp-'+n)
+  await close();await still()
+  if(i%3===2)await reload()
+ }
+ await tap('#goQuest');await tap('[data-page="0"]')
+ assert.equal(await p.locator('[data-story] button').count(),12)
+ assert.equal(await p.locator('[data-story] button:disabled').count(),0)
+ assert.match(await p.locator('#questSummary').innerText(),/All stories complete|所有故事已完成/)
+ await shot('complete')
+ const finished=await total()
+ await p.locator('.festivalLinks').getByRole('button',{name:/kite festival|重溫風箏節/}).tap()
+ await p.locator('#actions').getByRole('button',{name:/My album|我的相簿/}).waitFor()
+ await flip();await close();await still();await reload()
+ assert.deepEqual(await total(),finished,'festival from completed book is free and pays nothing')
+ // Read every stamp on the album page, then solve the finale puzzle
+ // twice via its journal button. A replay earns only the agreed 3 XP.
+ await tap('#gobag')
+ await tap('#tabs button:first-child')
+ assert.equal(await p.locator('#keeps [data-keep]:enabled').count(),12)
+ await close();await still()
+ const afterFestival=()=>p.evaluate(()=>[JSON.stringify(S.festival),S.town.paid.filter(v=>v.startsWith('story:')),S.found.filter(i=>i>=S.n*3),S.n,S.money,S.receipts.length])
+ const ending=await afterFestival()
+ assert.equal(ending[1].length,12)
+ assert.deepEqual(ending.slice(2),[[],12,0,6])
+ for(let i=1;i<=2;i++){
+  await tap('#goQuest');await tap('[data-page="0"]');await tap(story(11)+' button')
+  assert.equal(await p.locator('#fromItems button').count(),3)
+  await tap('#actions .primary')
+  await tap('[data-q="match0"]');await flip();await tap('[data-q="match1"]')
+  const last=p.locator('[data-q="match2"]')
+  await last.evaluate(el=>{window.lastTile=el})
+  await last.tap();await p.waitForSelector('#fromItems')
+  await p.evaluate(()=>{lastTile.click();lastTile.click()})
+  assert.deepEqual(await afterFestival(),ending)
+  assert.equal((await total())[2],360+3*i)
+  await close();await still();await reload()
+ }
+ return [mode,'zero Shells Q01–Q12, no fixture, bilingual puzzles, festival and two Q12 replays',finished,await total()]
+}

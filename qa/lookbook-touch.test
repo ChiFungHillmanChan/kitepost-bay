@@ -1,0 +1,128 @@
+// Exercise the shipped wardrobe on disk. The runner supplies an isolated
+// profile and switches WebGL off for the second run.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const fit=id=>p.locator('[data-fit="'+id+'"]')
+ const tap=id=>fit(id).tap({timeout:6000})
+ const code=()=>fit('code').locator('b').textContent()
+ const read=()=>p.evaluate(()=>[S.money,S.receipts,S.life.closet])
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pixel')
+ const shot=async name=>{
+  assert.ok(await p.evaluate(()=>!modal.open||modal.scrollWidth<=modal.clientWidth+1),name)
+  await p.screenshot({path:'output/playwright/looks-'+mode+'-'+name+'.png'})
+ }
+ const before=await read()
+ await p.keyboard.press('v')
+ await tap('newSkins')
+ assert.equal(await code(),'AAAAA')
+ await shot('dragon')
+ const counts=await p.evaluate(()=>{
+  const check=(ok,s)=>{if(!ok)throw Error(s)}
+  const all=new Set(),credits=[],stages=new Set(),keys=new Set(),ids=new Set(),names=new Set(),translations=new Set()
+  const base=wardrobeBase(),original=JSON.stringify(base)
+  for(const item of lookSets){
+   const {name,id,credit,key}=item
+   names.add(name[0]);translations.add(name[1]);keys.add(key);ids.add(id)
+   if(credit)credits.push(credit)
+   const v=id.repeat(5)
+   check(item.items.length===5&&item.items.every(n=>n.length===2&&n.every(Boolean)),key+' names')
+   check(validCloset({worn:v,saved:[v,null,v],owned:[]},{}),key+' ownership')
+   check(dressed(base,v).items.every(part=>part===item),key+' outfit')
+   check(!validCloset({worn:id+'3666',owned:[],saved:[null,null,null]},{}),'Locked pieces')
+   for(let i=0;i<5;i++){
+    const piece='00000'.split('')
+    piece[i]=id
+    check(dressed(base,piece.join('')).items[i]===item&&clothesIcon(id,i).includes('fill='),key+' piece '+i)
+   }
+  }
+  check(original===JSON.stringify(base),'Underlying clothes changed')
+  const button=k=>document.querySelector('[data-fit="'+k+'"]')
+  for(let i=1;i<10;i++){
+   const theme=lookShelves[i][0]
+   check(document.querySelector('.rackStage').dataset.scene===theme,theme)
+   stages.add(document.querySelector('.rackScape').outerHTML)
+   const cells=Array.from(document.querySelectorAll('[data-stamp]'))
+   check(cells.length===6,'Six sets per collection')
+   for(const cell of cells){
+    const cv=cell.firstChild
+    check(cv?.width&&cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data.some(v=>v),'Blank thumbnail '+cell.dataset.stamp)
+    all.add(cv.toDataURL())
+   }
+   if(i<9)button('nextShelf').click()
+  }
+  check(!['90000','12xx','AAAAAA','<x>00',23,null].some(validClothes),'Accepted an invalid code')
+  return [ids.size,keys.size,names.size,translations.size,all.size,stages.size,credits.length]
+ })
+ assert.deepEqual(counts,[54,54,54,54,54,9,6])
+ await tap('itemy')
+ assert.equal(await code(),'yyyyy')
+ await shot('crossovers')
+ assert.match(await p.locator('.rackFoot').innerText(),/Kai × Blossom Grove/)
+ await fit('backdrop').selectOption('5')
+ assert.equal(await p.locator('.rackStage').getAttribute('data-scene'),'festival')
+ assert.equal(await code(),'yyyyy')
+ await tap('slot4');await tap('item8')
+ assert.equal(await code(),'yyyy8')
+ await shot('pack')
+ await p.keyboard.press('Escape')
+ assert.deepEqual(await read(),before)
+ await p.keyboard.press('v');await tap('code')
+ await p.locator('#outfitNumber').fill('Aa78z')
+ await p.keyboard.press('Enter')
+ assert.equal(await code(),'Aa78z')
+ await tap('favourites');await tap('save1');await tap('back');await tap('wear')
+ await p.reload()
+ assert.deepEqual(await read(),[before[0],before[1],{owned:[],saved:[null,'Aa78z',null],worn:'Aa78z'}])
+ assert.deepEqual(await p.evaluate(()=>lifeStyle().items.map(i=>i.key)),['dragon','mooncake','carousel','post','nova'])
+ await p.evaluate(()=>{S.textSize=150;S.calm=true;hud()})
+ await p.setViewportSize({width:320,height:568})
+ await p.locator('#me').tap()
+ await tap('slot5')
+ await fit('shelf').selectOption('9')
+ await tap('itemw')
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await code(),'wwwww')
+ assert.match(await p.locator('.rackFoot').innerText(),/點點 × 飛行小隊/)
+ assert.equal(await p.locator('.rackLights,.rackPoses button').count(),0)
+ await shot('phone')
+ await tap('wear')
+ await p.reload()
+ assert.equal((await read())[2].worn,'wwwww')
+ await p.setViewportSize({width:1350,height:850})
+ await changeLanguage(p,'town')
+ await shot('town')
+ // Prize links need to focus the classic shelf even when a new hat is worn.
+ await p.evaluate(()=>clothes('fair',null,'boat'))
+ assert.equal(await code(),'wwww6')
+ assert.equal(await fit('item6').getAttribute('aria-pressed'),'true')
+ await p.keyboard.press('Escape')
+ await p.keyboard.press('v')
+ await tap('favourites');await tap('pick1');await tap('wear')
+ assert.equal((await read())[2].worn,'Aa78z')
+ // An existing paid set and a new free hat in the same checkout.
+ await p.keyboard.press('v');await tap('code')
+ await p.locator('#outfitNumber').fill('A3333');await tap('load');await tap('wear')
+ assert.equal((await read())[0],before[0])
+ await tap('buy');await p.reload()
+ const paid=await read()
+ assert.equal(paid[0],before[0]-19)
+ assert.equal(paid[2].worn,'A3333')
+ await p.keyboard.press('v');await tap('wear')
+ assert.deepEqual(await read(),paid)
+ if(mode==='3d'){
+  // Switching tabs can cost the world its GL context during a try-on.
+  await p.keyboard.press('v')
+  await tap('slot5')
+  await tap('itemD')
+  await p.evaluate(()=>$('world').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+  await p.waitForFunction(()=>!world.is3d)
+  await tap('itemB')
+  assert.equal(await code(),'BBBBB')
+  assert.equal(await p.locator('#rackModel .pixelOutfit').count(),1)
+  assert.equal(await p.locator('[data-stamp] .pixelOutfit').count(),6)
+  await p.keyboard.press('Escape')
+  assert.deepEqual(await read(),paid)
+ }
+ return mode+' 54 distinct sets, 270 pieces, 9 stages, 6 crossovers, codes, translation, 150% touch, prizes, reload and checkout passed'
+}

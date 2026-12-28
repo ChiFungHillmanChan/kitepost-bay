@@ -1,0 +1,36 @@
+/* Pale paper, thick bindings and two corner stamps. */
+#notebook,#pocketCard{text-align:center;min-width:0}
+#notebook .fieldTabs{grid-template-columns:42px minmax(0,1fr) 42px}
+.pocketChoice{position:relative;display:grid;place-items:center;min-width:0;width:100%;font-weight:800;color:#492e41;background:#ffefbf;border:2px solid #8e5539;border-radius:12px;padding:4px;overflow-wrap:anywhere}
+.pocketChoice:focus-within{outline:4px solid #168482;outline-offset:1px}
+#pocketPick{position:absolute;inset:0;min-width:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
+#pocketGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:9px 0 14px}
+#pocketGrid button{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;width:100%;padding:0 4px 7px;gap:1px;background:linear-gradient(152deg,#fffcdf 2%,var(--paper) 94%);line-height:1.16;font-size:.95em;overflow-wrap:anywhere;border-radius:20px 14px 14px 14px}
+#pocketGrid button.stamped{background:linear-gradient(166deg,#fff3ba 11%,#beefd0 92%)}
+#pocketGrid img{display:block;max-width:100%;height:auto}
+#pocketGrid span{background:#745038;min-width:2.27em;font-size:.72em;color:white;align-self:flex-start;margin-left:-4px;padding:.32em 5px;border-radius:18px 0 11px 0}
+#pocketGrid .stamped span{background:#146c66}
+#pocketGrid small,#pocketGrid strong{display:block;max-width:100%;overflow-wrap:anywhere}
+#pocketGrid small{font-size:.84em;margin-top:3px;line-height:1.15;color:#533041}
+#pocketHome{display:flex;align-items:center;justify-content:center;margin:0 auto 7px;gap:6px;background:#ffda89;padding:2px 13px}
+#pocketTurn{display:flex;align-items:center;justify-content:center;margin:7px auto}
+#pocketTurn button{padding:3px 0;min-width:42px;font-size:27px;background:#ffde86}
+#pocketView{display:grid;place-items:center;width:min(235px,36vh,calc(100% - 98px));aspect-ratio:1;border:4px solid #fff7ce;box-shadow:0 1px 0 2px #a45b35,inset 0 -13px #9e613a2c;background:radial-gradient(ellipse at 50% 80%,#dca16869,transparent 27%),radial-gradient(ellipse at 40% 39%,#fffef0 20%,var(--paper) 85%);border-radius:50%;margin-inline:7px;overflow:hidden}
+#pocketView canvas{display:block;width:100%;height:auto}
+#pocketCard>strong{font-size:1.28em;color:#442439;overflow-wrap:anywhere}
+#pocketCard p{margin:5px auto 7px}
+#pocketCard .pocketPlace{font-weight:800;color:#74543d;font-size:.9em}
+#pocketQuiz{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-block:10px}
+#pocketQuiz button{background:#ffd97a;min-height:46px}
+#pocketQuiz button.tried{background:#f5dfd0}
+#pocketHint,.pocketResult{color:#1f6157;font-weight:800;margin-block:5px 11px}
+.pocketLine{background:#fffdfa;margin:8px auto;padding:7px 12px;border:2px dashed #ce8d4f;border-radius:16px;line-height:1.3}
+.pocketLine p[lang=en]{font-size:1.1em}
+.pocketLine b{color:#146254;background:#d8f6c0;border-radius:6px;padding:0 1px}
+.pocketResult:empty{display:none}
+.wingWord img{object-fit:contain;align-self:center}
+@media(max-width:710px){#pocketGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:498px){#pocketGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#pocketCard .row{gap:7px}#pocketCard button{overflow-wrap:anywhere}}
+@media(max-width:540px),(max-height:510px){.wingWord img{width:32px;height:32px}}
+@media(max-width:390px){.wingWord img{display:none}}
+

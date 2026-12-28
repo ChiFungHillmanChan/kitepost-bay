@@ -1,0 +1,52 @@
+// Stop on each of the treads with the guest, a resident and a pet.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const result=await p.evaluate(()=>{
+  Object.assign(S,{walkIn:false,n:3,found:[0,1,2,3,4,5,6,7,8],d:0,room:'post',x:20,z:18.42,audio:false,calm:false,transitions:false,
+   club:{words:[],wins:[],moves:{},beds:[0,0,0],food:[0,0,0],pet:2,full:2,rest:false,mail:[],style:2,donated:0},
+   nests:hideaways.map(a=>[...a.props.map(p=>p.wish),1]),pal:hideaways[9].id})
+  crew.join('A');refresh()
+  const draw=poseCharacter,paint=bayFox.draw,pts=[],actors=[]
+  poseCharacter=(a,...args)=>{
+   const p=args.at(-1)
+   if(p===crew.motion||p===courierMotion||p===PAL.m)actors.push(a)
+   return draw(a,...args)
+  }
+  const pen=CanvasRenderingContext2D.prototype,shift=pen.translate,pixels=new Map()
+  if(!world.is3d)pen.translate=function(x,y){
+   if(x>=260&&x<=300&&y>=178)pixels.set(x,y)
+   shift.call(this,x,y)
+  }
+  let pet
+  bayFox.draw=(o,m)=>{paint(o,m);pet=o}
+  try{
+   let time=performance.now()/1000,max=0
+   moveCourier(time*1000,.1,0)
+   for(const [z,h] of [[19.59,.01],[20.317,-.088],[20.98,-.186],[21.545,-.284]]){
+    actors.length=0;pixels.clear()
+    for(const [i,a] of [S,crew,PAL].entries()){
+     Object.assign(a,{x:19+i,z});if(!valid(a.x,z))throw Error('actor position')
+    }
+    Object.assign(courierMotion.fox,{x:19.39,z})
+    world.draw(time+=.03,false)
+    if(world.is3d){
+     if(actors.length!==3)throw Error('companion missing '+actors.length)
+     for(const a of actors)max=Math.max(max,Math.abs(h-a.position.y))
+     if(!pet?.actor.visible||!pet?.shadow.visible)throw Error('Dew missing')
+     max=Math.max(max,Math.abs(pet.shadow.position.y-.056-h))
+    }else{
+     const floor=Math.round(10*z)-Math.round(11*h)
+     for(const a of [S,crew,PAL,courierMotion.fox]){
+      const x=Math.round(a.x*14),y=floor-Math.round(11*(a.height||0))
+      if(pixels.get(x)!==y)throw Error('pixel contact '+JSON.stringify({x,y,observed:[...pixels]}))
+     }
+    }
+    pts.push(z)
+   }
+   return {mode:world.is3d?'3d':'pix',samples:pts,max}
+  }finally{pen.translate=shift;poseCharacter=draw;bayFox.draw=paint}
+ })
+ assert.ok(result.max<.006)
+ return result
+}
+

@@ -1,0 +1,96 @@
+// Start at the harbour. Nine work experiences put a brand new character
+// exactly at level 5. Only a badge may open a uniform for this new player.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+const {ready,inspect,seed,file}=require('./town-fixtures.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(9000)
+ await ready(p)
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=k=>p.screenshot({path:(process.env.KITEPOST_SEQUENCE||'output/playwright')+'/town-shift-'+tag+'-'+k+'.png'})
+ const click=s=>p.locator(s).click()
+ const press=n=>p.getByRole('button',{name:n,exact:true}).click()
+ const ac=k=>click('[data-ac="'+k+'"]')
+ const points=()=>p.evaluate(()=>[town.xp(),S.money,S.receipts.length,!!lifeStyle().avatar.pacifier])
+ const day=[
+  ['P1',0,'bag1 clue0 clue1'],['P2',0,'tile13 tile9 tile5 tile1 tile2 tile3'],['P3',0,'part0 part1 part2 pick1 pick1'],
+  ['A1',1,'cell11 cell16 cell3'],['A2',1,'pick1 pick0 pick1 star0 star3'],['A3',1,'part0 part1 part2 m0 m3 m9 frame'],
+  ['D01',2,'pick0 pick1 pick0 pick1 pick0 done'],['D02',2,'turn scan2 turn scan0 turn scan1'],['D03',2,'gift2 gift0 gift1 read']
+ ]
+ const act=async([id,i,moves],repeat=0)=>{
+  const before=await points()
+  await click('#gojobs');await ac('desk'+i);await ac(id)
+  for(const k of moves.split(' '))await ac(k)
+  const expected=[before[0]+(repeat?3:10),before[1]+(repeat?2:6),before[2]+1,before[0]<80]
+  assert.deepEqual(await points(),expected,id)
+  assert.match(await p.locator('.ac').innerText(),repeat?/\+3 XP/:/\+10 XP/)
+  await changeLanguage(p,'dialog')
+  if(id==='P1'&&!repeat)await shot('case')
+  await changeLanguage(p,'dialog')
+  assert.deepEqual(await points(),expected,'redraw '+id)
+  await click('#close')
+  assert.equal(await p.evaluate(()=>S.receipts.at(-1).caseId),id)
+ }
+ const wardrobe=async()=>{
+  await click('#gobag')
+  await press('Wardrobe');await press('Work & Studio')
+ }
+ assert.deepEqual(await points(),[0,30,0,true])
+ await click('#myLevel');await shot('new')
+ assert.equal(await p.getByText('Choose this job').count(),0)
+ await click('#close')
+ for(const row of day)await act(row)
+ assert.deepEqual(await points(),[90,84,9,false])
+ await act(day[0],1);await act(day[0],2)
+ await p.reload();await ready(p)
+ assert.deepEqual(await points(),[96,88,11,false])
+ const old=await inspect(p)
+ assert.deepEqual(old.town.jobs,[])
+ assert.deepEqual(old.town.badges,[])
+ assert.equal(old.n,0)
+ await wardrobe()
+ assert.equal(await p.getByRole('button',{name:/^(Police|Painter|Doctor) uniform$/}).count(),0)
+ await click('#close')
+ await click('#myLevel')
+ await p.locator('[data-job="0"]').getByText('Choose this job').click()
+ assert.equal(await p.getByText('Choose this job').count(),0)
+ await shot('trainee')
+ await press('Take the badge test')
+ await click('[data-exam="0"]')
+ assert.match(await p.locator('#badgeClue').innerText(),/owner/)
+ await changeLanguage(p,'dialog')
+ assert.match(await p.locator('#badgeClue').innerText(),/物主/)
+ await shot('exam')
+ await click('[data-exam="1"]')
+ await changeLanguage(p,'dialog')
+ await click('[data-exam="0"]')
+ await shot('earned')
+ await changeLanguage(p,'dialog')
+ assert.match(await p.locator('#title').innerText(),/徽章/)
+ await changeLanguage(p,'dialog')
+ assert.deepEqual(await points(),[106,98,12,false])
+ await click('#close')
+ await p.reload();await ready(p)
+ assert.deepEqual(await p.evaluate(()=>[town.xp(),S.town.badges,lifeStyle().work]),[106,[0],0])
+ await wardrobe()
+ await press('Police uniform')
+ assert.equal(await p.evaluate(()=>lifeStyle().wear.patch.length),64)
+ await click('#close')
+ // Replay the pre-badge state as a save from the previous edition.
+ // All three prior uniforms remain wearable including after a slot reload.
+ delete old.town
+ await seed(p,file(old,1,await p.evaluate(()=>generation+6)))
+ assert.deepEqual(await p.evaluate(()=>[S.town.legacy,S.town.badges,S.money,S.receipts.length]),[true,[0,1,2],88,11])
+ await click('#myLevel')
+ assert.match(await p.locator('.growthPath').innerText(),/Level 20/,'three preserved jobs leave the next slot at level 20')
+ await click('#close')
+ await wardrobe()
+ for(const job of ['Police','Painter','Doctor']){
+  await press(job+' uniform')
+  assert.equal(await p.evaluate(()=>lifeStyle().wear.patch.length),64)
+ }
+ await click('#close')
+ await p.reload();await ready(p)
+ assert.deepEqual(await p.evaluate(()=>[S.life.uniform,S.money,S.town.classic]),[2,88,[0,1,2]])
+ return 'Level 1 to 5, nine work experiences, two real replays, two-part badge, duplicate safeguards, legacy clothing'
+}

@@ -1,0 +1,434 @@
+[
+  {
+    "id": "Q01",
+    "zone": "D1",
+    "after": null,
+    "npc": "Pip",
+    "name": "Mail without names · 無名信件",
+    "request": "Three smudged envelopes have only a parcel picture left. “Can you read what the moth missed?”",
+    "resolution": "Drag the three labels onto the matching pictures. Accept all placement orders. Apple → 蘋果, Boat → 帆船, Shell → 貝殼. Replace text with the opposite language when the interface changes.",
+    "assist": "On a mismatch, keep correct labels fixed. Show the disputed object beside its silhouette, then reveal the first English letter or a picture clue for Chinese if asked.",
+    "items": [
+      {
+        "id": "I01",
+        "name": "Apple label 蘋果標籤",
+        "where": "Red mailbox foot (9,19)",
+        "clue": "Look where the letters go in.",
+        "act": "An apple outline peeks through the slot. Open the flap."
+      },
+      {
+        "id": "I02",
+        "name": "Boat label 帆船標籤",
+        "where": "Blue awning hook (12,13)",
+        "clue": "Find a little sail near a blue roof.",
+        "act": "A triangular corner flutters on the low hook. Lift it."
+      },
+      {
+        "id": "I03",
+        "name": "Shell label 貝殼標籤",
+        "where": "Bench end (13,20)",
+        "clue": "The last letter is taking a rest.",
+        "act": "A scalloped edge sticks out. Inspect the seat."
+      }
+    ],
+    "reward": "K01",
+    "keep": "Mail shelf · 郵件架",
+    "change": "Three envelopes slide into their slots. A paper sail points at the bakery. Pip waves when a delivery leaves."
+  },
+  {
+    "id": "Q02",
+    "zone": "D1",
+    "after": "Q01",
+    "npc": "Fig",
+    "name": "Two tables, one tray · 野餐訂單",
+    "request": "A gust mixed up the picnic slips. Two bakers and three visitors are waiting.",
+    "resolution": "Use plus and minus to put two buns on the square mat and three on the striped one. Confirm both groups and pick total 5 from 4, 5, 6.",
+    "assist": "Light each occupied place in turn. Leave one outline for each unmatched guest. Count again without resetting either mat.",
+    "items": [
+      {
+        "id": "I04",
+        "name": "Square slip 方桌單",
+        "where": "Herb box (28,13)",
+        "clue": "Where does mint grow?",
+        "act": "Two squares on a green stake. Turn the tag."
+      },
+      {
+        "id": "I05",
+        "name": "Striped slip 間條單",
+        "where": "Menu board (31,19)",
+        "clue": "What is the baker selling?",
+        "act": "Three stripes behind the price flap. Flip the board."
+      },
+      {
+        "id": "I06",
+        "name": "Cloth clasp 桌布扣",
+        "where": "Picnic cloth (26,21)",
+        "clue": "A corner keeps lifting.",
+        "act": "A brass loop glints on the corner. Fasten it."
+      }
+    ],
+    "reward": "K02",
+    "keep": "Bun basket · 麵包籃",
+    "change": "Five buns appear on the picnic cloth. Fig gives the child a recipe picture and points to Bo’s signal flags."
+  },
+  {
+    "id": "Q03",
+    "zone": "D1",
+    "after": "Q02",
+    "npc": "Bo",
+    "name": "A light for Dot · 點點的燈號",
+    "request": "The lighthouse has lost its sequence. A small gull is circling the pier.",
+    "resolution": "The mast reads circle, triangle, square, circle, triangle. Fill the next three slots with square, circle, triangle. Buttons show shape, pattern and word.",
+    "assist": "Underline the repeating group. If stuck, pair slot one with four and seven using connecting lines.",
+    "items": [
+      {
+        "id": "I07",
+        "name": "Circle flag 圓旗",
+        "where": "Signal bell (15,8)",
+        "clue": "Start where a rope rings a bell.",
+        "act": "A loop hangs below the clapper. Pull the rope."
+      },
+      {
+        "id": "I08",
+        "name": "Triangle flag 三角旗",
+        "where": "Pennant pole (24,10)",
+        "clue": "Which flag points like a roof?",
+        "act": "Find the folded flag at the foot of the mast. Unfold it."
+      },
+      {
+        "id": "I09",
+        "name": "Square flag 方旗",
+        "where": "Mooring post (21,28)",
+        "clue": "Look where boats wait on a line.",
+        "act": "A square knot marks a dry deck post. Untie the fabric only."
+      }
+    ],
+    "reward": "K03",
+    "keep": "Pocket beacon · 小燈塔",
+    "change": "The steady lamp returns and Dot lands. The three D1 stamps make a postcard. Dot joins the player across all districts."
+  },
+  {
+    "id": "Q04",
+    "zone": "D2",
+    "after": "Q03",
+    "npc": "Nori",
+    "name": "Thirsty wheel · 口渴的水車",
+    "request": "The orchard wheel creaks but the top channel is dry. A moth has spun three channel tiles.",
+    "resolution": "Connect the west inlet to the lower outlet. Reading tiles from the inlet, set straight west–east, bend west–south, straight north–south. Rotating a straight piece 180° is equivalent.",
+    "assist": "Run a dotted stream up to the first break and highlight the two unconnected ends.",
+    "items": [
+      {
+        "id": "I10",
+        "name": "Straight flume 直水槽",
+        "where": "East trail fence (31,17)",
+        "clue": "The water needs a long straight line.",
+        "act": "A hollow bamboo half lies by two rails. Inspect the gap."
+      },
+      {
+        "id": "I11",
+        "name": "Curved flume 彎水槽",
+        "where": "Wheel rail (18,13)",
+        "clue": "Where does the stream turn?",
+        "act": "A corner-shaped reflection sits below the rail. Lift the piece."
+      },
+      {
+        "id": "I12",
+        "name": "Drop chute 落水槽",
+        "where": "Pump shed (12,22)",
+        "clue": "Follow the painted down arrow.",
+        "act": "A vertical groove catches a drip. Slide the chute out."
+      }
+    ],
+    "reward": "K04",
+    "keep": "Turning wheel · 小水車",
+    "change": "The upper trough fills to ruler mark one. The wheel lifts a leaf into the next pool."
+  },
+  {
+    "id": "Q05",
+    "zone": "D2",
+    "after": "Q04",
+    "npc": "Nori",
+    "name": "Pear pairs · 梨子分家",
+    "request": "Ink has smeared three crate labels. Every pear must travel with its own kind.",
+    "resolution": "Sort six illustrated pears by skin pattern. Group two dotted, three striped and one plain. Match each crate to the tiles 2, 3, 1.",
+    "assist": "Show one sorted example in the selected crate. Let a child count the remaining fruit one by one.",
+    "items": [
+      {
+        "id": "I13",
+        "name": "Dot tile 圓點牌",
+        "where": "North pear tree (12,6)",
+        "clue": "Find dappled shade.",
+        "act": "A dotted reflection lies below the fruit. Lift the low leaf."
+      },
+      {
+        "id": "I14",
+        "name": "Stripe tile 間紋牌",
+        "where": "Basket rack (25,10)",
+        "clue": "Look for lines between the baskets.",
+        "act": "A sliver of painted wood sits on the lowest shelf. Slide it out."
+      },
+      {
+        "id": "I15",
+        "name": "Plain tile 素面牌",
+        "where": "Packing cloth (26,21)",
+        "clue": "Which label has no markings?",
+        "act": "A clean square interrupts the print. Lift the corner."
+      }
+    ],
+    "reward": "K05",
+    "keep": "Pear crate · 小梨箱",
+    "change": "Nori unrolls striped picnic bunting. A moth’s wingprint on the empty crate matches the stepping stones."
+  },
+  {
+    "id": "Q06",
+    "zone": "D2",
+    "after": "Q05",
+    "npc": "Nori",
+    "name": "Three cloud jars · 雲朵罐",
+    "request": "The moths are drinking drops of wind from sealed jars. How can we let the wind move again?",
+    "resolution": "Act out a picture sequence. Warm sunlight lifts water, cooling forms a cloud, drops fall. Place sun, cloud, rain in that order and open the air vent.",
+    "assist": "Trace the picture arrows from the water upward. Demonstrate evaporation with moving dots or three still frames.",
+    "items": [
+      {
+        "id": "I16",
+        "name": "Sun lid 太陽蓋",
+        "where": "Sunlit stone (8,13)",
+        "clue": "Find a warm patch beside the ford.",
+        "act": "A ray motif faces up. Lift the lid."
+      },
+      {
+        "id": "I17",
+        "name": "Cloud lid 白雲蓋",
+        "where": "Misting arbor (22,5)",
+        "clue": "Find shade above the wheel.",
+        "act": "A white rim rests on the low seat. Turn it over."
+      },
+      {
+        "id": "I18",
+        "name": "Rain lid 雨點蓋",
+        "where": "Water ruler (16,19)",
+        "clue": "Which mark is closest to a drop?",
+        "act": "A teardrop-shaped handle sits on the bank. Pick up the lid."
+      }
+    ],
+    "reward": "K06",
+    "keep": "Rain mobile · 雨滴掛飾",
+    "change": "A rainbow ribbon lifts and the lower channel reaches mark two. A postcard from Tess says the moths reached the other shore."
+  },
+  {
+    "id": "Q07",
+    "zone": "D3",
+    "after": "Q06",
+    "npc": "Tess",
+    "name": "Signs for two shores · 兩岸路牌",
+    "request": "Ink Moths have turned the boardwalk’s illustrated signs around. The airport itself remains usable.",
+    "resolution": "Place the plane symbol beside Airport 機場, the wheel beside Park 遊樂園 and the house beside Home 家. Then point to the sign for a ride.",
+    "assist": "Show a picture of a boarding gate, gondola or front door beside the disputed label. The final answer is Park.",
+    "items": [
+      {
+        "id": "I19",
+        "name": "Plane plate 飛機牌",
+        "where": "Arrival arch (5,17)",
+        "clue": "Start where visitors arrive.",
+        "act": "A luggage-shaped compartment is open. Lift its paper insert."
+      },
+      {
+        "id": "I20",
+        "name": "Wheel plate 摩天輪牌",
+        "where": "Park fence (31,9)",
+        "clue": "Look for the wheel’s smallest twin.",
+        "act": "The outer rim casts a spoke-shaped shadow. Inspect the gate."
+      },
+      {
+        "id": "I21",
+        "name": "Home plate 小屋牌",
+        "where": "Rental hut (12,23)",
+        "clue": "Where is the smallest roof?",
+        "act": "A house cutout sits by a miniature doorstep. Lift the flap."
+      }
+    ],
+    "reward": "K07",
+    "keep": "Boardwalk sign · 木路牌",
+    "change": "Working signs rotate toward the attractions. A tiny wheel appears on Tess’s workbench."
+  },
+  {
+    "id": "Q08",
+    "zone": "D3",
+    "after": "Q07",
+    "npc": "Tess",
+    "name": "Sea-glass window · 海玻璃窗",
+    "request": "A folded wing has covered half the pattern. Tess wants the light to match on both sides.",
+    "resolution": "Copy the two rows across a vertical mirror. Left rows read star–wave and dot–shell. Right rows must be wave–star and shell–dot. Reuse the palette symbols as needed.",
+    "assist": "Show a dotted mirror axis and connect corresponding cells. A wrong tile lifts back to the tray.",
+    "items": [
+      {
+        "id": "I22",
+        "name": "Round glass 圓海玻璃",
+        "where": "Tide pool rail (21,20)",
+        "clue": "A round patch shines beside the pool.",
+        "act": "A safe polished disk rests on the display ledge. Inspect it."
+      },
+      {
+        "id": "I23",
+        "name": "Wave glass 波紋玻璃",
+        "where": "Dark sand tray (28,23)",
+        "clue": "Look for a wave that cannot move.",
+        "act": "A wavy edge lies on the sorting tray. Brush away sand."
+      },
+      {
+        "id": "I24",
+        "name": "Mirror frame 鏡框",
+        "where": "Covered bench (18,11)",
+        "clue": "Find two halves joined by a hinge.",
+        "act": "The open frame reflects the canopy. Fold the hinge."
+      }
+    ],
+    "reward": "K08",
+    "keep": "Tide window · 潮汐窗",
+    "change": "The new panel throws two identical patterns onto the boardwalk. A reversed moth print reveals a musical clue."
+  },
+  {
+    "id": "Q09",
+    "zone": "D3",
+    "after": "Q08",
+    "npc": "Tess",
+    "name": "The silent carousel · 沉默旋轉木馬",
+    "request": "A moth has erased the tune from a music box. The ride is open in quiet mode.",
+    "resolution": "Watch three shapes pulse in a four-step phrase. Replay shell, bell, bell, star using four taps. Sound is optional. Keep the visible sequence available on request.",
+    "assist": "Count beats with four numbered cells. Highlight the doubled symbol. A wrong tap restarts only the current phrase.",
+    "items": [
+      {
+        "id": "I25",
+        "name": "Shell key 貝殼鍵",
+        "where": "Ticket booth exterior (30,13)",
+        "clue": "Look under the scalloped canopy.",
+        "act": "One key sits in a return tray. Inspect it without entering the park."
+      },
+      {
+        "id": "I26",
+        "name": "Bell key 鈴鐺鍵",
+        "where": "Boardwalk rail (12,16)",
+        "clue": "Look for a round handle.",
+        "act": "A painted bell points down. Turn the handle."
+      },
+      {
+        "id": "I27",
+        "name": "Star key 星星鍵",
+        "where": "North trail (24,4)",
+        "clue": "What points the way uphill?",
+        "act": "A star cutout marks a trail box. Open the lid."
+      }
+    ],
+    "reward": "K09",
+    "keep": "Carousel box · 木馬音樂盒",
+    "change": "A moving paper horse joins the bench display. The carousel plays its short flourish when boarded. Kit sends an invitation from the hill."
+  },
+  {
+    "id": "Q10",
+    "zone": "D4",
+    "after": "Q09",
+    "npc": "Kit",
+    "name": "The bent vane · 風向標之謎",
+    "request": "Every cloth points east, but the hill sign says the breeze comes from the east. Which way is upwind?",
+    "resolution": "Move the source arrow to west and the destination arrow to east. The map stays north-up. Choose the west-facing intake to catch the wind.",
+    "assist": "A drawn trail starts in the west and ends at the east. State “The loose end points away from the wind source.” Then show the fixed end.",
+    "items": [
+      {
+        "id": "I28",
+        "name": "North pin 北向針",
+        "where": "Entry map (19,25)",
+        "clue": "Which mark stays at the top?",
+        "act": "Lift the small metal pin beside the printed compass."
+      },
+      {
+        "id": "I29",
+        "name": "Wind ribbon 風帶",
+        "where": "Lower overlook (9,20)",
+        "clue": "Look for the cloth stretched toward the sunrise.",
+        "act": "A second ribbon rests at the near end of the rail. Lift it."
+      },
+      {
+        "id": "I30",
+        "name": "Tail fin 尾翼",
+        "where": "Stone wall (26,17)",
+        "clue": "Find a part shaped like a fish tail.",
+        "act": "Two notches mark the slot. Press to release the part."
+      }
+    ],
+    "reward": "K10",
+    "keep": "Brass vane · 黃銅風向標",
+    "change": "The vane faces west. A narrow gust moves past the first overlook and down toward the stalled sails."
+  },
+  {
+    "id": "Q11",
+    "zone": "D4",
+    "after": "Q10",
+    "npc": "Kit",
+    "name": "Balanced sails · 平衡風帆",
+    "request": "The wheel has four blade tips and three bundles of patches. The moths have made one side too heavy.",
+    "resolution": "Fit two 1-unit squares and one 2-unit triangle across the left and right trays. Use all three and balance 2 against 2. Either side can hold the triangle.",
+    "assist": "Display the weights as dots and the sums above each tray. Let the child move one piece back at a time.",
+    "items": [
+      {
+        "id": "I31",
+        "name": "Square patch A 方補片甲",
+        "where": "Mill ramp foot (31,20)",
+        "clue": "Find a square with one stitch.",
+        "act": "Lift the patch from a repair basket."
+      },
+      {
+        "id": "I32",
+        "name": "Square patch B 方補片乙",
+        "where": "Upper overlook (13,10)",
+        "clue": "Its twin has a different corner.",
+        "act": "A second one-dot patch peeks from under a spool."
+      },
+      {
+        "id": "I33",
+        "name": "Triangle patch 三角補片",
+        "where": "Mill porch (22,9)",
+        "clue": "Find two dots on one piece.",
+        "act": "The triangular patch hangs from a hook. Take it from ground level."
+      }
+    ],
+    "reward": "K11",
+    "keep": "Mini mill · 迷你風車",
+    "change": "The blades begin to turn. A paper nest full of faded festival pictures appears beside the axle."
+  },
+  {
+    "id": "Q12",
+    "zone": "D4",
+    "after": "Q11",
+    "npc": "Kit",
+    "name": "The missing wind · 消失的風",
+    "request": "The Ink Moths hoarded stories to protect them from a storm. Their paper nest has blocked the breeze. Give them a safer place to keep everyone’s pictures.",
+    "resolution": "Rebuild three torn pages. Pair the orchard leaf with the wheel, the sea glass with the mirrored window and the thread with the sail. Then choose a player-made design or a free kite template for the nest cover. Either completes the story.",
+    "assist": "K04, K08 and K11 appear beside the scraps. Trace each outline on request. The child can always select the starter cover.",
+    "items": [
+      {
+        "id": "I34",
+        "name": "Leaf page 葉子頁",
+        "where": "Trail album (6,17)",
+        "clue": "Find a page with a stem.",
+        "act": "A leaf-shaped corner sticks out of the trail book. Lift it."
+      },
+      {
+        "id": "I35",
+        "name": "Glass page 玻璃頁",
+        "where": "Lookout lens (27,12)",
+        "clue": "Find a patch that reflects the shore.",
+        "act": "A folded drawing is tucked beside the fixed telescope. Take the drawing."
+      },
+      {
+        "id": "I36",
+        "name": "Thread page 絲線頁",
+        "where": "Spool crate (16,6)",
+        "clue": "Find the end of the line.",
+        "act": "A stitched strip sticks out from a flat box. Unroll it."
+      }
+    ],
+    "reward": "K12",
+    "keep": "Festival kite · 風箏節紀念風箏",
+    "change": "The nest becomes a weatherproof album. All four districts fly the chosen pattern. Dot circles once, the moths turn their wings outward and every windsock rises. Free play continues."
+  }
+]

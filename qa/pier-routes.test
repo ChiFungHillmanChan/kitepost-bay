@@ -1,0 +1,35 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const grid=await p.evaluate(()=>{
+  Object.assign(S,{d:2,pier:true,room:'',x:20,z:22.5,calm:true,audio:false})
+  refresh();stop()
+  const cells=new Set(),width=81,step=.5
+  for(let z=0;z<32;z+=step)for(let x=0;x<=40;x+=step){
+   if(!valid(x,z))continue
+   if(x<1||x>39||z>26.5||z<13||z<16&&Math.abs(x-20)>1.6)throw Error('Outside the walkway '+[x,z])
+   cells.add((z*width+x)/step)
+  }
+  const visited=new Set([(S.z*width+S.x)/step])
+  for(const i of visited)for(const off of [1,-1,width,-width])if(cells.has(i+off))visited.add(i+off)
+  let routes=0
+  for(const [x,z] of [[1,16],[39,16],[39,26.5],[1,26.5],[20,13],[20,22.5],[10,16.8],[30,16.8]]){
+   S.x=x;S.z=z
+   if(!valid(x,z))throw Error('Invalid starting point '+[x,z])
+   for(const m of markers){
+    const end=approach(m.o),points=path(...end)
+    let a=x,b=z
+    for(const [u,v] of points){
+     if(!valid(u,v)||!clearStep(a,b,u,v))throw Error('Unsafe crossing '+[a,b,u,v])
+     a=u;b=v
+    }
+    if(Math.hypot(a-end[0],b-end[1])>.05)throw Error('Stopped short '+[a,b,...end])
+    routes++
+   }
+  }
+  return {count:cells.size,reachable:visited.size,routes,targets:markers.map(m=>m.o.id)}
+ })
+ assert.equal(grid.count,grid.reachable)
+ assert.deepEqual(grid.targets,['coaster','ship','backBeach'])
+ assert.equal(grid.routes,24)
+ return grid
+}

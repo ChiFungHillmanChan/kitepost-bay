@@ -1,0 +1,62 @@
+// A new child should approach a classmate from the side, with both faces
+// readable after saying hello. Follow every name from the visible list.
+const assert=require('node:assert/strict')
+const {ready}=require('./town-fixtures.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(13700)
+ const tap=s=>p.locator(s).tap()
+ const close=()=>tap('#close')
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const shot=k=>p.screenshot({path:dir+'/conversation-'+tag+'-'+k+'.png'})
+ const still=()=>p.waitForFunction(()=>!modal.open&&!target&&!travelTimer&&$('daybreak').hidden&&$('landfall').hidden)
+ await ready(p)
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await still()
+ await tap('#help')
+ if(await p.evaluate(()=>S.audio))await tap('#audio')
+ if(!await p.evaluate(()=>S.calm))await tap('#calm')
+ await tap('[data-language=zh]');await close()
+ const list=async()=>{
+  await tap('#goSpeak')
+  await p.locator('#actions').getByRole('button',{name:'附近的朋友'}).tap()
+  await p.locator('[data-visit]').first().waitFor()
+ }
+ const observations=[]
+ for(const [width,height,count] of [[1440,900,6],[390,844,4]]){
+  await p.setViewportSize({width,height})
+  await p.waitForFunction(n=>players.here().length===n&&document.querySelectorAll('.kidTag').length===n,count)
+  await list()
+  const ids=await p.locator('[data-visit]').evaluateAll(rows=>rows.map(v=>v.dataset.visit))
+  assert.equal(ids.length,count)
+  for(const [i,id] of ids.entries()){
+   if(i)await list()
+   const spot=p.locator('[data-visit="'+id+'"]')
+   const name=await spot.locator('b').innerText()
+   await spot.tap()
+   await p.locator('#kidLines button').first().waitFor()
+   assert.equal(await p.locator('#title').innerText(),name)
+   if(width<500)await p.waitForFunction(id=>{
+    const friend=players.get(id)
+    const mid=world.project((S.x+friend.x)/2,1.75,(S.z+friend.z)/2)[0]
+    return Math.abs(mid-innerWidth/2)<innerWidth*.16
+   },id)
+   const q=await p.evaluate(id=>{
+    const a=players.get(id)
+    const [px,py]=world.project(S.x,1.75,S.z),[qx,qy]=world.project(a.x,1.75,a.z)
+    const unit=Math.abs(world.project(S.x+1,1.75,S.z)[0]-px)
+    return {id,width:innerWidth,distance:+Math.hypot(S.x-a.x,S.z-a.z).toFixed(2),
+     apart:+(Math.hypot(px-qx,py-qy)/unit).toFixed(2),across:+Math.abs(S.x-a.x).toFixed(2),
+     visible:[px,qx].every(x=>x>(innerWidth<500?53:0)&&x<innerWidth-(innerWidth<500?53:0))&&[py,qy].every(y=>y>0&&y<innerHeight)}
+   },id)
+   console.log(q)
+   observations.push(q)
+   await p.locator('#kidLines button').first().tap()
+   await still();await p.waitForSelector('.streetBubble.mine')
+   await p.waitForTimeout(450)
+   await shot(width+'-'+i)
+  }
+ }
+ assert.deepEqual(observations.filter(q=>!q.visible||q.apart<1.38||q.distance>=2.9),[])
+ assert.deepEqual(await p.evaluate(()=>[S.money,S.receipts.length,town.xp()]),[30,0,0])
+ return observations.length+' side-by-side conversations, full and portrait views'
+}

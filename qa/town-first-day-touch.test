@@ -1,0 +1,119 @@
+// Follow the entire first town day on a new profile, from the three labels
+// to a uniform and real help in the street. No save seeding or direct actions.
+const assert=require('node:assert/strict')
+const {ready}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(16500)
+ await ready(p)
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const shot=k=>p.screenshot({path:dir+'/first-town-'+tag+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap()
+ const choice=(s,name)=>p.locator(s).getByRole('button',{name,exact:typeof name==='string'}).tap()
+ const close=()=>tap('#close')
+ const change=()=>changeLanguage(p,'dialog','tap')
+ const journal=async()=>{await tap('#goQuest');await tap('[data-page="0"]')}
+ const street=()=>p.waitForFunction(()=>!target&&!modal.open&&!travelTimer&&$('daybreak').hidden&&$('landfall').hidden)
+ const total=()=>p.evaluate(()=>[town.xp(),S.money,S.n,town.level(),!!lifeStyle().avatar.pacifier,S.town.badges.slice(),lifeStyle().work??null,town.calls()])
+ const score=async(x,m)=>assert.deepEqual((await total()).slice(0,2),[x,m])
+ const reload=async()=>{const initial=await total();await p.reload();await ready(p);await street();assert.deepEqual(await total(),initial)}
+ const story=async()=>{
+  await tap('[data-q=pick2]');await tap('[data-q=match2]')
+  await tap('[data-q=pick1]');await tap('[data-q=match1]');await tap('[data-q=match0]')
+ }
+ const play=async()=>{
+  for(const word of ['apple','sailboat','shell'])await choice('.trailChoices',word)
+  await p.locator('.trailWin').waitFor()
+ }
+ const game=async()=>{
+  await tap('#myLevel');await tap('[data-growth="2"]')
+  await tap('[data-club="0"]');await tap('[data-club="0"]')
+  await play()
+ }
+ assert.deepEqual(await total(),[0,30,0,1,true,[],null,0])
+ await street()
+ await p.setViewportSize({width:390,height:844})
+ await tap('#help')
+ if(await p.evaluate(()=>S.audio))await tap('#audio')
+ if(!await p.evaluate(()=>S.calm))await tap('#calm')
+ await tap('[data-language=zh]');await close()
+ await journal();await tap('[data-story="Q01"] button')
+ for(const id of ['I01','I02','I03']){
+  if(id!=='I01'){await tap('#myLevel');await tap('[data-growth="0"]')}
+  await tap('[data-guide="'+id+'"]');await tap('#reveal');await street()
+ }
+ await journal()
+ assert.match(await p.locator('[data-story="Q01"]').innerText(),/3\/3/)
+ await tap('[data-story="Q01"] button')
+ await tap('#actions .primary');await tap('#actions .primary');await story()
+ await p.waitForFunction(()=>S.n===1)
+ await score(30,30)
+ await close()
+ console.log('Q01',await total())
+ await tap('#myLevel');await shot('words')
+ await tap('[data-stat="0"]')
+ await choice('#statActions','生字散步')
+ for(const [i,word] of ['mailbox','awning','bench','mint','menu','blanket','bell','flag','rope','rabbit'].entries()){
+  if(i){await tap('#myLevel');await tap('[data-growth="1"]')}
+  await tap('[data-club=learn'+(i===9?36:i)+']')
+  await choice('.guessRow',word)
+  await p.locator('.useWord').waitFor()
+  await score(32+2*i,31+i)
+  await close();await street()
+ }
+ console.log('Words',await total())
+ await reload()
+ const cases=[['P1','bag1 clue0 clue1'],['P2','tile13 tile9 tile5 tile1 tile2 tile3'],['P3','part0 part1 part2 pick1 pick1']]
+ for(const [k,[id,moves]] of cases.entries()){
+  await tap('#goQuest');await tap('[data-page="1"]')
+  await choice('[data-career="0"]','步驟和制服')
+  assert.match(await p.locator('.jobSteps').innerText(),new RegExp(k+'/3'))
+  await choice('#jobActions','工作體驗')
+  for(const key of [id,...moves.split(' ')])await tap('[data-ac="'+key+'"]')
+  await score(60+k*10,46+k*6);await close()
+ }
+ assert.deepEqual(await total(),[80,58,1,4,true,[],null,0])
+ await tap('#myLevel');await shot('level4');await close()
+ await game()
+ assert.deepEqual(await total(),[90,63,1,5,false,[],null,0])
+ await change();await change();await score(90,63)
+ await shot('trial');await close();await street()
+ await tap('#myLevel');await shot('level5')
+ await tap('[data-uniform="0"]')
+ await choice('#jobActions','選擇這份職業')
+ assert.deepEqual(await p.evaluate(()=>S.town.jobs),[0])
+ await choice('[data-job="0"]','考取徽章')
+ await tap('[data-exam="1"]');await change();await change()
+ await tap('[data-exam="0"]')
+ assert.deepEqual(await total(),[100,73,1,5,false,[0],0,0])
+ await shot('badge');await close();await reload()
+ await tap('#goQuest');await tap('[data-page="3"]');await tap('#questList button')
+ await choice('#actions',/我來幫忙/)
+ for(const n of [0,1,2])await tap('[data-answer="'+n+'"]')
+ await street()
+ assert.deepEqual(await total(),[108,77,1,5,false,[0],0,1])
+ assert.deepEqual(await p.evaluate(()=>town.stats()),[11,2,5])
+ await shot('friend');await reload()
+ console.log('Helped',await total())
+ await journal();await tap('[data-story="Q01"] button')
+ await tap('#actions .primary');await story()
+ await score(111,77)
+ await change();await change();await close();await reload()
+ await game()
+ assert.match(await p.locator('.trailWin').innerText(),/\+3 XP/)
+ await change();await change()
+ await score(114,77);await close();await reload()
+ assert.deepEqual(await total(),[114,77,1,5,false,[0],0,1])
+ await tap('#gobag');await choice('#body','收據')
+ const slips=p.locator('.receipt')
+ assert.match(await slips.first().innerText(),/解決墨影搗蛋 · 警察/)
+ assert.match(await slips.nth(1).innerText(),/職業徽章 · 警察/)
+ await change()
+ assert.match(await slips.first().innerText(),/Solved an Ink Moth trick · Police/)
+ assert.match(await slips.nth(1).innerText(),/Job badge · Police/)
+ await change();await close()
+ assert.deepEqual(await total(),[114,77,1,5,false,[0],0,1])
+ console.log('First day',await total())
+ return 'New child, story, 10 new words, 4 games, 90 XP, badge, helper, +3 XP for each of two replays'
+}

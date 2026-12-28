@@ -1,0 +1,47 @@
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const count=Number(process.env.EXHIBITS||100)
+ const result=await p.evaluate(count=>{
+  const list=flightWords.flat().slice(0,count)
+  const size=144,results=[],seen=new Set()
+  const c=document.createElement('canvas')
+  c.width=size*10;c.height=size*Math.ceil(count/10)
+  const pen=c.getContext('2d',{willReadFrequently:true})
+  const el=document.createElement('div')
+  document.body.append(el);el.hidden=true
+  for(let n=0;n<4;n++)for(const [j,[word]] of list.entries()){
+   const x=j%10*size,y=Math.floor(j/10)*size
+   const turn=[.367,1.16,2.143,0][n]
+   if(world.is3d)world.preview(el,{specimen:word},turn)
+   if(!world.is3d||!el.firstChild){
+    const tile=document.createElement('canvas')
+    tile.width=tile.height=144
+    portPixels(tile.getContext('2d'),null,null,72,123,{word,rad:turn*Math.PI/2})
+    el.replaceChildren(tile)
+   }
+   const tile=el.firstChild
+   if(n===3)seen.add(tile.toDataURL().slice(-6111))
+   pen.clearRect(x,y,size,size)
+   pen.drawImage(tile,x,y,size,size)
+   const img=pen.getImageData(x,y,size,size).data
+   let l=size,r=0,t=size,b=0,area=0
+   for(let k=0;k<img.length;k+=4)if(img[k+3]>95){
+    l=Math.min(l,k/4%size);r=Math.max(r,k/4%size)
+    t=Math.min(t,(k/4/size)|0);b=Math.max(b,(k/4/size)|0)
+    area++
+   }
+   if(l<2||r>=size-2||t<2||b>=size-2||area<428)results.push([word,n,l,r,t,b,area])
+   pen.globalCompositeOperation='destination-over'
+   pen.fillStyle=(j%2+Math.floor(j/10))%2?'#ffefc4':'#ecdbc1'
+   pen.fillRect(x,y,size,size)
+   pen.globalCompositeOperation='source-over'
+  }
+  el.remove()
+  return [results,seen.size,c.toDataURL().split(',')[1]]
+ },count)
+ fs.writeFileSync('output/playwright/specimens-'+mode+'.png',Buffer.from(result.pop(),'base64'))
+ console.log(JSON.stringify(result))
+ assert.deepEqual(result,[[],count])
+ return {mode,count,angles:4}
+}

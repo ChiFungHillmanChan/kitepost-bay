@@ -1,0 +1,43 @@
+// Paired scene review. Synthetic states keep both travellers, camera,
+// conditions and light fixed while a single island's letter count changes.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=async tag=>{
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+  await p.screenshot({path:dir+'/letters-'+mode+'-'+tag+'.png'})
+ }
+ await p.evaluate(()=>{
+  S.transitions=false;S.audio=false;S.lang='zh';S.calm=true;crew.join('A')
+  S.deliveries=Array(10).fill(0)
+ })
+ for(let d=6;d<16;d++){
+  for(let j of [-1,0,1,2]){
+   const id=await p.evaluate(([d,j])=>{
+    Object.assign(S,{d,x:20,z:20.5,room:'',theta:0})
+    S.deliveries[d-6]=j<0?0:j;stop();refresh()
+    if(j>=0){
+     const r=dayTrip().rooms[j]
+     enterRoom(r.id)
+     walkTo('parcel')
+     for(let i=0;i<630&&target;i++)advance(.065)
+     if(!$('parcelTask'))throw Error('delivery '+r.id)
+     closePanel()
+    }
+    if(!valid(S.x,S.z))throw Error('blocked '+[S.room,S.x,S.z])
+    return S.room||dayTrip().id
+   },[d,j])
+   await shot(id+'-before')
+   const after=await p.evaluate(([d,j])=>{
+    S.deliveries[d-6]=j<0?3:j+1;refresh()
+    return [S.room||dayTrip().id,S.money,valid(S.x,S.z)]
+   },[d,j])
+   assert.deepEqual(after,[id,30,true])
+   await shot(id+'-after')
+  }
+ }
+ return [mode,'40 paired views of letters and plazas']
+}
+

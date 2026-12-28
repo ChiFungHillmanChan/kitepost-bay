@@ -1,0 +1,32 @@
+// Same time of day, room and draw order for comparing the first clue.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const options=process.env.KITEPOST_TABLES?.split(',')
+ const all=await p.evaluate(()=>Object.values(venues).filter(v=>!['type','guard'].includes(v.game)).map(v=>v.id))
+ assert.equal(all.length,25)
+ for(const id of (options||all)){
+  await p.evaluate(id=>{
+   const r=venues[id],old=Math.random
+   let x=29
+   stop()
+   Object.assign(S,{d:r.d,room:id,x:20,z:20.51,theta:Math.PI,audio:false,detail:true,calm:true,textSize:100,lang:'zh',transitions:false})
+   refresh()
+   try{
+    Math.random=()=>{x=(x*3917+4367)%31337;return x/31337}
+    runPortGame(r)
+   }finally{Math.random=old}
+  },id)
+  await p.waitForFunction(()=>prevTime>0&&modal.open)
+  const take=tag=>p.screenshot({path:dir+'/table-'+mode+'-'+id+tag+'.png'})
+  await take('')
+  if(['hospital','aquarium','palace'].includes(id)){
+   await p.locator('[data-play="3"]').click()
+   await take('-first')
+  }
+  await p.evaluate(()=>closePanel())
+ }
+ return [mode,options||all]
+}

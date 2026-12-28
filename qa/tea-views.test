@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=v=>p.screenshot({path:'output/playwright/tea-'+mode+'-'+v+'.png'})
+ await p.evaluate(()=>{
+  S.calm=true;S.audio=false
+  dayPlans.book(1)
+ })
+ await shot('first')
+ const result=await p.evaluate(()=>{
+  closePanel()
+  Object.assign(S,{stamps:Object.keys(venues),skyWords:Array(10).fill(1023),deliveries:Array(10).fill(3),floats:Array(10).fill('12121'),
+    nests:hideaways.map(a=>[...a.props.map(p=>p.wish),1]),sightings:fieldPaths.flatMap(p=>p.notes.map(n=>n.id))})
+  return [dayPlans.all(),teaTalk.map(a=>a.length)]
+ })
+ assert.deepEqual(result,[50,Array(10).fill(6)])
+ for(let i=0;i<10;i++){
+  const src=await p.evaluate(i=>{
+   if(modal.open)closePanel()
+   if(i%2||i===0)crew.join('!'+attireCode(islandRoles[5*i+3]))
+   else crew.leave()
+   S.islandSky=i%3;S.islandWear=attireCode(islandRoles[5*i])
+   S.lang=i%3===2?'zh':'en'
+   teaParty(i)
+   return $('teaCanvas').toDataURL().split(',')[1]
+  },i)
+  fs.writeFileSync('output/playwright/tea-'+mode+'-cast'+i+'.png',Buffer.from(src,'base64'))
+  if(i===0||i===2)await shot('wide'+i)
+ }
+ return {mode,scenes:10}
+}

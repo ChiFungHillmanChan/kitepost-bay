@@ -1,0 +1,105 @@
+// All fixtures live only in play.cjs's fresh, offline browser context.
+const assert=require('node:assert/strict')
+module.exports=async page=>{
+ const checked=await page.evaluate(async()=>{
+  const check=(v,label)=>{if(!v)throw Error(label)}
+  const valid=newProfile()
+  const good={...valid,d:6,room:'hospital',tandems:['forest'],stamps:['press'],deliveries:[3,0,0,0,0,0,0,0,0,0],ribbon:6,score:'Frost'}
+  for(const bad of [
+   {nests:[]},{nests:'bad'},{stamps:['ward']},{d:16},{d:6.5},{stamps:['gallery','gallery']},{stamps:['bogus']},{stamps:[['press']]},{stamps:{}},
+   {patrols:[6]},{patrols:['ice','ice']},{patrols:{}},{tandems:['ice','ice']},{tandems:['bogus']},{tandems:'forest'},
+   {deliveries:'2'},{deliveries:[1,1,1]},{deliveries:Array(10).fill(4)},{deliveries:Array(10).fill(.25)},
+   {ribbon:5},{ribbon:7},{ribbon:16},{ribbon:6,deliveries:undefined}
+  ])check(migrateProfile({...good,...bad})===null,'invalid '+JSON.stringify(bad))
+  for(const row of [[1,1],[1.5,2,1,0],[1,1,0,1],[2,3,1,0],[1,1,1,2],['1',2,1,1],null]){
+   const nests=Array.from({length:10},(_,i)=>i?[0,0,0,0]:row)
+   check(migrateProfile({...good,nests})===null,'bad friendship '+row)
+  }
+  check(migrateProfile(good).room==='hospital','valid room')
+  for(const room of [['hospital'],'post','stage',undefined,'constructor','toString'])check(migrateProfile({...good,room}).room==='','wrong room '+room)
+  check(migrateProfile({...good,score:['Frost']}).score==='auto','bad music')
+  check(migrateProfile({...valid,found:[0,2,'I02'],n:1}).found.length===3,'old slot')
+  S.transitions=false;S.audio=false;crew.join('i')
+  travel(6);$('skip')?.click()
+  const wallet=[S.money,S.n,S.found.join(','),S.receipts.length]
+  const original=Storage.prototype.setItem
+  const fail=async (fn,label)=>{
+   check(save(),'checkpoint '+label)
+   const before=JSON.stringify(S),n=generation
+   let refused=false
+   Storage.prototype.setItem=function(k,v){
+    if(k.startsWith(keyname+slot+'-')){refused=true;throw Error('quota')}
+    return original.call(this,k,v)
+   }
+   try{fn();await Promise.resolve()}finally{Storage.prototype.setItem=original}
+   check(refused&&!canSave&&!$('saveNote').hidden,'no warning '+label)
+   check(JSON.stringify(S)===before&&n===generation,'partial '+label)
+   check(save(),'retry '+label)
+  }
+  const w=beyond(6)
+  crew.menu();$('guardDoor').click();document.querySelector('[data-patrol="6"]').click()
+  for(let j=0;j<500&&!patrol.battle?.imps.every(m=>m.boss&&!m.hp);j++){
+   if(j%4===0){patrol.fire(0);patrol.fire(1)}
+   advance(.079);crew.move(.079);patrol.tick(.079)
+  }
+  check(patrol.active()&&patrol.battle.level===3,'patrol ready')
+  await fail(()=>patrol.tick(.6),'lantern patrol')
+  check(!S.patrols?.length&&!patrol.active(),'no lantern on failed save')
+  const [one,two]=crew.twins(w)
+  S.x=one[0];S.z=one[1];crew.x=two[0];crew.z=two[1]
+  await fail(crew.checkStars,'stars')
+  crew.checkStars();check(!S.tandems,'attempted award again')
+  crew.x-=2;crew.checkStars();crew.x+=2;crew.checkStars();closePanel()
+  check(S.tandems.join()==='forest','retry stars')
+  for(const r of w.rooms){
+   enterRoom(r.id)
+   const ready=()=>{readParcel(r);return document.querySelector('[data-pick="0"]').onclick}
+   const claim=ready()
+   await fail(claim,r.id)
+   claim();check(deliveryCount(w)===r.j,'stale receipt')
+   const retry=ready()
+   retry();retry();closePanel()
+   check(deliveryCount(w)===r.j+1,'parcel step')
+  }
+  await fail(()=>setRibbon(w),'kite')
+  check(!S.ribbon,'kite lost rollback')
+  setRibbon(w)
+  check(S.ribbon===6&&lifeStyle().pennant.gold,'kite trim')
+  const game=()=>{
+   startPortGame(venue('gallery'))
+   $('actions').lastElementChild.click()
+   for(let i=0;i<36&&$('portPlay');i++)document.querySelector('.portTiles button.suggest')?.click()
+  }
+  townLife.garden();closePanel();S.club.beds=[2,5,8]
+  await fail(game,'activity stamp and harvest');game()
+  check(S.stamps?.join()==='gallery'&&S.club.beds.join()==='3,6,9'&&S.club.bumper,'activity result')
+  closePanel();patchDesk('H',()=>{})
+  const stamp=$('actions').lastChild
+  await fail(()=>stamp.click(),'stamp draft')
+  check(S.life.drafts[0].p.every(v=>v===-1),'partial patch')
+  const a=hideaways[0]
+  enterRoom(a.id)
+  for(const [i,p] of a.props.entries()){
+   const ready=()=>{chooseDecor(a,i);return document.querySelector('[data-finish="'+p.wish+'"]').onclick}
+   const fn=ready()
+   await fail(fn,'wish '+i)
+   fn()
+   check(!roomChoices(a)[i]&&!friendship(a),'stale decorations')
+   ready()()
+   check(roomChoices(a)[i]===p.wish&&friendship(a)===(i===2),'recovered wish')
+  }
+  closePanel()
+  check(JSON.stringify(wallet)===JSON.stringify([S.money,S.n,S.found.join(','),S.receipts.length]),'other progress')
+  exitRoom();enterRoom('gallery')
+  S.zoom=.8;save()
+  S.zoom=.93;save()
+  const key=keyname+slot+'-'+(generation%2?'a':'b'),rec=JSON.parse(localStorage.getItem(key))
+  rec.data.tandems.push('forest')
+  rec.check=recordCheck(rec.rev+'|'+JSON.stringify(rec.data))
+  localStorage.setItem(key,JSON.stringify(rec))
+  return [world.is3d?'3d':'pixel',generation]
+ })
+ await page.reload()
+ assert.deepEqual(await page.evaluate(()=>[S.zoom,S.room,S.ribbon,S.deliveries[0],S.stamps,S.tandems,S.money,friendship(hideaways[0]),crew.on,profileMeta.get(slot).recovered]),[.8,'gallery',6,3,['gallery'],['forest'],30,true,false,true])
+ return [checked,'story migration, invalid worlds, quota failures, guarded retry, reward integrity, fallback record']
+}

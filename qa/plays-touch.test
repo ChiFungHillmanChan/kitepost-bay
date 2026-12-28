@@ -1,0 +1,109 @@
+// Take a flight from the ticket, get to the shore by foot, act and download
+// the resulting play. Verify the 80 combinations without injecting choices.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=id=>p.screenshot({path:'output/playwright/theatre-'+mode+'-'+id+'.png'})
+ const tap=s=>p.locator(s).tap({timeout:6500})
+ const wait=q=>p.waitForFunction(q,null,{timeout:10000})
+ await p.evaluate(()=>{S.audio=false;S.transitions=false;crew.join('y')})
+ await p.keyboard.press('x')
+ await tap('[data-port="7"]');await tap('#streetList')
+ await shot('programme')
+ await tap('[data-stage="3"]')
+ await wait(()=>$('streetPlay')?.key)
+ assert.ok(await p.evaluate(()=>S.d===7&&valid(S.x,S.z)&&distance(streetStage.place(playScripts[3]))<2.6))
+ await shot('ice')
+ await p.keyboard.press('ArrowLeft')
+ assert.equal(await p.evaluate(()=>$('streetPlay').dataset.voiceTurn),'0')
+ await p.keyboard.press('d')
+ await p.setViewportSize({width:320,height:568})
+ await changeLanguage(p,'dialog','tap')
+ await shot('small')
+ await p.keyboard.press('a')
+ assert.equal(await p.evaluate(()=>$('streetPlay').dataset.voiceTurn),'1')
+ await p.keyboard.press('ArrowLeft')
+ assert.equal(await p.evaluate(()=>S.stageEnds[3]),3)
+ await shot('finish-small')
+ const download=p.waitForEvent('download',{timeout:5000})
+ await tap('#actions .primary')
+ assert.equal((await download).suggestedFilename(),'Kitepost-play-3.png')
+ await wait(()=>$('showPrint').querySelector('img')?.naturalWidth===1360)
+ assert.deepEqual(await p.evaluate(()=>{
+  const img=$('showPrint').querySelector('img')
+  return [img.naturalHeight,img.alt.includes(playScripts[3].cues[1][4]),img.alt.includes(playScripts[3].cues[2][4]),$('body').scrollWidth<=$('body').clientWidth+1]
+ }),[984,true,true,true])
+ await tap('#close');await p.reload();await wait(()=>$('daybreak').hidden)
+ await p.setViewportSize({width:1320,height:820})
+ await shot('pinwheel')
+ assert.ok(await p.evaluate(()=>!crew.on&&S.stageEnds[3]===3))
+ await p.keyboard.press('m');await tap('#streetList')
+ await tap('[data-recall="3"]');await wait(()=>document.querySelector('.stageFinish'))
+ await shot('rerun')
+ await tap('#close')
+ await tap('[data-pin="play-3"]')
+ await tap('[data-acting="0"]');await tap('[data-acting="1"]')
+ await shot('solo')
+ assert.equal(await p.evaluate(()=>S.stageEnds[3]),2)
+ await tap('#close')
+ const total=await p.evaluate(async()=>{
+  const check=(a,b)=>{if(!a)throw Error(b)}
+  for(const k of [[],false,[1,2,4],Array(20).fill(5),Array(20).fill(.5),Array(20).fill('2')])check(!migrateProfile({...S,stageEnds:k}),'invalid progress')
+  S.calm=true;S.audio=false;S.transitions=false;S.lang='en';save()
+  const previous=JSON.stringify(S),write=Storage.prototype.setItem
+  streetStage.start(playScripts[3])
+  const tap=i=>document.querySelector('[data-acting="'+i+'"]').onclick
+  const first=tap(1)
+  first();first()
+  check(!document.querySelector('.stageFinish'),'repeated first')
+  const stale=tap(1)
+  Storage.prototype.setItem=function(k,v){
+   if(k.startsWith(keyname+slot+'-'))throw Error('quota')
+   return write.call(this,k,v)
+  }
+  try{stale();await Promise.resolve()}finally{Storage.prototype.setItem=write}
+  stale()
+  check(!canSave&&JSON.stringify(S)===previous&&!$('saveNote').hidden,'failed play')
+  check(save(),'retry')
+  let total=0
+  const wallet=[S.money,S.n,S.receipts.length].join()
+  for(const p of playScripts){
+   if(p.side)crew.join('A');else crew.leave()
+   Object.assign(S,{d:p.d,x:20,z:23,room:''})
+   refresh()
+   const m=markers.find(v=>v.b.dataset.pin===p.id)
+   walk(m.o,m.fn)
+   for(let i=0;i<400&&target;i++)advance(.086)
+   check(modal.open&&$('streetPlay')&&valid(S.x,S.z)&&distance(m.o)<3,p.id+' walk')
+   for(let i=0;i<4;i++){
+    if(i)streetStage.start(p)
+    const u=Math.floor(i/2),v=i%2
+    const first=tap(u);first();first()
+    check($('streetPlay').dataset.voiceTurn===String(p.side),'turn '+p.id)
+    if(i===1||i===3)switchLanguage()
+    const last=tap(v);last();last()
+    check(streetStage.end(p)===i+1&&document.querySelector('.stageFinish'),'save '+p.id+' ending '+i)
+    const words=$('body').innerText
+    for(const j of [u,2+v])check(words.includes(p.cues[j][S.lang==='en'?3:4]),p.id+' missing text '+j)
+    check(!words.includes('undefined')&&[S.money,S.n,S.receipts.length].join()===wallet,p.id+' wallet')
+    closePanel()
+    total++
+   }
+  }
+  const records=S.stageEnds.join('')
+  const pads=Array.from({length:2},(_,index)=>({index,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  Object.defineProperty(navigator,'getGamepads',{value:()=>pads})
+  for(const pad of pads)connectPad({gamepad:pad})
+  const press=(i,k)=>{const b=pads[i].buttons[k];b.pressed=true;padInput();b.pressed=false;padInput()}
+  streetStage.start(playScripts[19])
+  press(1,15)
+  check($('streetPlay').dataset.voiceTurn==='0','early second line')
+  press(0,14);press(1,15)
+  check(S.stageEnds[19]===2,'pad actors')
+  return [total,records]
+ })
+ assert.deepEqual(total,[80,'4'.repeat(20)])
+ return [mode,'20 signs, 80 endings, reload, quota, guest input, recall, PNG']
+}
+

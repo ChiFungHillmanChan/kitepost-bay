@@ -1,0 +1,119 @@
+// Independent answers. Endings are free choices. Photograph every
+// animated spread in reduced motion and test all saved endings on disk.
+const fs=require('node:fs'),assert=require('node:assert/strict'),examples=require('./story-cases.cjs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const result=await p.evaluate(expected=>{
+  stop()
+  Object.assign(S,{audio:false,calm:true,transitions:false,textSize:100})
+  S.nests=hideaways.map(a=>[...a.props.map(p=>p.wish),1])
+  const chapters=bedtime.stories
+  if(chapters.length!==expected.length)throw Error('case count')
+  const check=(value,why)=>{if(!value)throw Error(S.room+' '+why)}
+  let words=0
+  const texts=new Set()
+  for(const [i,story] of chapters.entries()){
+   for(const l of story.pages){
+    for(const [x,y] of [l.left,l.right,l.line,l.hint,l.verb,...(l.choices?.flat()||[])]){
+     check(x.length>0&&/[a-z]/i.test(x)&&/[一-鿿]/u.test(y),'empty translation '+x+' '+y)
+     words++
+    }
+   }
+   for(const pair of story.endings){
+    check(pair.length===2,'ending translation')
+    for(const line of pair){check(!texts.has(line)&&line.length>8,'repeated text');texts.add(line)}
+   }
+   if(i===1){
+    const val=story.pages[0].solve
+    for(let x=1;x<=4;x++)for(let y=1;y<=4;y++)check(val([x-1,y-1])===(x+y===5),'splitting')
+   }
+  }
+  return {count:expected.length,words,endings:texts.size/2}
+ },examples)
+ console.log(result)
+ for(const [i,key] of examples.entries()){
+  const sheet=await p.evaluate(({i,key})=>{
+   const a=hideaways[i]
+   const check=(v,w)=>{if(!v)throw Error(a.id+' '+w)}
+   Object.assign(S,{d:a.d,room:a.id,x:20,z:20.8,lang:i%2?'en':'zh'})
+   refresh();save()
+   const board=document.createElement('canvas')
+   board.width=1280;board.height=1440
+   const pen=board.getContext('2d')
+   const shots=new Set()
+   const snap=j=>{
+    const cv=$('paperSky')
+    const url=cv.toDataURL()
+    check(!shots.has(url),'duplicate '+j);shots.add(url)
+    check($('pageBook').dataset.view===(world.is3d?'3d':'pix'),'renderer')
+    pen.drawImage(cv,(j%2)*640,Math.floor(j/2)*360,640,360)
+   }
+   const both=(x,y)=>{
+    for(const [p,n] of [x,y].entries()){
+     const b=$('paperTab'+p)
+     b.value=n-1;b.dispatchEvent(new Event('input'))
+     check(+b.value===n-1,'tab '+n)
+    }
+   }
+   const play=()=>document.querySelector('[data-ready="0"]').click()
+   const leaf=()=>+$('pageBook').dataset.leaf
+   roomWishes(a)
+   $('readTogether').click()
+   for(let n=0;n<230&&target;n++)advance(.05)
+   check(modal.open&&leaf()===0,'route')
+   for(let j=0;j<2;j++){
+    snap(j*2)
+    if(typeof key[j]==='string'){
+     const hit=s=>document.querySelector('[data-knock="'+s+'"]').click()
+     hit(+(key[j][0]==='L'))
+     check($('paperMsg').classList.contains('more'),'beat hint')
+     for(const [k,b] of Array.from(key[j]).entries()){
+      if(b!=='R')hit(0)
+      if(k===2||b==='B')switchLanguage()
+      if(b!=='L')hit(1)
+      check($('storySteps').querySelectorAll('.heard').length===k+1,'rhythm '+k)
+     }
+     check(!$('turnOver').hidden&&leaf()===j,'waiting for page turn')
+     snap(j*2+1);$('turnOver').click()
+     check(leaf()===j+1,'turn')
+     continue
+    }
+    play()
+    check(leaf()===j,'unintended starting answer '+j)
+    check($('paperMsg').classList.contains('more'),'retry message')
+    if(key[j].length>2){
+     for(let n=0;n<key[j].length;n+=2){
+      both(...key[j].slice(n,n+2));play()
+      check(leaf()===j,'stop after each crossing '+n)
+      if(n===2)switchLanguage()
+     }
+    }else both(...key[j])
+    snap(j*2+1)
+    switchLanguage();play()
+    check(leaf()===j+1,'visible solution '+key[j])
+   }
+   for(let k=0;k<4;k++){
+    both(k%2+1,(k>>1)+1)
+    const oldKey=$('pageBook').key
+    play();oldKey('e')
+    check(S.foldouts[i]===k+1&&+$('pageBook').dataset.ending===k+1,'end '+k)
+    check(S.money===30&&!S.receipts.length,'wallet')
+    snap(k+4)
+    closePanel()
+    const room=markers.find(m=>m.o.id==='bedtime')
+    check(room&&valid(...room.o.front),'stand approach')
+    check(Math.hypot(S.x-room.o.front[0],S.z-room.o.front[1])<.2,'walk to the book')
+    room.fn()
+    check(+$('pageBook').dataset.ending===k+1,'reopen '+k)
+    if(k<3)$('anotherEnd').click()
+    else closePanel()
+   }
+   return board.toDataURL().split(',')[1]
+  },{i,key})
+  fs.writeFileSync(dir+'/tales-'+tag+'-'+i+'.png',Buffer.from(sheet,'base64'))
+ }
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.money,S.receipts.length,S.foldouts]),[30,0,Array.from({length:10},(_,i)=>i<examples.length?4:0)])
+ return {tag,spreads:examples.length*3,views:examples.length*8,endings:examples.length*4}
+}

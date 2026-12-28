@@ -1,0 +1,26 @@
+// Capture the actual walkable landscapes and every articulated field model.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const wait=()=>p.waitForFunction(()=>prevTime>0&&$('daybreak').hidden&&$('landfall').hidden)
+ const dir='output/playwright/nature-'+mode+'-'
+ const shot=async id=>{await wait();await p.screenshot({path:dir+id+'.png'})}
+ const results=[]
+ await p.evaluate(()=>{S.transitions=false;S.audio=false;crew.join('R')})
+ for(let j=0;j<Number(process.env.KITEPOST_TRAILS||10);j++){
+  await p.evaluate(j=>{enterField(fieldPaths[j]);$('skip')?.click()},j)
+  await shot(j)
+  assert.equal(await p.evaluate(()=>currentField().index),j)
+  results.push(await p.evaluate(()=>world.stats?.()?.triangles||0))
+  for(let i=0;i<3;i++){
+   await p.evaluate(i=>fieldFind(currentField().notes[i]),i)
+   await p.locator('#fieldFocus').screenshot({path:dir+j+'-'+i+'.png'})
+   if(!j&&!i)await p.screenshot({path:dir+'scan.png'})
+   await p.evaluate(i=>{document.querySelector('[data-sketch="'+i+'"]').click();closePanel()},i)
+  }
+  await shot(j+'-win')
+  await p.evaluate(()=>{exitRoom();stop()})
+ }
+ await shot('return')
+ return results
+}

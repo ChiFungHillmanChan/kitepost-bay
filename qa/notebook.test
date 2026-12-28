@@ -1,0 +1,100 @@
+// Collect the entire notebook by walking on the real collision map. Check
+// every P2 interaction too. Fail writes during both types of transaction.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const counts=await p.evaluate(async()=>{
+  const check=(a,m)=>{if(!a)throw Error(m)}
+  const wallet=()=>JSON.stringify([S.money,S.receipts,S.found,S.n,S.life?.all])
+  const contents=pocketStories.flat()
+  check(contents.length===100&&new Set(contents.map(a=>a.word)).size===100,'dictionary')
+  for(const data of [
+   {skyWords:[]},{skyWords:null},{skyWords:{}},{skyWords:1023},{skyWords:new Array(10)},
+   {skyWords:Array(10).fill(1024)},{skyWords:Array(10).fill(-1)},{skyWords:Array(10).fill('7')},
+   {skyWords:Array(10).fill(.02)},{skyWords:Array(10).fill(0),skyModel:'FOREST'},
+   {skyModel:null},{skyModel:'FOREST'},{skyWords:Array(10).fill(1023),skyModel:'toString'}
+  ])check(!migrateProfile({...S,...data}),'invalid '+JSON.stringify(data))
+  S.audio=false;S.calm=true;S.transitions=false;crew.join('G')
+  const before=wallet(),real=Storage.prototype.setItem
+  const quota=async id=>{
+   check(save(),'checkpoint')
+   const sample=JSON.stringify(S),rev=generation
+   let called=0
+   Storage.prototype.setItem=function(k,v){
+    if(k.startsWith(keyname+slot+'-')){called++;throw Error('quota')}
+    return real.call(this,k,v)
+   }
+   try{document.querySelector(id).click();await Promise.resolve()}finally{Storage.prototype.setItem=real}
+   check(called&&!canSave&&!$('saveNote').hidden&&rev===generation&&JSON.stringify(S)===sample,'write rolled back '+id)
+   check(save(),'storage restored')
+  }
+  let ground=0,calls=0,turns=0
+  const places=new Set(),flags=new Set()
+  for(const [j,a] of contents.entries()){
+   const {word,label,i,slot,flag,r,en,zh}=a
+   check(en.toUpperCase().includes(word)&&zh&&label,word+' example')
+   check(flightWords[i].some(w=>w.join(' ')===[word,label].join(' ')),word+' pair')
+   flags.add(i+'-'+flag)
+   check(!islandNotes.learned(a),word+' unseen')
+   islandNotes.visit(a)
+   $('skip')?.click()
+   const q=()=>markers.find(m=>m.o.a===a)
+   const m=q()
+   check(!!m&&target?.o===m.o,word+' target '+S.room)
+   places.add([S.d,S.room].join('-'))
+   const {o}=m,[x,z]=o.front
+   check(!withinGround(o.x,o.z),word+' in walking area')
+   check(valid(x,z),word+' inaccessible')
+   let steps=0
+   while(target&&steps++<170){
+    advance(.076);ground++
+    check(valid(S.x,S.z),word+' wall')
+   }
+   check(Math.hypot(S.x-x,S.z-z)<.125,word+' missed '+S.x+','+S.z)
+   check($('pocketQuiz')&&modal.open,word+' quiz missing')
+   closePanel()
+   // Disable all actions for an isolated test of player selection.
+   for(const actor of [S,crew])for(const [u,v] of [[0,0],[.114,.083],[-.118,-.101]]){
+    actor.x=x+u;actor.z=z+v
+    const cache=markers.map(m=>m.fn)
+    let picked
+    for(const m of markers)m.fn=()=>picked=m.o
+    if(actor===S){nearest();picked=target?.o;stop()}
+    else crew.interact()
+    check(picked?.a===a,word+' picked '+picked?.id+' at '+[actor.x,actor.z])
+    calls++
+    markers.forEach((m,n)=>m.fn=cache[n])
+   }
+   const right='[data-choose="'+slot+'"]'
+   const begin=()=>{q().fn();check($('pocketQuiz').children.length===3,word+' options')}
+   begin()
+   if(!j){await quota(right);begin()}
+   document.querySelector('[data-choose]:not('+right+')').click()
+   check(!islandNotes.learned(a)&&$('pocketHint').textContent.length>5,word+' wrong guess')
+   $('turnPageLeft').click()
+   check($('pocketView').firstChild.getAttribute('aria-label').endsWith('315°'),word+' turn');turns++
+   $('flipCard').click()
+   check(document.querySelector(right).innerText===label,word+' reverse label')
+   const ok=document.querySelector(right)
+   ok.click();const rev=generation;ok.click()
+   check(rev===generation&&islandNotes.total()===j+1&&$('keepWord')&&document.querySelector('.pocketLine b'),word+' repeated')
+   if(!j){await quota('#keepWord');q().fn()}
+   $('keepWord').click()
+   check(S.skyModel===word&&migrateProfile(S),word+' souvenir')
+   $('retryWord').click();const practice=generation
+   document.querySelector(right).click()
+   check(generation===practice&&S.skyModel===word&&islandNotes.total()===j+1,word+' practice')
+   closePanel()
+  }
+  check(wallet()===before,'economy')
+  check(S.skyWords.every(v=>v===1023)&&flags.size===100,'all bits')
+  check(places.size===70,'all rooms')
+  return {mode:world.is3d?'3d':'pix',places:places.size,ground,calls,turns,count:islandNotes.total(),shelf:S.skyModel}
+ })
+ await p.reload()
+ await p.waitForFunction(()=>prevTime&&$('daybreak').hidden)
+ assert.deepEqual(await p.evaluate(()=>[islandNotes.total(),S.skyModel]),[100,'DRAGON'])
+ await p.keyboard.press('4')
+ assert.equal(await p.locator('.stamped').count(),10)
+ return counts
+}
+

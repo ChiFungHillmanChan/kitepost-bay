@@ -1,0 +1,85 @@
+// Exercise the real keys first, then step the real two-controller routes
+// through every plaza. No score, damage, or wave completion is injected.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const key=k=>p.keyboard.press(k)
+ const click=s=>p.locator(s).click({timeout:5000})
+ const wait=f=>p.waitForFunction(f,null,{timeout:14000})
+ const photo=k=>p.screenshot({path:'output/playwright/patrol-'+mode+'-'+k+'.png'})
+ await key('2')
+ await click('#guardDoor')
+ await click('[data-patrol="6"]')
+ await click('#skip')
+ await wait(()=>patrol.active()&&!!$('fire0'))
+ await wait(()=>$('landfall').hidden)
+ await photo('opening')
+ await key('h')
+ await changeLanguage(p,'dialog')
+ await click('#actions .primary')
+ assert.ok(await p.evaluate(()=>!modal.open&&patrol.active()&&S.lang==='zh'&&$('guardTrack').innerText.includes('波')))
+ await key('m')
+ await key('2')
+ assert.ok(await p.evaluate(()=>!modal.open&&patrol.active()))
+ await key('e')
+ await key('/')
+ await wait(()=>document.querySelectorAll('.guardFire.charged').length===2)
+ await key('e')
+ await wait(()=>!patrol.battle.imps[0].hp)
+ for(let n=0;n<3;n++)await key('e')
+ assert.ok(await p.evaluate(()=>patrol.battle.imps[1].hp===1))
+ await key('/')
+ await wait(()=>patrol.battle?.level===2)
+ await photo('cross')
+ await key('Escape')
+ await changeLanguage(p,'dialog')
+ await click('#actions button:first-child')
+ assert.ok(await p.evaluate(()=>!patrol.active()&&!modal.open&&!S.patrols?.length&&!$('patrol').childElementCount&&markers.length))
+ const log=await p.evaluate(async()=>{
+  const check=(f,msg)=>{if(!f)throw Error(msg)}
+  const progress=[],cash=[S.money,S.receipts.length,S.n]
+  const pads=[0,1].map(index=>({index,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  Object.defineProperty(navigator,'getGamepads',{value:()=>pads})
+  for(const gamepad of pads)connectPad({gamepad})
+  const tap=(i,k=0)=>{const b=pads[i].buttons[k];b.pressed=true;padInput();b.pressed=false;padInput()}
+  const next=d=>{crew.menu();$('guardDoor').click();document.querySelector('[data-patrol="'+d+'"]').click();$('skip')?.click();check(patrol.active(),'start '+d)}
+  const frame=()=>{const {x,z}=S;advance(.057);patrol.restrict(S,x,z);crew.move(.057);patrol.tick(.057)}
+  function play(d,until=4){
+   let steps=0
+   while(patrol.active()&&patrol.battle.level<until&&steps++<500){
+    if(!(steps%5)){tap(0);tap(1)}
+    frame()
+    check(valid(S.x,S.z)&&valid(crew.x,crew.z)&&S.d===d&&!S.room,'terrain '+[d,steps,S.x,S.z,crew.x,crew.z])
+   }
+   check(steps<500,'unfinished '+JSON.stringify([d,patrol.battle?.level,patrol.battle?.imps,S.x,S.z,crew.x,crew.z]))
+   return steps
+  }
+  S.transitions=false
+  for(const w of [...farLands,farLands[9]]){
+   const before=!!patrol.win(w),n=S.patrols?.length||0,startXP=town.xp()
+   S.calm=!!(w.d%2)
+   next(w.d)
+   if(w.d===6){
+    tap(0,9);check(modal.open,'pad pause');tap(0,1);check(!modal.open,'pad resume')
+    for(let j=0;j<300;j++)frame()
+    check(patrol.battle.level===1&&patrol.battle.imps.every(m=>m.hp===1),'slow readers')
+   }
+   const steps=play(w.d)
+   check(town.xp()===startXP+(before?3:10),'round XP '+w.d)
+   check(patrol.win(w)&&S.patrols.length===n+!before&&modal.open,'reward '+w.d)
+   check([S.money,S.receipts.length,S.n].join()===cash.join(),'wallet')
+   check(!S.tandems?.length,'stars pay during patrol')
+   closePanel()
+   progress.push([w.d,steps])
+  }
+  return progress
+ })
+ await p.reload()
+ await wait(()=>S.patrols?.length===10&&!patrol.active()&&!crew.on&&world)
+ await key('p')
+ assert.equal(await p.locator('#postPaper option').count(),13)
+ await p.selectOption('#postPaper','12')
+ await photo('paper')
+ return log
+}

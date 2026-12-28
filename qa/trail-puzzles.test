@@ -1,0 +1,116 @@
+// Accelerated travel. Infer answers from the diagrams, not the implementation
+// key. Manual word, order, route and motif examples are independent fixtures.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const log=await p.evaluate(()=>{
+  S.audio=false;S.calm=true;S.lang='en'
+  const $one=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
+  const pick=k=>$one('[data-club="'+k+'"]')
+  const hit=k=>{const b=pick(k);if(!b||b.disabled)throw Error('unavailable button '+k);b.click()}
+  const hosts='06137'+'24506'+'72543'+'11111'+'33333'+'27272'+'00000'+'66666'+'55555'+'44444'
+  const names='apple sailboat shell table stripes clasp circle triangle square straight curve chute dot stripe plain'.split(' ')
+  const forms=['Star','Kite','Book','Gull']
+  const spelling=['BAY','KITE','BOAT','SHELL','APPLE']
+  const paths=['RDR','DLDL','URURU','LURULU','DDRURDR']
+  const patterns=['020','012','311','102','302']
+  const totals=Array(10).fill(0)
+  let terms=0,interrupts=0
+  function test(id){
+   const family=Math.floor(id/5),n=id%5
+   const length=family===9?spelling[n].length:family>=4&&family<=6?3+n:3
+   townLife.trails();hit(hosts[id]);hit(id)
+   if(travelTimer)$('skip').click()
+   for(let i=0;target&&i<720;i++)advance(.08)
+   if(target||!modal.open||!$one('.workTable'))throw Error('Route '+id+' '+$('title').textContent)
+   let notes=[]
+   if(family===5){
+    notes=all('[data-note] [aria-label]').map(v=>v.getAttribute('aria-label').split(' · ').at(-1))
+    hit('hide')
+   }
+   for(let s=0;s<length;s++){
+    const btns=all('.trailChoices button')
+    const text=b=>b.textContent.trim()
+    const panic=why=>{throw Error([id,s,why,btns.map(text),$('body').innerText.slice(0,230)].join(' '))}
+    const opts=btns.map(text)
+    if(new Set(opts).size!==opts.length)panic('duplicates')
+    let answer
+    if(family===0){
+     const pic=$one('.chalkCard.here [role=img]')
+     const clue=pic.getAttribute('aria-label')
+     const word=names[id*3+s]
+     if(!clue||clue.toLowerCase().split(/\W+/).includes(word))panic('leaked word '+word)
+     if(!$one('.chalkCard.here svg'))panic('missing art')
+     answer=opts.indexOf(word)
+    }else if(family===1){
+     const row=all('.paneRow.working .paneTile')
+     const match=row[row.length-1-row.indexOf($one('.paneTile.repair'))].getAttribute('aria-label')
+     answer=btns.findIndex(b=>b.querySelector('small').textContent===match)
+     if(answer<0)panic('mirror '+match)
+    }else if(family===2){
+     if($one('.clubBoard').innerText.trim()!=='?')panic('gave away connector')
+     const d=$one('.clubBoard [role=img]').getAttribute('aria-label').match(/(right|left|bottom|top)/g).sort().join('|')
+     answer=opts.findIndex(o=>o.split(' + ').sort().join('|')===d)
+    }else if(family===3){
+     const [paid,price]=all('.trailTicket b').map(e=>+text(e))
+     if(all('.countLine .spent').length!==price||all('.countLine span').length!==paid)panic('price diagram')
+     answer=opts.indexOf(String(paid-price))
+    }else if(family===4){
+     const wanted=$one('.crateNeeded [role=img]').getAttribute('aria-label')
+     if(all('.crateLoaded').length!==s||all('.cargoHold>span').length!==length)panic('hold')
+     if(s>0&&pick(previous)?.textContent.trim()===wanted&&wanted===last)panic('accidental repeat')
+     last=wanted
+     answer=opts.indexOf(wanted)
+    }else if(family===5){
+     if(all('.struck').length!==s)panic('incorrect response lights')
+     answer=opts.indexOf(notes[s])
+    }else if(family===6){
+     const cells=all('.paperMap>*')
+     const from=cells.indexOf($one('.postNow')),to=cells.indexOf($one('.nextStop'))
+     const dir=paths[n][s]
+     if(from+{R:1,L:-1,D:4,U:-4}[dir]!==to)panic('landmarks')
+     answer=opts.findIndex(o=>o.includes({R:'Right',L:'Left',D:'Down',U:'Up'}[dir]))
+    }else if(family===7){
+     const [target,water,added]=all('.glassChart b').map(e=>+text(e))
+     if(all('.glassTube i').length!==target+1||water+added>target)panic('calibration')
+     answer=opts.indexOf(String(target-water-added))
+    }else if(family===8){
+     const i=+patterns[n][s]
+     const hole=$one('.sewHere'),column=[...hole.parentNode.children].indexOf(hole)
+     const drawn=$one('.clothRepeat').children[column].firstChild.getAttribute('aria-label')
+     if(forms[i]!==drawn)panic('stitch position')
+     answer=opts.indexOf(drawn)
+    }else{
+     const required=spelling[n][s]
+     answer=opts.findIndex(o=>o[0]===required)
+     if(all('.shopLetters .installed').map(text).join('')!==spelling[n].slice(0,s))panic('spelling')
+    }
+    if(answer<0||btns[answer].disabled)panic('no solution')
+    if(s===0){
+     const miss=(answer+1)%btns.length
+     hit(miss)
+     if(!$one('.trailFeedback')||S.club.moves[id]||S.club.wins.includes(id))panic('wrong answer')
+     hit('hint')
+     if(!$one('.trailFeedback'))panic('no hint')
+     for(const lang of ['zh','en']){
+      switchLanguage();terms++
+      if(S.lang!==lang||!$one('.trailFeedback')||!pick(answer))panic('language lost turn')
+     }
+    }
+    const right=pick(answer)
+    right.click()
+    right.click();interrupts++
+    previous=answer
+    if(s===length-1){
+     if(!$one('.tableDone')||S.club.moves[id]!==undefined||!S.club.wins.includes(id))panic('final')
+    }else if(S.club.moves[id]!==s+1)panic('blocked')
+    totals[family]++
+   }
+  }
+  let previous,last
+  for(let id=0;id<50;id++)test(id)
+  return {totals,mode:world.is3d?'3d':'pix',terms,interrupts,balance:S.money,receipts:S.receipts.length,count:S.club.wins.length}
+ })
+ assert.deepEqual(log.totals,[15,15,15,15,25,25,25,15,15,21])
+ assert.deepEqual([log.terms,log.interrupts,log.balance,log.receipts,log.count],[100,186,280,50,50])
+ return log
+}

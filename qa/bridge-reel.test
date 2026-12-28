@@ -1,0 +1,51 @@
+// Keep the public city camera fixed. Sample the actual pixels along
+// the line before and after mending the track as well as on the way back.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async page=>{
+ const out=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(out,{recursive:true})
+ await page.setViewportSize({width:1350,height:850})
+ const reel=await page.evaluate(()=>{
+  stop()
+  const mode=world.is3d?'3d':'pix',w=1350,h=97
+  const chart=document.createElement('canvas'),g=chart.getContext('2d',{willReadFrequently:true}),view=$('world')
+  const rows=[[0,true,true],[0,false,true],[2,false,true],[2,false,false]]
+  const run=[0,3.41,4.63,6,7.67,9.48,12.5,17.17,21.44]
+  chart.width=w;chart.height=h*(5+run.length)
+  const changes=[]
+  let j=0
+  for(const [i,[phase,calm,detail]] of rows.entries()){
+   Object.assign(S,{d:10,x:20,z:18,theta:0,islandSky:phase,calm,detail,pier:false,room:'',transitions:false,zoom:1,
+    stamps:i===1?[]:['train'],sightings:fieldPaths[4].notes.map(n=>n.id)})
+   refresh();world.resize()
+   let previous
+   const delta=[]
+   for(const t of i===2?run:[0,11]){
+    world.draw(t,false)
+    const [x,y]=world.project(5.741,2.238,-.972)
+    const sy=view.height/innerHeight
+    const v=Math.max(0,Math.round(y-53))
+    const a=j*h
+    g.drawImage(view,0,v*sy,view.width,h*sy,0,a,w,h)
+    const pix=g.getImageData(94,a,440,h).data
+    if(previous){
+     let d=0
+     for(let l=0;l<pix.length;l+=4)if(Math.abs(pix[l]-previous[l])+Math.abs(pix[l+1]-previous[l+1])+Math.abs(pix[l+2]-previous[l+2])>37)d++
+     delta.push(d)
+    }
+    previous=pix
+    g.fillStyle='#ffc748';g.fillRect(0,a,w,1)
+    if(i===0&&t===11)continue
+    j++
+   }
+   changes.push(delta)
+  }
+  return {mode,changes,url:chart.toDataURL().split(',')[1]}
+ })
+ fs.writeFileSync(out+'/station-'+reel.mode+'.png',Buffer.from(reel.url,'base64'))
+ assert.ok(reel.changes[0][0]<25,JSON.stringify(reel.changes))
+ assert.ok(reel.changes[2][0]>1500&&reel.changes[2].at(-1)>1500,JSON.stringify(reel.changes))
+ assert.ok(reel.changes[3][0]>1500)
+ assert.ok(reel.changes[1][0]<reel.changes[3][0]*.38)
+ return [reel.mode,reel.changes]
+}

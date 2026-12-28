@@ -1,0 +1,75 @@
+// Only the runner's synthetic guest and synthetic v4 records are used.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const ready=()=>p.waitForFunction(()=>$('daybreak').hidden&&$('landfall').hidden&&!modal.open&&!target)
+ const read=()=>p.evaluate(()=>[slot,S.d,S.room,S.money,S.receipts.length,S.fledglings?.map(v=>[v.ready,v.mask,v.trail,v.last])])
+ await ready()
+ const cases=await p.evaluate(()=>{
+  const a={a:2,b:3,color:2,shape:1,ready:true,mask:1,last:0,trail:'LRR'}
+  const b={a:0,b:0,color:0,shape:0,ready:false,mask:0,last:0,trail:''}
+  stop();Object.assign(S,{x:14.782,z:14.17,d:4,room:'beeLanding',audio:false,transitions:false,fledglings:[a,b]})
+  const ok=item=>!!migrateProfile({...S,fledglings:item})
+  const malformed=[null,{},[a],[a,a],[b,a],[a,b,b],[[1],b],[a,null],...[
+   {a:-1},{a:4},{a:0},{b:1},{b:2},{ready:1},{ready:false},{last:1},{last:6},{mask:64},{mask:-1},
+   {color:4},{shape:3},{trail:'RRLX'},{trail:'LLLL'},{trail:'LLL'},{trail:'Lrr'},{trail:'LRRL'},
+   {mask:0,last:4},{infinite:'money'}
+  ].map(change=>[{...a,...change},b])]
+  if(!ok(undefined)||!ok([b,b])||!ok([a,b]))throw Error('optional or valid data rejected')
+  if(malformed.some(ok))throw Error('bad records accepted '+JSON.stringify(malformed.filter(ok)))
+  if(!save())throw Error('fixture save')
+  refresh()
+  return malformed.length
+ })
+ const before=await read()
+ for(const fault of ['out','read','stamp']){
+  await ready()
+  const v=await p.evaluate(fault=>{
+   const proto=Storage.prototype,set=proto.setItem,get=proto.getItem
+   const side=keyname+slot+'-'+(generation%2?'b':'a')
+   let wrote=0
+   proto.setItem=function(key,value){
+    if(key===side){wrote++;if(fault==='out')throw Error('full')}
+    if(fault==='stamp'&&key===side+'-ok')throw Error('no space for marker')
+    return set.call(this,key,value)
+   }
+   proto.getItem=function(key){return key===side&&wrote&&fault==='read'?null:get.call(this,key)}
+   // A failed landing must restore the three prior turns and the last
+   // displayed route, even if writing the new payload appeared to work.
+   const l=markers.find(m=>m.o.id==='flightL')
+   l.fn()
+   return [wrote,canSave,$('saveNote').hidden,S.fledglings[0].trail]
+  },fault)
+  assert.deepEqual(v,[1,false,false,'LRR'],fault)
+  assert.deepEqual(await read(),before,'in memory '+fault)
+  await p.reload();await ready();assert.deepEqual(await read(),before,'durable '+fault)
+ }
+ await p.keyboard.press('e');await ready()
+ await p.reload();await ready()
+ const after=await read()
+ assert.deepEqual(after,[1,4,'beeLanding',30,0,[[true,5,'',2],[false,0,'',0]]])
+ const safety=await p.evaluate(()=>{
+  flightSchool.desk(2)
+  const b=$('flightDesk').querySelector('[data-loop="0"]')
+  const saved=b.onclick
+  switchLanguage()
+  saved();b.click()
+  const mask=S.fledglings[0].last
+  const chosen=$('flightDesk').querySelector('[data-loop="0"]')
+  chosen.click();chosen.click()
+  const next=S.fledglings[0].last
+  flightSchool.desk(2)
+  const restore=$('flightDesk').querySelector('[data-loop="2"]').onclick
+  const prev=slot
+  closePanel()
+  const owner=S
+  try{
+   slot=3;S=newProfile();refresh()
+   restore();saved()
+   if(S.fledglings||S.money!==30||S.receipts.length)throw Error('cross-slot pilot')
+  }finally{slot=prev;S=owner;refresh()}
+  return [mask,next,S.receipts.length,S.money]
+ })
+ assert.deepEqual(safety,[2,0,0,30])
+ return [cases,'invalid records rejected · failed write, failed read and failed marker survive reload · detached, duplicate and different-slot callbacks ignored']
+}
+

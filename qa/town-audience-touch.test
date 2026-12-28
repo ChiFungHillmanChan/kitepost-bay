@@ -1,0 +1,45 @@
+// A tiny in-process source supplies three neighbours. The child sends a
+// real bubble twice. Only the addressed audience may advance a request.
+const assert=require('node:assert/strict')
+const {setup,ready}=require('./town-fixtures.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(11000)
+ await setup(p,{calm:true},{quests:{warm:{step:1,n:0}},bonus:90,told:5,moths:false})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=k=>p.screenshot({path:(process.env.KITEPOST_SEQUENCE||'output/playwright')+'/hear-'+tag+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap()
+ const say=async()=>{
+  await tap('#goSpeak')
+  await p.locator('#lineTabs button').last().tap()
+  await tap('[data-phrase="35"]')
+  await p.waitForFunction(()=>!modal.open)
+  return p.evaluate(()=>[heard.at(-1),S.town.quests.warm.step,town.xp(),S.money])
+ }
+ await p.evaluate(()=>{
+  let put,n=0
+  window.heard=[]
+  players.use({start(fn){put=fn},hear(e){if(e.type==='say')heard.push([e.line,e.partner,e.audience])}})
+  const send=(from,type,fields)=>put({v:1,id:'st-'+(++n),seq:n,scene:'d0',from,type,...fields})
+  for(const [key,x] of [['sunny',1.15],['tak',-1.85],['chestnut',4.15]])send(key,'join',{at:[S.x+x,S.z],card:{level:4,job:-1,person:key,code:'11111'}})
+  window.exitGuest=key=>send(key,'leave')
+  window.newGuestCall=()=>send('chestnut','ask',{ask:'two-thanks',trouble:1})
+ })
+ assert.deepEqual(await say(),[[35,false,['sunny','tak']],1,90,30])
+ assert.equal(await p.evaluate(()=>exitGuest('sunny')),true)
+ assert.deepEqual(await say(),[[35,false,['tak','chestnut']],2,90,30])
+ await p.keyboard.press('2');await tap('#actions .primary')
+ await p.waitForFunction(()=>crew.on&&!modal.open)
+ assert.ok(await p.evaluate(()=>newGuestCall()))
+ await p.keyboard.down('ArrowRight')
+ try{await p.waitForFunction(()=>crew.x-S.x>3.05)}finally{await p.keyboard.up('ArrowRight')}
+ await p.keyboard.press('/')
+ await p.waitForSelector('#kidLines')
+ await p.locator('#actions').getByRole('button',{name:/找人幫忙/}).tap()
+ assert.match(await p.locator('.helped').innerText(),/值班職員/)
+ await p.locator('#actions').getByRole('button',{name:'謝謝你！',exact:true}).tap()
+ assert.deepEqual(await p.evaluate(()=>[town.xp(),S.money,S.town.helps,streetBar.mine().partner,heard.at(-1)]),[93,32,1,true,[24,true,['chestnut','tak']]])
+ await shot('p2')
+ await p.reload();await ready(p)
+ assert.deepEqual(await p.evaluate(()=>[town.xp(),S.money,S.town.helps,S.town.quests.warm.step]),[93,32,1,2])
+ return 'Two nearest, a third cannot hear, second player speaks after calling the duty helper'
+}

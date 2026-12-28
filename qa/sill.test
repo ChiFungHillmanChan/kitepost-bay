@@ -1,0 +1,74 @@
+// Approach the four front steps in both directions. The sequence holds
+// a moment before the walk-in threshold, just as in the user's manual mode.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.setViewportSize({width:1094,height:823})
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ const report=[]
+ for(const id of ['post','cottage','bakery','jobs']){
+  const {file,low,high,jump,plant,contacts,steps}=await p.evaluate(id=>{
+   stop();Object.assign(S,{room:id,d:0,x:20,z:17.541,theta:0,audio:false,calm:false,walkIn:false,
+     transitions:false,stroll:true,zoom:.857})
+   refresh();world.resize()
+   let hero,prior,last,low=10,high=-10,jump=0,plant=0,contacts=0,steps=0
+   const picture=document.createElement('canvas'),w=260,h=342
+   picture.width=w*6;picture.height=h*3
+   const c=picture.getContext('2d'),original=poseCharacter,dt=1/60
+   const src=$('world'),ratio=src.width/innerWidth
+   const base=performance.now(),tm=base/1000
+   poseCharacter=(actor,...args)=>{
+    if(args.at(-1)===courierMotion)hero=actor
+    return original(actor,...args)
+   }
+   try{
+    for(let i=0;i<65;i++){
+     keys.clear();if(i<34)keys.add('s');else if(i>42)keys.add('w')
+     const x=S.x,z=S.z
+     const go=advance(dt)
+     moveCourier(base+i*dt*1000,dt,go?Math.hypot(S.x-x,S.z-z):0)
+     if(courierMotion.foot)steps++
+     world.draw(tm+dt*i,go)
+     if(S.room!==id||!valid(S.x,S.z))throw Error('left room or stuck at '+[id,i,S.x,S.z])
+     const y=world.is3d?hero.position.y:typeof floorboards==='undefined'?0:floorboards.level(S.x,S.z)
+     low=Math.min(low,y);high=Math.max(high,y)
+     if(last!=null)jump=Math.max(jump,Math.abs(y-last))
+     last=y
+     if(hero){
+      for(const key of ['shoeR','shoeL']){
+       const node=hero.joints[key],pt=node.position.clone()
+       node.getWorldPosition(pt)
+       const m=node.matrixWorld.elements,cos=m[5]/hero.scale.y,sin=m[6]/hero.scale.y
+       const pad=pt.y-hero.scale.y*(.057*cos+.058*sin+Math.hypot(.091*cos,.342*sin))
+       if(i>35&&i<=42&&Math.abs(pt.x-20)<1.64){
+        const expected=pt.z<20?.01:pt.z<20.644?-.088:pt.z<21.288?-.186:-.284
+        plant=Math.max(plant,Math.abs(pad-expected));contacts++
+       }
+      }
+     }
+     if([0,9,16,20,22,24,26,28,30,32,34,36,41,44,47,50,55,63].includes(i)){
+      const k=prior||0;prior=k+1
+      const [cx,cy]=world.project(S.x,1.49+y,S.z)
+      const left=Math.max(0,Math.min(innerWidth-w,cx-w/2)),top=Math.max(0,Math.min(innerHeight-h,cy-h*.522))
+      c.drawImage(src,Math.round(left*ratio),Math.round(top*ratio),Math.round(w*ratio),Math.round(h*ratio),k%6*w,Math.floor(k/6)*h,w,h)
+      c.fillStyle='#fff6d8';c.fillRect(k%6*w,Math.floor(k/6)*h,2,h);c.fillRect(k%6*w,Math.floor(k/6)*h,w,2)
+     }
+    }
+    keys.clear();S.walkIn=true
+    S.x=20;S.z=20.8
+    keys.add('s')
+    for(let j=0;j<10&&S.room;j++)advance(.055)
+    if(S.room||S.x!==doors[id][0]||S.z!==doors[id][1]+1.1)throw Error('return position '+id)
+    return {file:picture.toDataURL().split(',')[1],low,high,jump,plant,contacts,steps}
+   }finally{poseCharacter=original;keys.clear()}
+  },id)
+  fs.writeFileSync(dir+'/sill-'+mode+'-'+id+'.png',Buffer.from(file,'base64'))
+  report.push({id,low,high,jump,plant,contacts,steps})
+ }
+ console.log(JSON.stringify({mode,report}))
+ assert.ok(report.every(r=>r.high-r.low>.25&&r.jump<.073&&r.steps>=2),'no gradual descent at entrance')
+ if(mode==='3d')assert.ok(report.every(r=>r.plant<.053&&r.contacts===14),'shoe height at the last step')
+ return report
+}
+

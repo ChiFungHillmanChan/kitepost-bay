@@ -1,0 +1,66 @@
+const assert=require('node:assert/strict')
+module.exports=async page=>{
+ // Start with an illustrated jacket. All materials can be found before Q01.
+ const click=s=>page.locator(s).click({timeout:5000})
+ const byName=name=>page.getByRole('button',{name,exact:true}).click({timeout:5000})
+ await click('#gostudio');await byName('Sail');await byName('Save design');await byName('Wear');await click('#close')
+ const size=await page.evaluate(()=>{
+  S.money=0;S.audio=false;S.calm=true;storeState()
+  for(const f of finds.slice().reverse()){
+   if(S.d!==f.d){travel(f.d);$('skip').click()}
+   walkTo(f.id)
+   for(let i=0;i<1000&&target;i++)advance(.074)
+   if(!$('reveal'))throw Error('Missing reveal '+f.id)
+   $('reveal').click();closePanel()
+  }
+  return [S.n,S.found.length,S.money,S.flights]
+ })
+ assert.deepEqual(size,[0,36,0,2])
+ await page.reload()
+ const solutions=['match0 match1 match2','plus0 plus0 plus1 plus1 plus1 sum5','key2 key0 key1','pipe0 pipe1 pipe1 pipe2 pour','crate1 crate0 crate1 crate2 crate0 crate1 num2 num3 num1','key0 key1 key2 vent','match0 match1 match2 ride1','glass1 glass0 glass3 glass2','key0 key1 key1 key2','dir3 dir1 dir3','pan0 pan0 pan1 test','match0 match1 match2']
+ const story=async (n,practice=false)=>page.evaluate(({n,practice,moves})=>{
+  const hit=sel=>{const el=document.querySelector(sel);if(!el||el.disabled)throw Error(n+' '+sel);el.click()}
+  if(practice){
+   album();hit('[data-keep="'+orders[n].reward+'"]')
+  }else{
+   if(S.n!==n||need().length)throw Error('Missing early item')
+   journal();hit('#actions .primary')
+   if(travelTimer)hit('#skip')
+   for(let j=0;j<800&&target;j++)advance(.07)
+  }
+  hit('#actions .primary')
+  for(let [j,k] of moves.entries()){
+   hit('[data-q="'+k+'"]')
+   if(j===0){
+    hit('#dialogSettings');hit('#preferences [data-language=zh]');hit('#preferencesClose')
+    if(S.lang!=='zh')throw Error('Missing translation')
+    hit('[data-q=hint]')
+    hit('#dialogSettings');hit('#preferences [data-language=en]');hit('#preferencesClose')
+   }
+  }
+  if(n===11&&!practice)hit('#covers button')
+  if(practice&&document.querySelector('.bpq'))throw Error('Replay did not finish')
+  if(!practice&&S.n!==n+1)throw Error('Did not advance Q'+(n+1))
+  if(!practice&&n===11)return [S.n,collected().length,S.money]
+  closePanel();return [S.n,collected().length,S.money]
+ },{n,practice,moves:solutions[n].split(' ')})
+ for(let i=0;i<12;i++){
+  assert.deepEqual(await story(i),[i+1,36-3*(i+1),0])
+  if(i===2){
+   await click('#hint');await byName('Rest');await page.reload()
+   assert.ok(await page.evaluate(()=>S.dotRest))
+   await click('#hint');await byName('Call Dot')
+   await click('#hint');await byName('Wave')
+   assert.ok(await page.evaluate(()=>!S.dotRest&&dotWaveUntil>performance.now()))
+  }
+ }
+ await page.screenshot({path:'output/playwright/party.png'})
+ await click('#close')
+ await page.reload()
+ assert.ok(await page.evaluate(()=>JSON.stringify(S.festival.patch)===JSON.stringify(lifeStyle().wearPatch)))
+ await page.screenshot({path:'output/playwright/custom-kites.png'})
+ for(let i=0;i<12;i++)assert.deepEqual(await story(i,true),[12,0,0])
+ assert.deepEqual(await story(11,true),[12,0,0])
+ assert.deepEqual(await page.evaluate(()=>[S.n,new Set(S.found).size,S.festival.id,S.receipts.length]),[12,36,1,0])
+ return '36 reverse pickups at zero Shells, all 12 staged language switches and keepsake replays, Dot and custom festival verified'
+}

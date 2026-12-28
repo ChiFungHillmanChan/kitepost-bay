@@ -1,0 +1,79 @@
+// Accelerate footsteps only. Every route uses the album and game's live
+// cutaways. Test a same-island walk, a pier crossing and separate flights.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const rows=await p.evaluate(()=>{
+  Object.assign(S,{found:finds.map(f=>f.i),n:12,festival:{color:'#fa614e'},audio:false,calm:true,transitions:false,d:2,x:20,z:22.49,pier:true})
+  townLife.garden()
+  S.club.lens=true;save();closePanel()
+  const run=i=>{
+   album();$('keeps').children[i].click()
+   const btn=document.querySelector('.revisit')?.parentElement
+   if(!btn)throw Error('missing album trip '+i)
+   const pins=[]
+   btn.click()
+   if(travelTimer)$('skip').click()
+   for(let j=0;j<1120&&target;j++){
+    if(pins.at(-1)!==target.o.id)pins.push(target.o.id)
+    advance(.045)
+   }
+   const near=markers.find(m=>m.o.id===pins.at(-1))
+   const result=[i,S.d,S.room||'-',pins,!!modal.open,!!S.club.lens,near?distance(near.o)<3.7:false,$('title').textContent]
+   if(!modal.open)throw Error('missing room '+JSON.stringify(result))
+   return result
+  }
+  return [6,7,8,2,1,0,3,4,5,9,10,11].map(run)
+ })
+ assert.deepEqual(rows.map(row=>row[3]),[['backBeach','tidehall','signs'],['pane'],['chime'],['lightBell'],['bakery','oven'],['post','mail'],['packhouse','sluice'],['wrap'],['forecast'],['windloft','wind'],['scale'],['loom']])
+ for(const [i,d,r,pins,open,lens,near,txt] of rows){
+  assert.equal(d,Math.floor(i/3));assert.ok(open&&near&&!lens&&txt.length>0)
+  assert.equal(r,i===0?'post':i===1?'bakery':i===2?'-':['','packhouse','tidehall','windloft'][d])
+ }
+ assert.equal(await p.locator('#covers').count(),1)
+ await p.evaluate(()=>{
+  const stale=document.querySelector('#actions .primary')
+  album();stale.click()
+  if(!$('keeps'))throw Error('Detached cover')
+  $('keeps').children[0].click()
+  const link=document.querySelector('.revisit').parentElement
+  album();link.click()
+  if(travelTimer||target||!$('keeps'))throw Error('Detached route')
+  closePanel();exitRoom(true);save()
+  storyVisit.visit(3,'windloft','loom')
+  keys.add('s');advance(.04);keys.clear()
+  if(target||route.length||S.room)throw Error('Manual interruption')
+ })
+ // No transition callback may be reused in a different player slot.
+ assert.deepEqual(await p.evaluate(()=>{
+  let news=0
+  travel(1,()=>news++)
+  const skip=$('skip'),hold=$('holdFlight'),gear=$('skySettings')
+  S=activateProfile(2)
+  skip.click();hold.click();gear.click()
+  const result=[slot,S.d,news,!!travelTimer,preferences.open,!!target]
+  S=activateProfile(1);refresh()
+  return result
+ }),[2,0,0,false,false,false])
+ // Same-state invalidation and a real refused storage write at the last
+ // centimetre, restoring the preceding position even though it's near.
+ const routeFault=await p.evaluate(()=>{
+  let count=0
+  S.d=0;S.x=15;S.z=9.3;save();refresh()
+  const sign=markers.find(m=>m.o.id==='lightBell').o
+  const travel=()=>walk(sign,()=>count++)
+  travel();S=JSON.parse(saved);advance(.04)
+  if(target||count)throw Error('Detached route branch')
+  const x0=S.x,z0=S.z
+  travel()
+  for(let j=0;j<100&&route.length;j++)advance(.04)
+  const set=Storage.prototype.setItem
+  Storage.prototype.setItem=()=>{throw Error('synthetic disk full')}
+  advance(.04);Storage.prototype.setItem=set
+  return [count,canSave,S.x===x0,S.z===z0,!!target,!!modal.open]
+ })
+ assert.deepEqual(routeFault,[0,false,true,true,false,false])
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.d,S.n,S.money,S.receipts.length]),[0,12,30,0])
+ return rows
+}
+

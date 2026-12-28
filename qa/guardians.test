@@ -1,0 +1,43 @@
+// Render both emotional states and measure the live mirror's transparent
+// boundary, without changing the actual saved wardrobe or the renderer.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shots={}
+ for(const [j,angle] of [0,.267,1.875].entries()){
+  const result=await p.evaluate(turn=>{
+   const sheet=document.createElement('canvas'),c=sheet.getContext('2d',{willReadFrequently:true})
+   const el=document.createElement('div'),s=244
+   sheet.width=s*5;sheet.height=s*4
+   document.body.append(el);el.hidden=true
+   const issues=[],fingerprints=new Set()
+   for(const {i} of guardianBook)for(const storm of [true,false]){
+    const x=(i%5)*s,y=(((i/5)|0)*2+Number(!storm))*s
+    const spirit={i,storm}
+    castView(el,{guardian:spirit},0,turn,'still')
+    const img=el.firstChild
+    const mark=img.toDataURL()
+    fingerprints.add(mark.slice(-3500))
+    c.drawImage(img,x,y,s,s)
+    const bytes=c.getImageData(x,y,s,s).data
+    let l=s,r=0,t=s,b=0,pixels=0
+    for(let n=0;n<s*s;n++)if(bytes[4*n+3]>97){
+     l=Math.min(l,n%s);r=Math.max(r,n%s)
+     t=Math.min(t,(n/s)|0);b=Math.max(b,(n/s)|0);pixels++
+    }
+    if(pixels<9750||l<=1||t<=1||r>=s-2||b>=s-2)issues.push([i,+storm,l,t,r,b,pixels])
+    c.globalCompositeOperation='destination-over'
+    c.fillStyle=storm?'#413565':'#ffecbe';c.fillRect(x,y,s,s)
+    c.globalCompositeOperation='source-over'
+   }
+   el.remove()
+   return {issues,count:fingerprints.size,shot:sheet.toDataURL().split(',')[1]}
+  },angle)
+  fs.writeFileSync('output/playwright/guardians-'+mode+'-'+j+'.png',Buffer.from(result.shot,'base64'))
+  console.log(j,result.count,JSON.stringify(result.issues))
+  assert.equal(result.count,20)
+  shots[j]=result.issues
+ }
+ assert.deepEqual(shots,{0:[],1:[],2:[]})
+ return {mode,images:60}
+}

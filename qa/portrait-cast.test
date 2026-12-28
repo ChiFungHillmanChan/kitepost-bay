@@ -1,0 +1,63 @@
+// Character line-up rendered by the same mirrors as the shop and conversations.
+// Step each portrait through real in-betweens, including the working hand.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async page=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const {mode,sheets,boxes}=await page.evaluate(()=>{
+  const mode=world.is3d?'3d':'pix',sheets={},boxes=[]
+  const old=requestAnimationFrame,now=performance.now,original=S.calm
+  const el=document.body.appendChild(document.createElement('div'))
+  el.style='position:fixed;left:-1320px;top:0'
+  let q=[]
+  try{
+   window.requestAnimationFrame=f=>q.push(f)
+   performance.now=()=>1300
+   const size=420
+   for(const [view,seconds,angle] of [['front',0,0],['three',0,.28],['hello',.88,.06],['trade',2.51,.11],['listen',5.74,-.19]]){
+    if(mode==='pix'&&view==='three')continue
+    const tile=document.createElement('canvas')
+    tile.width=4*size;tile.height=2*size
+    const ctx=tile.getContext('2d')
+    ctx.fillStyle='#fff5e4';ctx.fillRect(0,0,tile.width,tile.height)
+    ctx.imageSmoothingEnabled=mode==='3d'
+    S.calm=seconds===0
+    for(let k=0;k<8;k++){
+     const action=seconds===0?'still':'chat',look=lifeStyle()
+     if(world.is3d)world.preview(el,look,angle,action,k)
+     else world.pixelPreview(el,look,action,k)
+     if(seconds){
+      const t=seconds*1000/(1+.06*(k%4))
+      for(const f of q.splice(0))f(1300+t)
+     }
+     const cv=el.firstChild,w=cv.width,h=cv.height
+     const data=cv.getContext('2d').getImageData(0,0,w,h).data
+     let x0=w,x1=0,y0=h,y1=0,pixels=0
+     for(let i=3;i<data.length;i+=4)if(data[i]>117){
+      const x=(i>>2)%w,y=(i>>2)/w|0
+      x0=Math.min(x,x0);x1=Math.max(x,x1)
+      y0=Math.min(y,y0);y1=Math.max(y,y1);pixels++
+     }
+     boxes.push({view,k,w,h,x0,y0,x1,y1,pixels})
+     ctx.drawImage(cv,k%4*size,(k>>2)*size,size,size)
+     el.replaceChildren()
+     for(const f of q.splice(0))f(8700)
+    }
+    sheets[view]=tile.toDataURL().split(',')[1]
+   }
+  }finally{
+   delete performance.now
+   window.requestAnimationFrame=old;S.calm=original;el.remove()
+  }
+  return {mode,sheets,boxes}
+ })
+ for(const [view,data] of Object.entries(sheets))fs.writeFileSync(dir+'/portraits-'+mode+'-'+view+'.png',Buffer.from(data,'base64'))
+ for(const b of boxes){
+  const {w,h,x0,x1,y0,y1,pixels}=b
+  assert.ok(pixels>w*h*.046&&y1-y0>h*.27,JSON.stringify(b))
+  assert.ok(x0>0&&y0>0&&x1<w-1&&y1<h-1,JSON.stringify(b))
+ }
+ console.log(mode,boxes.length,'frames',Math.min(...boxes.map(b=>Math.min(b.x0,b.w-1-b.x1,b.y0,b.h-1-b.y1))),'minimum margin')
+ return mode+' eight characters at rest, in conversation and at work'
+}
+

@@ -1,0 +1,34 @@
+// Count actual unpaused game draws over one full ride cycle, including
+// rider poses, live scenery, seat attachment and both cameras.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const rows=[]
+ await p.evaluate(()=>{Object.assign(S,{d:2,pier:true,room:'',x:20,z:22.5,calm:false,audio:false});refresh()})
+ for(const [id,period] of [['coaster',14],['ship',6.4]]){
+  await p.evaluate(id=>{walkTo(id);for(let i=0;target&&i<400;i++)advance(.06)},id)
+  await p.waitForFunction(id=>activeRide?.id===id&&activeRide.time>.22,id,{timeout:6000})
+  const row=await p.evaluate(async period=>{
+   const r=activeRide,draw=world.draw,start=r.time,from=performance.now()
+   let total=0,lost=0,worst=0,prev=from
+   world.draw=(...args)=>{
+    draw(...args)
+    const now=performance.now()
+    total++;worst=Math.max(worst,now-prev);prev=now
+    if(!r.rider||!r.vehicle||world.is3d&&!r.attached)lost++
+   }
+   try{
+    while(r.time-start<period){
+     if(!r.wide&&r.time-start>period/2)$('rideHud').querySelector('[data-ac=zoom]').click()
+     if(performance.now()-from>45000)throw Error('stalled on '+r.id)
+     await new Promise(requestAnimationFrame)
+    }
+   }finally{world.draw=draw}
+   return {ride:r.id,frames:total,seconds:+((prev-from)*.001).toFixed(2),fps:+(1000*total/(prev-from)).toFixed(2),longestMs:+worst.toFixed(2),lost}
+  },period)
+  assert.equal(row.lost,0);assert.ok(row.frames>0)
+  console.log(JSON.stringify(row));rows.push(row)
+  await p.keyboard.press('Escape')
+  await p.waitForFunction(()=>!activeRide)
+ }
+ return rows.length+' completed circuits'
+}

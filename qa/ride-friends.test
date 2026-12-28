@@ -1,0 +1,88 @@
+// All ten resident bodies share the carriage and five pointing targets.
+// Compare actual mounted joints with the independent rail/bench dimensions.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const notes=[]
+ const scene=async(i,wide,width,height)=>{
+  await p.setViewportSize({width,height})
+  return p.evaluate(({i,wide})=>{
+   const sample=[
+    ['wheel',26,11.5,2*Math.PI/.406,.202,.049,.373,.548,.466],
+    ['lantern',10,12.32,2*Math.PI/.478,.205,-.035,.326,.476,.345],
+    ['boat',21,25,2*Math.PI/.626,.204,.022,.319,.482,.365],
+    ['coaster',10,16.8,14,.184,.047,.387,.489,.413],
+    ['ship',30,16.8,6.4,.199,.037,.382,.505,.425]
+   ]
+   const [id,x,z,lap,y,hz,gx,gy,gz]=sample[i%5]
+   stop()
+   Object.assign(S,{d:2,room:'',x,z,pier:isPierRide(id),calm:false,stroll:false,audio:false,theta:Math.PI,transitions:false,textSize:150,
+    nests:hideaways.map(h=>[...h.props.map(o=>o.wish),1])})
+   const name='@'+hideaways[i].id
+   refresh();crew.join(name);refresh()
+   if(crew.look().little!==i)throw Error('not a resident')
+   Object.assign(crew,{x:x+(id==='coaster'||id==='lantern'?-1.72:1.72),z,theta:Math.PI})
+   world.resize()
+   midwayPlay.mount(id)
+   const r=activeRide
+   r.wide=wide
+   midwayPlay.draw()
+   const old=posePassenger,actors=[],bad=[]
+   posePassenger=(a,r,b)=>{actors.push(a);old(a,r,b)}
+   const pt=p=>world.is3d?world.project(p.x,p.y,p.z):[p.x,p.y]
+   const at=(o,j)=>o.parent.worldToLocal(o.joints[j].getWorldPosition(new T.Vector3()))
+   let frame=0,time=prevTime,grip=0,gap=0,edge=1e6,clearance=1e6,collision=0,worst=-1
+   const dist=(p,x,y,z)=>Math.hypot(p.x-x,p.y-y,p.z-z)
+   try{
+    const record=(b,phase)=>{
+     actors.length=0
+     Object.assign(r,{time:phase,board:b})
+     world.draw(time+=.074,false)
+     const pts=[r.rider,r.guest].map(pt)
+     if(!r.together||pts.flat().some(x=>!Number.isFinite(x)))throw Error('bad anchor '+[id,name,phase])
+     if(world.is3d){
+      if(actors.length!==2)throw Error('lost both riders')
+      if(actors[1].islander!==i)throw Error('wrong model')
+      if(r.board===1){
+       for(const [j,a] of actors.entries()){
+        const x=id==='wheel'?(j?.698:-.698):0
+        gap=Math.max(gap,dist(at(a,'hips'),x,y,hz))
+        grip=Math.max(grip,dist(at(a,'handL'),x-gx,gy,gz),dist(at(a,'handR'),x+gx,gy,gz))
+       }
+      }
+     }
+     for(const [x,y] of pts){
+      const safe=Math.min(x,innerWidth-x,y-r.top,innerHeight-r.bottom-y)
+      edge=Math.min(edge,safe)
+      if(safe<-1)bad.push([b,+phase.toFixed(2),Math.round(x),Math.round(y)])
+     }
+     if(b===1){
+      const [[x,y],[u,v]]=pts
+      const range=Math.hypot(x-u,y-v)/r.photoUnit
+      if(range<.82)collision++
+      if(range<clearance){clearance=range;worst=phase}
+     }
+     frame++
+    }
+    for(let j=0;j<=10;j++)record(j/10,0)
+    for(let j=0;j<48;j++)record(1,lap*j/48)
+    r.leaving=true;r.dock=stationReturn(r)
+    for(let j=1;j<=9;j++){r.dock.progress=j/9;record(1,47*lap/48)}
+    for(let j=10;j>=0;j--)record(j/10,47*lap/48)
+   }finally{posePassenger=old;midwayPlay.end(r)}
+   return {id,i,wide,frame,grip,gap,edge,clearance,collision,worst,missed:bad.length,bad:bad.slice(0,4)}
+  },{i,wide})
+ }
+ for(const [width,height] of [[320,568],[844,390]]){
+  for(let i=0;i<10;i++)notes.push({width,...await scene(i,(i>=5)===(width===320),width,height)})
+ }
+ fs.writeFileSync(dir+'/friends-on-board-'+tag+'.json',JSON.stringify(notes,null,1))
+ const failed=notes.filter(q=>q.missed||q.grip>.001||q.gap>.001||q.collision)
+ console.log(JSON.stringify(failed.slice(0,5)))
+ const out={tag,frames:notes.reduce((s,q)=>s+q.frame,0),grip:Math.max(...notes.map(n=>n.grip)),edge:Math.min(...notes.map(n=>n.edge)),
+  overlapping:notes.filter(n=>n.collision>0).map(q=>[q.width,q.id,q.i,q.wide,+q.clearance.toFixed(3),q.collision])}
+ console.log(out)
+ assert.equal(failed.length,0)
+ return out
+}

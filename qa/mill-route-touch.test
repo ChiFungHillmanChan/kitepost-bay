@@ -1,0 +1,90 @@
+// Play both orientations with real taps, carry a partial answer across a
+// language change, retry after a failed save and let a guest enter the loft.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=k=>p.screenshot({path:dir+'/loft-'+tag+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap({timeout:8100})
+ const hit=k=>tap('[data-q="'+k+'"]')
+ const idle=()=>p.waitForFunction(()=>!target&&!modal.open&&!travelTimer&&$('daybreak').hidden&&$('landfall').hidden)
+ const first=async()=>{
+  await idle()
+  await tap('[data-pin=Kit]');await tap('#actions .primary')
+  await p.waitForFunction(()=>!!document.querySelector('.quest10'))
+ }
+ await p.setViewportSize({width:1388,height:906})
+ await p.evaluate(()=>{
+  stop()
+  Object.assign(S,{lang:'en',d:3,n:10,x:20,z:16.85,room:'',theta:0,stroll:false,
+   found:finds.slice(0,33).map(f=>f.i),audio:false,transitions:false,calm:true,walkIn:true,craft:{wind:1}})
+  if(!save())throw Error('failed fixture')
+  refresh()
+ })
+ try{
+  await first()
+  await hit('pan0');await hit('pan0');await hit('pan1')
+  await p.evaluate(()=>{
+   const old=Storage.prototype.setItem
+   Storage.prototype.setItem=function(k,v){if(k.startsWith(keyname+slot+'-'))throw Error('unavailable')
+    return old.call(this,k,v)}
+  })
+  await hit('test');await idle()
+  const status=()=>p.evaluate(()=>[S.n,S.craft,S.money,S.receipts.length,crew.on])
+  const before=[10,{wind:1},30,0,false],saved=[11,{wind:1,squares:1},30,0,false]
+  assert.deepEqual(await status(),before)
+  await p.reload();await idle();assert.deepEqual(await status(),before)
+  await first();await hit('pan1');await hit('pan1')
+  await changeLanguage(p,'dialog','tap')
+  await hit('pan0');await hit('test')
+  await p.waitForFunction(()=>S.n===11)
+  await tap('#close');await idle()
+  assert.deepEqual(await status(),saved)
+  await shot('repaired')
+  await p.reload();await idle()
+  assert.deepEqual(await status(),saved)
+  await p.evaluate(()=>solve(10,true))
+  await hit('pan0');await hit('pan0');await hit('pan1');await hit('test')
+  await tap('#close');await idle()
+  assert.deepEqual(await status(),saved)
+  await p.evaluate(()=>{Object.assign(S,{x:20,z:10.76,theta:0,stroll:true});refresh();world.resize()})
+  const roof=[]
+  for(const [width,height] of [[1408,882],[390,844],[844,390],[320,568]]){
+   await p.setViewportSize({width,height})
+   const stage=await p.evaluate(()=>{
+    world.resize();world.draw(3,false)
+    const [x,y]=world.project(20,world.is3d?9.49:8.47,world.is3d?6:8.6)
+    const [ux,uy]=world.project(S.x,0,S.z)
+    return [x/innerWidth,y/innerHeight,uy/innerHeight,Math.hypot(...world.pick(ux,uy).map((v,i)=>v-(i?S.z:S.x)))]
+   })
+   roof.push(stage)
+   assert.ok(stage[1]>(height<510?.146:.094)&&stage[2]<.787&&stage[3]<.25,JSON.stringify([width,stage]))
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+   await shot('s'+width)
+  }
+  await p.setViewportSize({width:1042,height:786})
+  await p.evaluate(()=>{
+   Object.assign(S,{x:21.76,z:11.748,calm:false})
+   crew.join('k');Object.assign(crew,{x:20,z:12.3,theta:Math.PI})
+   if(![S,crew].every(q=>valid(q.x,q.z)))throw Error('invalid foyer')
+  })
+  await p.keyboard.down('ArrowUp')
+  try{await p.waitForFunction(()=>S.room==='windloft',null,{timeout:5200})}finally{await p.keyboard.up('ArrowUp')}
+  await idle();await shot('upstairs')
+  await p.keyboard.press('z');await p.waitForFunction(()=>!S.stroll)
+  await tap('[data-pin=wind]');await tap('[data-bay="2"]');await idle()
+  await tap('[data-pin=exit]');await idle()
+  assert.deepEqual(await status(),[11,{wind:2,squares:1},30,0,true])
+  assert.ok(await p.evaluate(()=>!S.room&&[S,crew].every(q=>valid(q.x,q.z))))
+  await shot('back')
+  await tap('[data-pin=windloft]');await p.waitForFunction(()=>S.room==='windloft')
+  await tap('[data-pin=exit]');await idle()
+  await p.reload();await idle()
+  assert.deepEqual(await status(),[11,{wind:2,squares:1},30,0,false])
+  return {tag,roof,passed:'rollback, redrawn puzzle, both sides, replay, reopen, guest opens, both leave and return'}
+ }catch(e){
+  await shot('fail');console.log(await p.evaluate(()=>[S.n,S.d,S.room,S.x,S.z,S.craft,$('modal').innerText.slice(0,172)]));throw e
+ }
+}

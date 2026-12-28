@@ -1,0 +1,85 @@
+// A completed synthetic album. The answers below are handwritten from the
+// player-facing instructions, including the other valid balance and turns.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const q=k=>'[data-q="'+k+'"]',tap=s=>p.locator(s).tap({timeout:4500})
+ const hit=k=>tap(q(k))
+ const set=(width,height)=>p.setViewportSize({width,height})
+ const shot=(i,step)=>p.screenshot({path:'output/playwright/lesson-'+mode+'-'+i+'-'+step+'.png'})
+ await p.evaluate(()=>{
+  Object.assign(S,{found:finds.map(f=>f.i),n:12,festival:{color:'#fa614e'},audio:false,transitions:false,calm:true,textSize:150,lang:'en'})
+  save();refresh()
+ })
+ const puzzles=[
+  ['pick2 match2 pick1 match0','match1 match0'],
+  ['plus0 plus0 plus1 plus0','minus0 plus1 plus1 sum6 sum5'],
+  ['key2 key1','key0 key1'],
+  ['pipe0 pipe0 pipe0 pipe1 pour','pipe1 pipe2 pipe2 pipe2 pour'],
+  ['crate1 crate0 crate1 crate0','crate2 crate0 crate1 num1 num2 num3 num1'],
+  ['key0 key2','key1 key2 vent'],
+  ['pick2 match2 match0 match1 ride0','ride1'],
+  ['glass1 glass3','glass0 glass3 glass2'],
+  ['key0 key1 key2','relisten nextBeat nextBeat nextBeat nextBeat key0 key1 relisten key1 key2'],
+  ['dir3 dir3','dir1 dir3'],
+  ['pan1 pan1 pan1 test','patch2 back pan0 test'],
+  ['pick1 match1 match2','match0 match2']
+ ]
+ const checks=async ctx=>{
+  const measure=await p.evaluate(()=>{
+   const host=document.querySelector('.bpq')
+   if(!host)return null
+   const b=host.getBoundingClientRect(),box=modal.getBoundingClientRect(),footer=host.querySelector('.qmsg').getBoundingClientRect()
+   return {w:Math.round(host.scrollWidth-b.width),extra:modal.scrollWidth-modal.clientWidth,bottom:Math.round(footer.bottom-box.bottom),name:host.className}
+  })
+  if(!measure||measure.extra>1||measure.w>2)throw Error(ctx+' '+JSON.stringify(measure))
+  return measure.bottom
+ }
+ const report=[]
+ for(const [i,[wrong,right]] of puzzles.entries()){
+  await set(1350,850)
+  await p.evaluate(n=>{album();$('keeps').children[n].click()},i)
+  await tap('#actions .primary');await checks(i+' start');await shot(i,'wide')
+  await set(320,568);await checks(i+' phone');await shot(i,'phone')
+  for(const k of wrong.split(' '))await hit(k)
+  assert.equal(await p.locator('.qmsg.bad').count(),1,'mistake '+i)
+  report.push(await checks(i+' miss'))
+  await shot(i,'miss')
+  const expired=await p.locator(q('hint')).elementHandle()
+  await changeLanguage(p,'dialog','tap')
+  assert.equal(await p.locator('.qmsg.bad').count(),1,'lost correction '+i)
+  await expired.evaluate(el=>el.click())
+  assert.equal(await p.locator('.qmsg.bad').count(),1,'old hint '+i)
+  await hit('hint')
+  if(i===7)assert.equal(await p.locator('.qmirror :is(.paired,.ref)').count(),2)
+  if(i===2)assert.equal(await p.locator('.focusFlag').count(),1)
+  if(i===3)assert.equal(await p.locator('.qpipes .mismatch').count(),1)
+  if(i===4)assert.equal(await p.locator('.qpearPick .qpear').count(),2)
+  const edge=await checks(i+' hint')
+  assert.ok(edge<=0,'Hint '+i+' extends '+edge+' px')
+  await shot(i,'help')
+  await set(390,844)
+  for(const k of right.split(' ')){
+   await checks(i+' '+k)
+   await hit(k)
+   if(k==='sum6'||k==='num1'&&await p.locator('.bpq').count()||k==='vent'&&await p.locator('.bpq').count())await shot(i,'count')
+  }
+  assert.equal(await p.locator('.bpq').count(),0,'finish '+i)
+  assert.equal(await p.locator('#fromItems button').count(),3)
+ }
+ // Pass the shell through a physical drag and the other two by taps.
+ await set(1024,768)
+ await p.evaluate(()=>{S.calm=false;refresh();souvenir(0)})
+ await tap('#actions .primary')
+ const label=p.locator(q('match2')),parcel=p.locator(q('pick2'))
+ await label.dragTo(parcel,{timeout:4500})
+ assert.ok(await parcel.isDisabled())
+ await hit('match0');await hit('match1')
+ assert.equal(await p.locator('.bpq').count(),0)
+ assert.ok(report.every(v=>v<=0),'Read each correction '+report)
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.n,S.money,S.found.length,S.festival.color,S.receipts.length]),[12,30,36,'#fa614e',0])
+ return {mode,solved:puzzles.length,offscreenAtMiss:report}
+}
+

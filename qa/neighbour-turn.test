@@ -1,0 +1,42 @@
+// With two couriers on opposite sides, the neighbour follows the nearest
+// person until the other sends a greeting. Then look at the last speaker.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const mode=await p.evaluate(()=>{
+  const make=characterRig,actors=[]
+  Object.assign(S,{x:13.06,z:18.37,theta:0,transitions:false,calm:false,audio:false,stroll:true})
+  try{
+   characterRig=(...args)=>{const actor=make(...args);actors.push(actor);return actor}
+   crew.join('k');crew.x=9.49;crew.z=17.75;refresh();world.resize()
+  }finally{characterRig=make}
+  if(![S,crew].every(o=>valid(o.x,o.z)))throw Error('not walkable')
+  const pip=actors.find(o=>o.role===1)
+  if(world.is3d&&!pip)throw Error('missing Pip')
+  window.checkTurn=(guest,reply)=>{
+   const n=npcs[0],m=neighbourMotion(2,1,n.x,n.z)
+   const aimed=world.is3d?pip.rotation.y*(guest?-1:1)>.196:true
+   return aimed&&m.guest===guest&&m.near>.7&&(!reply||(reply==='wave'?m.wave>.72:m.feel?.[reply]>.5))
+  }
+  return world.is3d?'3d':'pix'
+ })
+ const focus=(to,action)=>p.waitForFunction(([to,action])=>checkTurn(to,action),[to,action],{timeout:4500})
+ const shot=name=>p.screenshot({path:dir+'/hello-'+mode+'-'+name+'.png'})
+ const press=k=>p.keyboard.press(k)
+ await focus(true)
+ await press('g');await focus(false,'wave');await shot('primary')
+ await press('0');await focus(true,'wave');await shot('other')
+ await press('r')
+ await p.locator('[data-voice="0"]').click()
+ await p.locator('[data-hello="thank"]').click()
+ await focus(false,'hug')
+ await press('i')
+ await p.locator('[data-hello="sing"]').click()
+ await focus(true,'sing');await shot('song')
+ await p.evaluate(()=>{greetings.clear?.();S.calm=true;refresh()})
+ assert.ok(await p.evaluate(()=>!neighbourMotion(0,1,npcs[0].x,npcs[0].z).wave))
+ assert.deepEqual(await p.evaluate(()=>[S.n,S.money,S.receipts.length]),[0,30,0])
+ return mode+' looks toward P1 and P2, matches a bow and a song'
+}
+

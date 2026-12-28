@@ -1,0 +1,59 @@
+// The plaza stays interactive before and after the ride. Test a real tap
+// on a moving guest, then leave the boat and cross every island boundary.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ await p.setViewportSize({width:1000,height:650})
+ const mode=await p.evaluate(()=>{
+  Object.assign(S,{d:2,x:19,z:19,room:'',calm:false,audio:false})
+  refresh()
+  return world.is3d?'3d':'pixel'
+ })
+ await p.waitForFunction(()=>prevTime>0&&$('daybreak').hidden&&$('landfall').hidden)
+ const candidate=()=>p.evaluate(()=>{
+  const guests=parkGuests(prevTime)
+  const options=guests.filter(g=>g.visible&&Math.abs(g.x-20)>2.5).map(g=>world.project(g.x,1.18,g.z))
+  return options.find(([x,y])=>document.elementFromPoint(x,y)===$('world'))
+ })
+ let point
+ for(let i=0;i<20&&!point;i++){
+  point=await candidate()
+  if(!point)await p.waitForTimeout(100)
+ }
+ assert.ok(point,'No visitor on the plaza')
+ await p.touchscreen.tap(...point)
+ await p.waitForFunction(()=>courierMotion.wave>.3&&parkGuests(prevTime).some(g=>g.visible&&g.motion.wave>.3),null,{timeout:3000})
+ await p.screenshot({path:'output/playwright/parade-'+mode+'.png'})
+ const count=await p.evaluate(()=>{
+  S.calm=true
+  const still=JSON.stringify(parkGuests(0))===JSON.stringify(parkGuests(13))
+  S.calm=false
+  return still&&parkGuests(0).length
+ })
+ assert.equal(count,3)
+ await p.locator('#gopark').tap()
+ await p.locator('#parkBar [data-ac=boat]').tap()
+ await p.waitForFunction(()=>activeRide?.time>.15&&activeRide.rider,null,{timeout:10000})
+ await p.locator('#rideHud [data-ac=dir0]').tap()
+ await p.locator('#rideHud [data-ac=leave]').tap()
+ await p.waitForFunction(()=>!activeRide&&valid(S.x,S.z))
+ const legs=await p.evaluate(async()=>{
+  const districts=[]
+  for(const d of [3,4,5,1,0,2]){
+   travel(d);$('skip').click()
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+   if(activeRide||modal.open||travelTimer||!$('rideHud').hidden||S.room||S.d!==d||!valid(S.x,S.z))throw Error('Bad arrival '+d)
+   const gate=markers.find(m=>m.o.id==='gate')
+   if(!gate||!gate.b.isConnected)throw Error('Missing gate '+d)
+   districts.push(S.d)
+  }
+  return districts
+ })
+ assert.deepEqual(legs,[3,4,5,1,0,2])
+ await p.locator('#gopark').tap()
+ await p.locator('#parkBar [data-ac=boat]').tap()
+ await p.waitForFunction(()=>activeRide?.time>.1&&activeRide.rider,null,{timeout:13500})
+ assert.deepEqual(await p.evaluate(()=>[activeRide.p.seq,activeRide.cell,S.money]),[[13],13,30])
+ await p.keyboard.press('Escape')
+ await p.waitForFunction(()=>!activeRide&&valid(S.x,S.z))
+ return {mode,guests:count,districts:legs,boat:'resumed'}
+}

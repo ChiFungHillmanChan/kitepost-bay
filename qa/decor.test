@@ -1,0 +1,117 @@
+// The shared editor runs in a new offline context in either renderer.
+// Mouse and emulated touch drags exercise real browser pointer capture.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const env=await p.evaluate(()=>world.is3d?'3d':'pixel')
+ const click=s=>p.locator(s).click({timeout:3500})
+ const check=()=>p.evaluate(()=>S.life.floor)
+ const shot=async name=>{
+  assert.ok(await p.evaluate(()=>modal.scrollWidth<=modal.clientWidth+1),name+' overflow')
+  await p.screenshot({path:'output/playwright/decor-'+name+'-'+env+'.png'})
+ }
+ const cell=i=>'[data-tile="'+i+'"]'
+ const model=id=>'[data-furniture="'+id+'"]'
+ const point=async s=>{
+  const r=await p.locator(s).boundingBox()
+  assert.ok(r,s)
+  return [r.x+r.width/2,r.y+r.height/2]
+ }
+ const down=async el=>{await p.mouse.move(...await point(el));await p.mouse.down()}
+ const drag=async el=>{await p.mouse.move(...await point(el),{steps:6})}
+ const feedback=async valid=>assert.deepEqual(await p.evaluate(()=>[$('floorDrop').className,$('moveSet').disabled]),[valid?'fits':'blocked',!valid])
+ await click('#gohome')
+ await shot('shelf')
+ const original=await check()
+ assert.equal(original.length,3)
+ assert.equal(await p.locator('#deck .floor button').count(),48)
+ assert.equal(await p.locator('#furnitureRack [data-furniture]').count(),5)
+ assert.equal(await p.locator('#miniRoom canvas').count(),env==='3d'?1:0)
+ assert.ok(!/[A-H][1-6]/.test(await p.locator('#dollhouse').innerText()))
+ if(env==='3d'){
+  const r=await p.locator(cell(2)).boundingBox()
+  await p.mouse.move(r.x+r.width*.55,r.y-r.height*.28)
+  await p.mouse.down();await drag(cell(32));await feedback(true);await p.mouse.up()
+  assert.deepEqual((await check()).at(-1),{id:'h',r:0,i:32})
+  await click('#moveUndo')
+  assert.deepEqual(await check(),original)
+ }
+ await down(model('b'))
+ for(const i of [0,7,43,44,15,21,25]){
+  await drag(cell(i))
+  await feedback(false)
+  assert.deepEqual(await check(),original)
+ }
+ await shot('blocked')
+ await drag(cell(27))
+ await feedback(true)
+ await shot('green')
+ assert.deepEqual(await check(),original)
+ await p.mouse.up()
+ const first=await check()
+ assert.deepEqual(first,[...original,{id:'b',r:0,i:27}])
+ await down(cell(28));await drag(cell(29));await feedback(false)
+ await p.mouse.up()
+ assert.deepEqual(await check(),first)
+ await click('#moveCancel')
+ await down(cell(28));await drag(cell(37));await feedback(true)
+ await p.mouse.up()
+ assert.deepEqual((await check()).at(-1),{id:'b',r:0,i:36})
+ await down(cell(36));await drag('#cupboard');await p.mouse.up()
+ assert.deepEqual(await check(),original)
+ await click('#moveUndo')
+ assert.deepEqual((await check()).at(-1),{id:'b',r:0,i:36})
+ await click(cell(36));await click('#moveRotate');await feedback(false)
+ await changeLanguage(p,'dialog')
+ assert.ok((await p.locator('#floorHelp').innerText()).includes('大門'))
+ await click('#moveFind')
+ await feedback(true);await click('#moveSet');await changeLanguage(p,'dialog')
+ assert.equal((await check()).at(-1).r,1)
+ await click('#moveUndo')
+ await p.locator(model('p')).focus();await p.keyboard.press('Enter')
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.tile),'19')
+ await p.keyboard.press('ArrowLeft');await p.keyboard.press('Enter')
+ await feedback(true)
+ await click('#moveSet')
+ const later=await check()
+ assert.deepEqual(later.at(-1),{id:'p',r:0,i:18})
+ await p.reload();await click('#gohome')
+ assert.deepEqual(await check(),later)
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{S.textSize=150;hud();home()})
+ await shot('small')
+ if(!process.env.KITEPOST_WEBKIT){
+  const client=await p.context().newCDPSession(p)
+  const touch=async (type,x,y)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:x===undefined?[]:[{x,y}]})
+  const [a,b]=await point(model('s')),[x,y]=await point(cell(24))
+  await touch('touchStart',a,b)
+  for(let i=1;i<=8;i++)await touch('touchMove',a+(x-a)*i/8,b+(y-b)*i/8)
+  await feedback(true)
+  await touch('touchEnd')
+  await client.detach()
+  assert.deepEqual((await check()).at(-1),{id:'s',r:0,i:24})
+ }
+ await click(cell(18));await changeLanguage(p,'dialog')
+ await shot('small-zh')
+ await click('#moveCancel')
+ await p.setViewportSize({width:740,height:360})
+ await shot('wide-zh')
+ await changeLanguage(p,'dialog')
+ await shot('wide-en')
+ await click('#close')
+ await p.reload()
+ await click('#gohome')
+ const before=await check()
+ await click(model('s'));await click(cell(39))
+ await feedback(true)
+ await p.evaluate(()=>{
+  const orig=Storage.prototype.setItem
+  Storage.prototype.setItem=function(k,v){if(k.startsWith(keyname))throw Error('simulated failure');return orig.call(this,k,v)}
+  try{$('moveSet').click()}finally{Storage.prototype.setItem=orig}
+ })
+ assert.deepEqual(await check(),before)
+ assert.equal(await p.evaluate(()=>canSave),false)
+ await p.reload()
+ assert.deepEqual(await check(),before)
+ return 'Storage, floor, cancelled and blocked drops, touch, keyboard, rotation, language, undo and save failure passed'
+}

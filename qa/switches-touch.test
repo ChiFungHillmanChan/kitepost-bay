@@ -1,0 +1,68 @@
+// Numbers read left to right from the visible tile tray. Test a broken
+// connection, moving cargo, translation, reduced motion and replay.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const {mode,prepare,wait,move,change,tap,shot,resize,score,finish,measure}=await require('./counter-trip.cjs')(p)
+ const plans={
+  workshop:[0,1,4,3,6,7,8],
+  train:[0,3,4,1,2,5,8],
+  water:[0,1,2,5,4,3,6,7,8]
+ }
+ const faults=[]
+ const layout=async tag=>{
+  const s=await measure()
+  if(s.miss.length||s.overflow.length||s.min<44)faults.push([tag,s.miss,s.overflow,s.min])
+ }
+ const image=()=>p.evaluate(()=>document.querySelector('.railway').toDataURL())
+ for(const [w,h] of [[320,568],[390,844],[568,320],[844,390],[810,1080],[1350,850]]){
+  const tag='lay-'+w
+  await resize(w,h);await prepare('train')
+  await layout(tag)
+  await move(0);await move(3)
+  assert.equal(await score(),'2/7')
+  assert.match(await p.locator('[data-play="3"]').getAttribute('aria-label'),/A2.*north.*east.*joined/)
+  await tap('#actions .primary')
+  await wait()
+  await shot(tag)
+  await layout(tag+'-hint')
+  assert.equal(await p.locator('.suggest').getAttribute('data-play'),'4')
+  await move(3)
+  await change()
+  await shot(tag+'-zh')
+  assert.match(await p.locator('.portClue').innerText(),/A2/)
+  await layout(tag+'-zh')
+  await tap('#close')
+ }
+ for(const [id,list] of Object.entries(plans)){
+  const calm=id!=='train'
+  await prepare(id,'en',calm,false)
+  for(const [index,k] of list.entries()){
+   if(index===1)await change()
+   if(index===list.length-1){
+    if(!calm)await p.waitForTimeout(1395)
+    await shot(id+'-partial')
+   }
+   await move(k)
+  }
+  await p.waitForSelector('#stampArt .railway')
+  if(!calm)await p.waitForTimeout(1336)
+  await shot(id+'-finished')
+  const value=await image()
+  await tap('#sendCargo')
+  if(!calm)await p.waitForTimeout(904)
+  assert.notEqual(value===await image(),true,id+' replay is separate')
+  await tap('#sendCargo')
+  if(!calm)await p.waitForTimeout(1496)
+  await shot(id+'-crossing')
+  if(calm){
+   await tap('#sendCargo')
+   assert.ok(value===await image(),id+' steady pose')
+  }
+  await change()
+  assert.equal(await p.locator('#firstToy').count(),1)
+  await tap('#close')
+ }
+ await finish(Object.keys(plans))
+ console.log(JSON.stringify(faults));assert.deepEqual(faults,[])
+ return [mode,'Three solved routes, rotation, mid-game settings, all cargo, calm replay, one stamp and reload']
+}

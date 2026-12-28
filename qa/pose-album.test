@@ -1,0 +1,85 @@
+// Sample the middle and extrema of each action inside the live mirrors.
+// All 50 tools, 6 neighbours, Dot and the base courier. Check every edge,
+// not just the crown, and keep the offending frames for diagnosis.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async page=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const {mode,sheets,frames,clipped,margins,draws}=await page.evaluate(()=>{
+  const mode=world.is3d?'3d':'pix',clipped=[],margins={},draws={}
+  S.audio=false;S.calm=false
+  const old=window.requestAnimationFrame
+  const sets=[
+   ['wave',0,[.21,.48,.774,1.18]],
+   ['cheer',0,[.2,.422,.502,.556,.741,1.046]],
+   ['sit',1,[.31,.792]],
+   ['walk',-.25,[.176,.26,.334,.416,.533,.628,.741]],
+   ['dance',.08,[.261,.682,1.043,1.338,1.724]],
+   ['use',0,[.415,.861,1.097,1.22,1.431,1.835,2.21]],
+   ['hug',.31,[.69,1.069]],
+   ['sing',-.195,[.644,.921,1.054]],
+   ['dream',.13,[.88,1.325]]
+  ]
+  const all=[...[0,1,2,3,4,5,6,7].map(i=>['cast'+i,i,lifeStyle()]),...islandRoles.map(v=>[v.code,0,roleStyle(lifeStyle(),attireCode(v))])]
+  const sample=document.createElement('canvas')
+  const g=sample.getContext('2d',{willReadFrequently:true})
+  let frames=0
+  const sheet=(w,h,size=184)=>{
+   const c=document.createElement('canvas');c.width=w*size;c.height=h*size
+   const ctx=c.getContext('2d')
+   ctx.imageSmoothingEnabled=world.is3d
+   return {draw(x,y,cv){
+    ctx.fillStyle=(x+y)%2?'#fff0d5':'#edf5ee';ctx.fillRect(x*size,y*size,size,size)
+    ctx.drawImage(cv,x*size,y*size,size,size)
+   },png(){return c.toDataURL().split(',')[1]}}
+  }
+  const cast=sheet(sets.length,8),rack=sheet(10,5),fails=sheet(8,5)
+  try{
+   performance.now=()=>300
+   for(const [i,[id,role,look]] of all.entries()){
+    for(const [col,[action,turn,steps]] of sets.entries()){
+     const el=document.body.appendChild(document.createElement('div'))
+     let q=[]
+     window.requestAnimationFrame=f=>q.push(f)
+     const act=action==='use'&&i<8?'chat':action
+     try{
+      castView(el,{...look,avatar:{...look.avatar,studioTurn:Math.round(turn+4)%4}},role,turn,act)
+      const cv=el.querySelector('canvas'),w=cv.width,h=cv.height
+      if(sample.width!==w||sample.height!==h){sample.width=w;sample.height=h}
+      for(const [j,t] of steps.entries()){
+       for(const f of q.splice(0))f(300+t*1000)
+       g.clearRect(0,0,w,h);g.drawImage(cv,0,0)
+       const edge=g.getImageData(0,0,w,h).data
+       let left=w,right=0,top=h,bottom=0,n=0
+       for(let p=3;p<edge.length;p+=4)if(edge[p]>163){
+        const y=(p>>2)/w|0,x=(p>>2)%w
+        top=Math.min(top,y);left=Math.min(left,x);right=Math.max(right,x);bottom=Math.max(bottom,y);n++
+       }
+       if(n<w*h*.036)throw Error('empty '+[mode,id,act,t])
+       const space=Math.min(left,top,w-1-right,h-1-bottom)
+       if(space<(margins[act]?.[0]??300))margins[act]=[space,id,t]
+       if(!space){
+        if(clipped.length<40)fails.draw(clipped.length%8,Math.floor(clipped.length/8),cv)
+        clipped.push([id,act,t,left,top,w-1-right,h-1-bottom])
+       }
+       if(i<8&&j===Math.floor(steps.length/2))cast.draw(col,i,cv)
+       if(i>=8&&action==='use'&&j===3)rack.draw((i-8)%10,Math.floor((i-8)/10),cv)
+       frames++
+      }
+     }finally{el.remove();for(const f of q.splice(0))f(8000)}
+    }
+   }
+  }finally{window.requestAnimationFrame=old;delete performance.now}
+  const sheets={cast:cast.png(),rack:rack.png()}
+  if(clipped.length)sheets.fails=fails.png()
+  return {mode,sheets,frames,clipped,margins,draws}
+ })
+ for(const [label,data] of Object.entries(sheets))fs.writeFileSync(dir+'/poses-'+mode+'-'+label+'.png',Buffer.from(data,'base64'))
+ const types=clipped.reduce((acc,[id,act])=>{(acc[act]??=new Set()).add(id);return acc},{})
+ console.log({mode,frames,margins,types,total:clipped.length})
+ fs.writeFileSync(dir+'/poses-'+mode+'.json',JSON.stringify({frames,clipped,margins}))
+ assert.equal(frames,58*38)
+ assert.equal(clipped.length,0,JSON.stringify(clipped.slice(0,10)))
+ return mode+' motion framing through nine actions'
+}
+

@@ -1,0 +1,110 @@
+// Exercise actual live actors in an isolated browser. All instrumentation is
+// restored immediately. No test exports or debug hooks are needed in the game.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const click=s=>p.locator(s).click({timeout:3500})
+ const shot=async name=>{
+  assert.ok(await p.evaluate(()=>!modal.open||modal.scrollWidth<=modal.clientWidth+1),name+' overflow')
+  await p.screenshot({path:'output/playwright/'+name+'.png'})
+ }
+ const result=await p.evaluate(()=>{
+  const original=characterRig,actors=[],table=document.createElement('div')
+  const check=(ok,label)=>{if(!ok)throw Error(label)}
+  document.body.append(table)
+  let baseline
+  try{
+   characterRig=(...args)=>{
+    const r=original(...args)
+    actors.push(r)
+    return r
+   }
+   version='';refresh()
+   const cast=actors.length
+   check(cast===npcs.filter(n=>n.d===0).length+1,'Missing actors')
+   for(let i=1;i<skinCatalog.length;i++){
+    const c=skinCatalog[i],look=previewSuit(i)
+    check(c.id===i&&c.names.length===2&&c.names.every(n=>n.trim())&&Number.isSafeInteger(c.price)&&c.price>0,'Catalog ID, name or price '+i)
+    check(['long','point','round','fin'].includes(c.ears)&&[0,1,2].includes(c.f),'Silhouette '+i)
+    check([c.trim,c.sole].every(s=>/^#[0-9a-f]{6}$/i.test(s)),'Garment colours '+i)
+    check([c.base,c.pants,c.hat].every(v=>studioPalette[v]),'Palette '+i)
+    check(c.rows.length===8&&c.rows.every(v=>v.length===8),'Size '+i)
+    check(skinPixels(c).every((v,k)=>studioPalette[v===-1?c.base:v]===look.wear.patch[k]&&look.wear.patch[k]),'Patch '+i)
+    world.preview(table,look)
+    const j=actors.at(-1).joints
+    for(const slot of ['earL','earR','pack','bib','shoeL','shoeR']){
+     check(j[slot].children.some(g=>g.batches),'No garment at '+slot)
+    }
+    const paint=slot=>j[slot].children.find(g=>g.batches?.bu).batches.bu
+    const bib=paint('bib'),pack=paint('pack')
+    check(bib.count===pack.count&&bib.instanceColor.array.every((v,k)=>v===pack.instanceColor.array[k]),'Different front and back paint')
+    check(bib.instanceMatrix.array[0]>0&&pack.instanceMatrix.array[0]<0,'Back patch orientation')
+   }
+   check(characterJoints.length===22&&new Set(characterJoints.map(r=>r[0])).size===22,'Joint count')
+   for(const r of actors){
+    const j=r.joints
+    for(const [name,parent] of characterJoints){
+     check(j[name].name===name&&(!parent||j[name].parent===j[parent]),'Parent '+name)
+    }
+    const snapshot=()=>JSON.stringify(characterJoints.slice(1).map(([n])=>{
+     const o=j[n]
+     o.updateMatrix()
+     check(o.matrix.elements.every(Number.isFinite),'Bad transform '+n)
+     return o.matrix.elements
+    }))
+    poseCharacter(r,0,0,0,-.37,true)
+    const idle=snapshot()
+    poseCharacter(r,0,1.3,0,-.37,true,0)
+    check(snapshot()===idle,'Settled stride did not reset '+r.name)
+    poseCharacter(r,1,.9)
+    const walk=snapshot()
+    check(j.thighR.rotation.x*j.thighL.rotation.x<0&&j.kneeR.rotation.x>0,'Foot cycle')
+    poseCharacter(r,.61,0,1)
+    const wave=snapshot()
+    check(j.shoulderR.rotation.z>1.5,'Wave')
+    poseCharacter(r,0,0,0,-.37,true)
+    check(snapshot()===idle&&walk!==idle&&wave!==walk,'Animation drift')
+    if(!baseline)baseline=[idle,walk,wave]
+    check([idle,walk,wave].every((pose,i)=>pose===baseline[i]),'Skin changed skeleton')
+   }
+   return {cast,joints:characterJoints.length,styles:actors.length-cast}
+  }finally{
+   characterRig=original;table.remove()
+  }
+ })
+ const snapshot=()=>p.evaluate(()=>[S.money,S.life,S.receipts])
+ const before=await snapshot()
+ for(const [id,n] of [['May',1],['Kai',2]]){
+  await p.evaluate(id=>{
+   walkTo(id)
+   for(let i=0;target&&i<400;i++)advance(.075)
+   if(target||!modal.open||!valid(S.x,S.z))throw Error('Route to '+id)
+  },id)
+  if(n===1)await shot('builder-chat')
+  await click('#visitStyle button')
+  assert.equal(await p.locator('[data-skin-preview]').getAttribute('data-skin-preview'),String(n))
+  await click('#close')
+ }
+ await click('#gobag');await shot('new-bag');await click('#tryOutfit')
+ await click('[data-suit="4"]');await click('[data-pose="turn"]');await click('[data-pose="turn"]')
+ await shot('mirror-back')
+ await click('[data-pose="walk"]')
+ await click('[data-pose="turn"]');await click('[data-pose="turn"]')
+ await click('[data-suit="1"]');await click('[data-pose="wave"]')
+ await shot('mirror')
+ await click('#actions .primary')
+ assert.equal(await p.locator('[data-skin-preview]').getAttribute('data-skin-preview'),'1')
+ await click('#close')
+ assert.deepEqual(await snapshot(),before)
+ await p.setViewportSize({width:320,height:568})
+ await click('#help');await p.getByRole('button',{name:'150%'}).click();await click('#close')
+ await click('#gobag');await shot('new-bag-phone');await click('#tryOutfit')
+ await click('[data-suit="3"]');await click('[data-pose="walk"]');await changeLanguage(p,'dialog')
+ assert.equal(await p.locator('[data-pose=walk]').getAttribute('aria-pressed'),'true')
+ assert.equal(await p.locator('[data-suit="3"]').getAttribute('aria-pressed'),'true')
+ await shot('mirror-phone')
+ await click('[data-suit="0"]');await click('#actions .primary')
+ assert.equal(await p.locator('#lifecv').count(),1)
+ await shot('studio-phone')
+ return result
+}

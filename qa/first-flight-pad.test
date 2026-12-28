@@ -1,0 +1,90 @@
+// Visit the physical walk-up points with two emulated controllers. Separate
+// checks cover simultaneous presses, a moving partner and crossed doorways.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async page=>{
+ const out=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(out,{recursive:true})
+ const tag=await page.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=s=>page.screenshot({path:out+'/coflight-'+tag+'-'+s+'.png'})
+ await page.waitForFunction(()=>$('daybreak').hidden)
+ const n=await page.evaluate(()=>{
+  stop()
+  const ck=(v,n)=>{if(!v)throw Error(n+' '+JSON.stringify([S.d,S.room,S.fledglings,S.x,S.z,crew.x,crew.z]))}
+  const pads=Array.from({length:2},(_,index)=>({index,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  Object.defineProperty(navigator,'getGamepads',{value:()=>pads})
+  pads.forEach(gamepad=>connectPad({gamepad}))
+  let turns=0
+  const press=(key,pad=0)=>{
+   const buttons=pads.filter((p,j)=>pad===2||pad===j).map(p=>p.buttons[key])
+   buttons.forEach(b=>b.pressed=true);padInput()
+   buttons.forEach(b=>b.pressed=false);padInput()
+   for(let j=0;j<125&&target;j++)advance(.032)
+   turns++
+  }
+  Object.assign(S,{d:4,x:20,z:21,audio:false,transitions:false,walkIn:true})
+  crew.join('k')
+  const place=(actor,id,dist=0)=>{
+   const o=markers.find(m=>m.o.id===id)?.o
+   ck(o?.front,id+' station')
+   actor.x=o.front[0];actor.z=o.front[1]+dist
+   ck(valid(actor.x,actor.z),'solid '+id)
+  }
+  for(const [d,a,b,c] of [[4,'dewCafe','petalNest','beeLanding'],[5,'moonCamp','novaNest','tailLaunch']]){
+   Object.assign(S,{d,room:'',x:20,z:21});refresh()
+   place(crew,a,.41)
+   pads[1].axes[1]=-1
+   for(let j=0;j<9&&!S.room;j++){padInput();crew.move(.033)}
+   pads[1].axes[1]=0;padInput()
+   ck(S.room===a,'front door')
+   place(S,'flightL');place(crew,'flightR')
+   press(0,2);ck(S.fledglings?.[d-4].a===1&&S.fledglings?.[d-4].b===1,'together')
+   if(d===4)press(0,2)
+   press(0,1)
+   ck(flightSchool.lit(flightSchool.get()),'supplies')
+   place(S,'archE');press(0)
+   ck(S.room===b&&valid(crew.x,crew.z),'passage')
+   place(S,'flightL');place(crew,'flightR')
+   press(0,2);press(0,0)
+   ck(flightSchool.get().color===2&&flightSchool.get().shape===1,'colour')
+   place(crew,'chick');press(0,1)
+   ck($('flightDesk'),'no nest dialog')
+   for(let j=0;j<21&&!document.activeElement?.matches('#actions .primary');j++)press(5)
+   ck(document.activeElement?.matches('#actions .primary'),'ready control')
+   press(0)
+   ck(!modal.open&&flightSchool.get().ready,'wait for flight')
+   place(crew,'archE');press(0,1)
+   ck(S.room===c,'second passage')
+   place(S,'flightL');place(crew,'flightR')
+   // The guest should still be able to ring during a walk to the other bell.
+   S.x=20;S.z=18.71
+   markers.find(m=>m.o.id==='flightL').b.click()
+   ck(target,'route to L')
+   press(0,1)
+   ck(flightSchool.get().trail==='RL','lost walk')
+   press(0,2)
+   ck(flightSchool.get().mask===16,'simultaneous entries')
+   for(let j=0;j<6;j++){
+    const word=['LLRR','LRLR','LRRL','RLLR','RLRL','RRLL'][j]
+    for(let c of word)press(0,+(c==='R'))
+    const v=flightSchool.get()
+    ck(v.last===j&&v.mask&(1<<j)&&!v.trail,'wrong route '+word)
+   }
+   ck(flightSchool.get().mask===63&&S.money===30&&!S.receipts.length,'all routes')
+   for(const [key,id] of [['archW',b],['archW',a],['exit','']]){
+    place(crew,key);press(0,1)
+    ck(S.room===id&&!modal.open,'back to '+key)
+   }
+  }
+  enterRoom('tailLaunch')
+  place(S,'flightL');place(crew,'flightR')
+  return turns
+ })
+ await shot('bells')
+ for(const key of ['e','/','e','/'])await page.keyboard.press(key)
+ assert.deepEqual(await page.evaluate(()=>[S.fledglings[1].last,S.fledglings[1].trail,S.money,S.receipts.length]),[1,'',30,0])
+ await shot('takeoff')
+ await page.reload();await page.waitForFunction(()=>$('daybreak').hidden)
+ assert.deepEqual(await page.evaluate(()=>[S.fledglings.map(v=>v.mask),crew.on,S.room]),[[63,63],false,'tailLaunch'])
+ return [n,'2 controllers + keyboard, two crossings, simultaneous turns and all 12 flights',tag]
+}
+

@@ -1,0 +1,121 @@
+const assert=require('node:assert/strict')
+const {changeLanguage,toggleSound}=require('./preferences.cjs')
+module.exports=async p=>{
+ const click=s=>p.locator(s).click({timeout:6600})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pixel')
+ const shot=async title=>{
+  await p.waitForFunction(()=>prevTime>0)
+  await p.screenshot({path:'output/playwright/'+title+'-'+mode+'.png'})
+  assert.ok(await p.evaluate(()=>!modal.open||modal.scrollWidth<=modal.clientWidth+1),title+' overflow')
+ }
+ const approach=id=>p.evaluate(id=>{
+  walkTo(id)
+  for(let i=0;i<340&&target;i++){
+   advance(.075)
+   if(!valid(S.x,S.z))throw Error(id+' collision '+[S.x,S.z])
+  }
+  if(target||!modal.open&&!travelTimer)throw Error('Could not reach '+id)
+ },id)
+ const solve=(fail=false)=>p.evaluate(fail=>{
+  for(let i=0;i<24&&$('islandClaim').hidden;i++){
+   $('islandHint').click()
+   let hints=[...$('islandPlay').querySelectorAll('.next')]
+   if(!hints.length)throw Error('Missing hint')
+   for(let h of hints)h.click()
+  }
+  if($('islandClaim').hidden)throw Error('Unsolved challenge')
+  const claim=$('islandClaim')
+  const original=Storage.prototype.setItem
+  try{
+   if(fail)Storage.prototype.setItem=function(k,v){
+    if(k.startsWith(keyname))throw Error('quota')
+    original.call(this,k,v)
+   }
+   claim.click()
+   claim.click()
+  }finally{Storage.prototype.setItem=original}
+ },fail)
+ await toggleSound(p,'town')
+ await p.evaluate(()=>{S.calm=false;S.money=0;storeState()})
+ await click('#gomap')
+ await shot('town-map')
+ await click('[data-zone="4"]')
+ await click('#tripTime button:last-child')
+ await changeLanguage(p,'dialog')
+ await changeLanguage(p,'dialog')
+ assert.equal(await p.locator('#tripTime button:last-child').getAttribute('aria-pressed'),'true')
+ await shot('ticket')
+ await click('#actions .primary')
+ await click('#holdFlight')
+ assert.ok(await p.evaluate(()=>$('flight').classList.contains('stilled')&&travelTimer))
+ await changeLanguage(p,'flight')
+ await changeLanguage(p,'flight')
+ await shot('crossing')
+ await click('#holdFlight')
+ await click('#skip')
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.flights,S.money,S.d,S.tickets]),[1,0,4,{2:1}])
+ for(let d of [4,5]){
+  const grove=d===4
+  if(!grove){await approach('trail');await click('#skip')}
+  await p.waitForFunction(d=>S.d===d,d)
+  await shot(grove?'grove':'starfall')
+  await approach('friend')
+  await changeLanguage(p,'dialog')
+  await shot(grove?'buzz':'nova')
+  await changeLanguage(p,'dialog')
+  await click('[data-to="heart"]')
+  await p.waitForSelector('#islandPlay')
+  for(let [i,id] of ['heart','west','east'].entries()){
+   if(i)await approach(id)
+   await click('[data-square=A1]')
+   if(grove)await click('[data-square=C2]')
+   await click('#islandUndo')
+   if(!i){
+    await click('#islandHint')
+    const clue=await p.locator('#islandPlay .next').count()
+    await changeLanguage(p,'dialog')
+    assert.equal(await p.locator('#islandPlay .next').count(),clue)
+    assert.equal(await p.locator('#title').innerText(),grove?'繽紛花圃':'點亮星空')
+    assert.ok((await p.locator('.islandQuest p').innerText()).includes(grove?'花':'星星'))
+    await changeLanguage(p,'dialog')
+    await shot(grove?'flowers':'stars')
+   }
+   const prior=await p.evaluate(()=>town.xp())
+   await solve()
+   await changeLanguage(p,'dialog')
+   await changeLanguage(p,'dialog')
+   await click('#close')
+   assert.equal(await p.evaluate(()=>town.xp()),prior+(i?3:10))
+   assert.deepEqual(await p.evaluate(()=>[S.money,S.receipts.length,S.excursions[S.d-4]]),[(d-4)*10+6+i*2,(d-4)*3+i+1,i+1])
+  }
+  await shot(grove?'grove-win':'starfall-win')
+  await approach('gate');await click('#close')
+ }
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.d,S.money,S.excursions]),[5,20,[3,3]])
+ assert.deepEqual(await p.evaluate(()=>S.receipts.map(r=>[r.source,r.amount])),[6,2,2,6,2,2].map(v=>['excursion',v]))
+ await approach('west')
+ await solve(true)
+ assert.deepEqual(await p.evaluate(()=>[S.money,S.excursions,S.receipts.length,canSave]),[20,[3,3],6,false])
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.money,S.excursions,S.receipts.length,canSave]),[20,[3,3],6,true])
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{S.textSize=150;save();travelAlbum()})
+ await shot('island-book')
+ await click('#close')
+ await approach('east')
+ await shot('island-narrow')
+ await changeLanguage(p,'dialog')
+ await shot('island-narrow-zh')
+ await changeLanguage(p,'dialog')
+ await click('#close')
+ await click('#gomap')
+ await shot('island-map')
+ await click('[data-zone="0"]')
+ await shot('island-ticket')
+ await click('#actions .primary')
+ await click('#skip')
+ assert.deepEqual(await p.evaluate(()=>[S.flights,S.tickets,S.d,S.money,S.excursions]),[2,{0:2,2:1},0,20,[3,3]])
+ return 'Two island trips, six challenges, guide routes, language, hint, undo, duplicate awards, failed writes and chart passed'
+}

@@ -1,0 +1,93 @@
+// A pair of guard shifts changes the live street and the hall.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=s=>p.locator(s).tap({timeout:5500})
+ const fly=async r=>{
+  const pt=await p.evaluate(spot=>world.project(...spot),r)
+  await p.touchscreen.tap(...pt)
+  await p.waitForSelector('#roofLight',{timeout:7500})
+ }
+ const view=async d=>{
+  await p.evaluate(d=>{
+   stop()
+   Object.assign(S,{d,x:20,z:19.6,room:'',theta:0,detail:true,calm:false,transitions:false,lang:'zh',audio:false})
+   refresh()
+  },d)
+  await p.waitForFunction(()=>prevTime&&$('daybreak').hidden)
+ }
+ const shot=async tag=>{
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+  await p.screenshot({path:dir+'/crowns-'+mode+'-'+tag+'.png'})
+ }
+ for(let reward of [false,true]){
+  if(reward)await p.evaluate(()=>{S.stamps=['arena','keep'];S.deliveries=Array(10).fill(3);save()})
+  for(const [d,id] of [[13,'arena'],[15,'keep']]){
+   const tag=d+'-'+(reward?'on':'off')
+   await view(d);await shot(tag)
+   if(reward){
+    await fly(d===13?[20,8.09,10.65]:[20,8.48,10.57])
+    assert.equal(await p.locator('[data-imp]').count(),d===13?4:6)
+    await tap('[data-imp="1"]')
+    await tap('#roofLight')
+    assert.ok(await p.locator('#roofLight').isDisabled())
+    await tap('#actions .primary')
+    assert.equal(await p.evaluate(()=>S.room),'')
+    await shot(tag+'-near')
+   }
+   await p.evaluate(id=>enterRoom(id),id)
+   await shot(tag+'-hall')
+   if(reward){
+    await fly([10.62,2.12,14.87])
+    const lead=d===13?0:4
+    assert.equal(await p.locator('[data-imp][aria-pressed=true]').getAttribute('data-imp'),'1')
+    await tap('[data-imp="'+lead+'"]')
+    await tap('#roofLight')
+    await shot(tag+'-book')
+    await tap('#close')
+    await tap('[data-pin=host]')
+    await tap('#rosterLink')
+    assert.equal(await p.locator('[data-imp][aria-pressed=true]').getAttribute('data-imp'),String(lead))
+    await tap('#close')
+    await shot(tag+'-selected')
+    await p.evaluate(id=>modelShelf(venues[id]),id)
+    await tap('#rosterLink')
+    assert.equal(await p.locator('[data-imp][aria-pressed=true]').getAttribute('data-imp'),String(lead))
+    await tap('#close')
+   }
+  }
+ }
+ const report=()=>p.evaluate(()=>[S.watchLights,S.stamps,S.money,S.receipts.length])
+ const expected=[[0,4],['arena','keep'],30,0]
+ assert.deepEqual(await report(),expected)
+ await p.reload()
+ await p.waitForFunction(()=>prevTime&&$('daybreak').hidden)
+ assert.deepEqual(await report(),expected)
+ await shot('reload')
+ const valid=await p.evaluate(()=>{
+  const cases=[['2',0],[5,null],[3,null],[null,5],[],null,'lights',[0,3.5],[undefined,0]]
+  return cases.every(watchLights=>!migrateProfile({...S,watchLights}))&&!migrateProfile({...S,stamps:[]})&&!!migrateProfile(S)
+ })
+ assert.ok(valid)
+ await p.evaluate(()=>modelShelf(venues.keep))
+ await tap('#rosterLink')
+ await tap('[data-imp="2"]')
+ const ok=await p.evaluate(async()=>{
+  const st=Storage.prototype,old=st.setItem
+  st.setItem=function(k,v){
+   if(k.startsWith(keyname+slot+'-'))throw Error('test write fault')
+   return old.call(this,k,v)
+  }
+  try{$('roofLight').click();await Promise.resolve()}
+  finally{st.setItem=old}
+  return !canSave&&!$('saveNote').hidden&&!modal.open
+ })
+ assert.ok(ok)
+ assert.deepEqual(await report(),expected)
+ await p.reload()
+ await p.waitForFunction(()=>prevTime&&$('daybreak').hidden)
+ assert.deepEqual(await report(),expected)
+ return [mode,'two roofs, two balconies, host, toy shelf, reload & failed write']
+}

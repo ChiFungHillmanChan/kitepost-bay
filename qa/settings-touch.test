@@ -1,0 +1,81 @@
+// Settings share the same handlers in town, dialogs, travel and live rides.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pixel')
+ const tap=selector=>p.locator(selector).tap({timeout:8000})
+ const key=k=>p.keyboard.press(k)
+ const state=()=>p.evaluate(()=>[S.lang,S.audio,S.score,S.musicLevel,S.fxLevel])
+ const wait=fn=>p.waitForFunction(fn,null,{timeout:9000})
+ const lang=id=>tap('[data-language="'+id+'"]')
+ const check=async name=>{
+  await p.screenshot({path:'output/playwright/settings-'+name+'-'+mode+'.png'})
+  const state=await p.evaluate(()=>{
+   const box=preferences.open?preferences:modal
+   const buttons=['#audio','#score','#musicLevel','#fxLevel','[data-language=en]','[data-language=zh]']
+   return [
+    buttons.every(s=>document.querySelectorAll(s).length===1&&box.querySelector(s)?.getClientRects().length>0),
+    box.scrollWidth<=box.clientWidth+1,
+    box.querySelector('[data-language][aria-pressed=true]')?.dataset.language===S.lang,
+    box.querySelector('#audio')?.getAttribute('aria-pressed')===String(S.audio),
+    !$('lang')&&!$('sound')&&!$('skyLang')&&!$('dialogLang')&&!document.querySelector('[data-ac=lang],[data-ac=sound]')
+   ]
+  })
+  assert.deepEqual(state,[true,true,true,true,true],name)
+ }
+ await wait(()=>$('daybreak').hidden)
+ assert.deepEqual(await p.evaluate(()=>Array.from(document.querySelectorAll('.tool>button'),b=>b.id)),['me','cash','bayLife','help'])
+ assert.ok(await p.evaluate(()=>$('bayLife').getAttribute('aria-keyshortcuts')==='L'&&$('bayLife').getAttribute('aria-haspopup')==='dialog'))
+ await key('?');await check('town')
+ await lang('zh');await lang('zh')
+ await tap('#audio');await p.locator('#score').selectOption('Captain')
+ await p.locator('#musicLevel').press('Home')
+ await p.locator('#fxLevel').press('End')
+ await check('town-zh')
+ assert.deepEqual(await state(),['zh',false,'Captain',0,100])
+ await key('Escape');await wait(()=>!modal.open);await p.reload()
+ assert.deepEqual(await state(),['zh',false,'Captain',0,100])
+ await p.setViewportSize({width:320,height:568})
+ await tap('#help');await p.locator('#size button').last().tap()
+ await lang('en');await check('narrow')
+ await tap('#close');await tap('#task')
+ const story=await p.locator('#title').innerText()
+ await tap('#dialogSettings');await check('journal');await lang('zh');await key('Escape')
+ await wait(()=>!preferences.open)
+ assert.ok(await p.evaluate(()=>modal.open&&!!$('body').querySelector('[data-guide]')))
+ assert.notEqual(await p.locator('#title').innerText(),story)
+ await tap('#close')
+ await p.evaluate(()=>{S.calm=false;hud()})
+ await tap('#gopark');await tap('#skySettings')
+ await check('flight');await lang('en')
+ assert.ok(await p.evaluate(()=>travelTimer&&$('flight').classList.contains('stilled')&&$('skip').innerText==='Skip'))
+ await key('Escape');await wait(()=>!preferences.open)
+ assert.ok(await p.evaluate(()=>travelTimer&&!$('flight').classList.contains('stilled')))
+ await tap('#holdFlight');await tap('#skySettings');await tap('#preferencesClose')
+ assert.ok(await p.evaluate(()=>travelTimer&&$('flight').classList.contains('stilled')))
+ await tap('#skip');await tap('#parkBar [data-ac=coaster]')
+ await p.evaluate(()=>{for(let i=0;i<600&&target;i++)advance(.07)})
+ await wait(()=>activeRide?.time>.1)
+ await tap('[data-ac=answer0]');await tap('[data-ac=settings]')
+ const clock=await p.evaluate(()=>activeRide.time)
+ await p.setViewportSize({width:568,height:320});await check('ride')
+ await lang('zh');await tap('#audio');await p.locator('#score').selectOption('auto')
+ await p.locator('#musicLevel').press('End')
+ await check('ride-zh')
+ assert.deepEqual(await p.evaluate(()=>[activeRide.time,activeRide.p.stage,activeRide.paused]),[clock,1,false])
+ await key('Escape');await wait(()=>!preferences.open&&activeRide?.time>0)
+ assert.ok(await p.evaluate(()=>document.activeElement.dataset.ac==='settings'&&S.pier))
+ await tap('[data-ac=pause]');await key('?')
+ await wait(()=>preferences.open);await lang('en')
+ await tap('#preferencesClose')
+ assert.deepEqual(await p.evaluate(()=>[activeRide.paused,activeRide.p.stage,S.audio,S.score,S.musicLevel]),[true,1,true,'auto',100])
+ // A rolled-back setting must leave the live puzzle connected to the restored slot.
+ await tap('[data-ac=settings]')
+ await p.evaluate(()=>{window.writeItem=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('full')}})
+ await tap('#audio')
+ await wait(()=>!preferences.open&&!canSave)
+ assert.ok(await p.evaluate(()=>S.audio&&activeRide?.p===S.rides.partial.coaster))
+ await p.evaluate(()=>{Storage.prototype.setItem=window.writeItem})
+ await tap('[data-ac=answer1]');await tap('[data-ac=answer2]')
+ assert.ok(await p.evaluate(()=>activeRide.done&&canSave&&S.rides.cards.coaster===1))
+ return mode+' settings, persistence, rollback, nested escape, flight hold, 150% text, rotation and ride progress passed'
+}

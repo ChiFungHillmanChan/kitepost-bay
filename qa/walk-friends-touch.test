@@ -1,0 +1,97 @@
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=q=>p.locator(q).tap({timeout:7500})
+ const wait=f=>p.waitForFunction(f,null,{timeout:11400})
+ const shot=async id=>{await wait(()=>$('landfall').hidden);await p.screenshot({path:'output/playwright/pal-'+mode+'-'+id+'.png'})}
+ const fit=async tag=>{
+  const measured=await p.evaluate(()=>[modal.scrollWidth-modal.clientWidth,$('body').scrollWidth-$('body').clientWidth])
+  assert.ok(measured.every(v=>v<2),tag+' '+measured)
+ }
+ const waitStop=()=>wait(()=>$('clipBench')&&modal.open)
+ const advance=()=>p.evaluate(()=>{if(travelTimer)$('skip').click();for(let i=0;i<600&&target;i++){const m=advance(.06);PAL.follow(.06,0,m)}})
+ await p.keyboard.press('b');await tap('#ourWalks')
+ assert.ok(await p.locator('[data-outing="0"]').isDisabled())
+ await tap('#close')
+ await p.evaluate(()=>{
+  S.audio=false;S.transitions=false;S.calm=false
+  S.nests=hideaways.map(a=>[...a.props.map(p=>p.wish),1]);save()
+  crew.join('A')
+  enterRoom('ward');$('skip')?.click()
+  roomWishes(hideaways[0])
+ })
+ await tap('#inviteWalk')
+ await shot('book')
+ await tap('#joinWalk')
+ assert.deepEqual(await p.evaluate(()=>[S.pal,!!PAL.look]),['ward',false],'no duplicate in own room')
+ await p.keyboard.press('k')
+ await tap('[data-outing="0"]');await advance();await waitStop()
+ await tap('[data-clip="1"]')
+ await tap('[data-turn="1"]')
+ const draw=()=>p.locator('#clipArt1 canvas').evaluate(c=>c.toDataURL())
+ const front=await draw()
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await draw(),front,'still preview across languages')
+ assert.equal(await p.locator('[data-clip="1"]').getAttribute('aria-pressed'),'true')
+ await shot('shop-zh')
+ for(const [width,height] of [[320,568],[568,320],[760,882]]){
+  await p.setViewportSize({width,height})
+  await p.evaluate(()=>{S.textSize=150;hud()})
+  await fit('shop '+width)
+  await changeLanguage(p,'dialog','tap');await fit('shop en '+width)
+  if(width===320)await shot('cut')
+ }
+ await tap('#actions .primary')
+ assert.deepEqual(await p.evaluate(()=>[S.trinkets[0],S.room,S.textSize]),['b','gallery',150])
+ await p.setViewportSize({width:320,height:568});await fit('narrow')
+ await shot('clover')
+ await tap('[data-outing="1"]');await advance();await waitStop()
+ await tap('#actions .primary')
+ await tap('[data-outing="2"]');await advance();await waitStop()
+ await tap('[data-clip="1"]');await tap('#actions .primary')
+ await fit('done narrow');await shot('done-narrow')
+ assert.equal(await p.locator('#tryClip').getAttribute('aria-pressed'),'true')
+ await tap('#putClip')
+ await p.setViewportSize({width:1392,height:856})
+ await p.evaluate(()=>{
+  S.textSize=100;S.stroll=true
+  travel(6);$('skip')?.click();world.resize()
+  Object.assign(S,{x:20,z:18,theta:0})
+  crew.x=22.9;crew.z=18;crew.theta=0
+  refresh()
+ })
+ await wait(()=>PAL.look&&Math.hypot(PAL.x-S.x,PAL.z-S.z)<3&&$('landfall').hidden)
+ await p.waitForTimeout(625)
+ await shot('trio')
+ const [u,v]=await p.evaluate(()=>world.project(PAL.x,1.32,PAL.z))
+ await p.touchscreen.tap(u,v)
+ await wait(()=>$('dayOut'))
+ await tap('[data-turn="1"]');await shot('crafted')
+ await tap('#tryClip');await shot('wear')
+ await tap('#close')
+ await p.keyboard.press('r');await tap('[data-voice="2"]');await tap('[data-hello="dance"]')
+ await p.waitForTimeout(605);await shot('dance')
+ await wait(()=>PAL.m.feel?.dance>=.3)
+ await p.keyboard.press('p')
+ assert.equal(await p.locator('#castPick').inputValue(),'9')
+ await tap('#close')
+ const stamp=await p.evaluate(()=>{
+  S.calm=true;refresh()
+  const seen=new Set()
+  for(const a of hideaways){
+   S.pal=S.charm=a.id
+   S.trinkets[a.index]=a.index%2?'aba':'bab'
+   refresh()
+   outings.book(a)
+   for(let k=0;k<8;k++){
+    seen.add($('clipArt').firstChild.toDataURL())
+    document.querySelector('[data-turn="1"]').click()
+   }
+   closePanel()
+  }
+  return seen.size
+ })
+ assert.ok(stamp>=69,'turntables '+stamp)
+ return {mode,stamp}
+}

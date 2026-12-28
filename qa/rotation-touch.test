@@ -1,0 +1,81 @@
+// Emulate high-density mobile viewports, changing orientation during play
+// and during dismount. The runner supplies isMobile and a touch screen.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const {width:w,height:h}=p.viewportSize()
+ const name='rotation-'+w
+ let checks=0
+ p.setDefaultTimeout(12000)
+ await p.waitForSelector('#gobag')
+ await p.evaluate(()=>{S.textSize=150;S.calm=false;hud()})
+ console.log('Device',JSON.stringify(await p.evaluate(()=>[innerWidth,innerHeight,devicePixelRatio,navigator.maxTouchPoints,world.is3d?'3D':'pixel',getComputedStyle($('parkBar')).getPropertyValue('--reader') ])))
+ const tap=async s=>{await p.locator(s).tap()}, ride=k=>tap('#rideHud [data-ac="'+k+'"]')
+ const orientation=async landscape=>{await p.setViewportSize({width:+(landscape?h:w),height:+(landscape?w:h)});await p.waitForTimeout(260)}
+ const inspect=async label=>{
+  await p.waitForTimeout(85)
+  const s=await p.evaluate(()=>{
+   const r=activeRide
+   const roots=r?[$('rideTop'),$('rideBottom')]:[$('parkBar')]
+   const bounds=roots.map(root=>{const z=root.getBoundingClientRect();return [Math.round(z.left),Math.round(z.top),Math.round(z.right),Math.round(z.bottom),root.scrollWidth-root.clientWidth,root.scrollHeight-root.clientHeight]})
+   const buttons=roots.flatMap(root=>[...root.querySelectorAll('button')])
+   const invisible=buttons.filter(btn=>{const q=btn.getBoundingClientRect(),hover=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);return !hover||!btn.contains(hover)}).map(el=>el.dataset.ac)
+   const outside=buttons.filter(btn=>{const q=btn.getBoundingClientRect();return q.left<-.1||q.right>innerWidth+.1||q.top<-.1||q.bottom>innerHeight+.1}).map(el=>el.dataset.ac)
+   const over=buttons.filter(btn=>btn.scrollWidth>btn.clientWidth+1||btn.scrollHeight>btn.clientHeight+1).map(el=>el.dataset.ac)
+   const xy=v=>world.is3d?world.project(v.x,v.y,v.z):[v.x,v.y]
+   const points=r?.rider&&r.vehicle?[xy(r.rider),xy(r.vehicle)]:[]
+   const attached=!r||points.length===2&&(!world.is3d||r.attached)
+   return {lang:S.lang,screen:[innerWidth,innerHeight],bounds,invisible,outside,over,points:points.map(a=>a.map(Math.round)),correct:attached&&points.every(([x,y])=>x>=0&&x<=innerWidth&&y>r.top&&y<innerHeight-r.bottom),modal:modal.open}
+  })
+  await p.screenshot({path:'output/playwright/'+name+'-'+label+'.png',scale:'css'})
+  assert.deepEqual(s.invisible,[],label+' controls blocked')
+  assert.deepEqual(s.outside,[],label+' controls outside viewport')
+  assert.ok(s.bounds.every(b=>b[4]<=1&&b[5]<=1),label+' content clipped '+JSON.stringify(s.bounds))
+  assert.ok(s.correct&&!s.modal,label+' rider or vehicle obscured '+JSON.stringify(s.points))
+  checks++
+ }
+ await tap('#gopark');await tap('#skip')
+ await p.waitForSelector('#parkBar:not([hidden])')
+ await p.waitForFunction(()=>$('landfall').hidden)
+ await inspect('bar-en')
+ await orientation(true);await inspect('bar-en-land');await orientation(false)
+ for(const id of ['wheel','lantern','boat','coaster','ship']){
+  const pier=id==='coaster'||id==='ship'
+  await tap('#parkBar [data-ac="'+id+'"]')
+  await p.evaluate(()=>{for(let n=0;n<450&&target;n++)advance(.075)})
+  await p.waitForFunction(id=>activeRide?.id===id&&activeRide.time>.2&&activeRide.rider,id,{timeout:17000})
+  const queue=()=>p.evaluate(()=>[!!S.pier,S.flights,S.x,S.z])
+  const entry=await queue()
+  assert.deepEqual(entry.slice(0,2),[pier,1])
+  const state=()=>p.evaluate(()=>{const r=activeRide;return [r?.id,r?.wide,r?.folded,r?.paused,r?.cell,r?.matches?.length,r?.seat,r?.sky,r?.time]})
+  await inspect(id+'-start')
+  if(id==='wheel'){await ride('seat1');await ride('sky2');await ride('spot1')}
+  if(id==='lantern'){await ride('guide');await ride('lamp0');await ride('lamp5')}
+  if(id==='boat'){await ride('route');await ride('dir0');await ride('undo');await ride('tile13')}
+  if(pier)await ride(id==='coaster'?'answer0':'answer2')
+  await ride('wave')
+  await p.waitForFunction(()=>activeRide.wave>.12)
+  await ride('zoom');await p.waitForFunction(()=>activeRide.wide)
+  await ride('fold');await p.waitForFunction(()=>activeRide.folded)
+  await p.waitForTimeout(550);await inspect(id+'-wide')
+  await orientation(true);await changeLanguage(p,'ride','tap');await ride('fold')
+  await inspect(id+'-land')
+  await ride('pause'); const st=await state()
+  await p.waitForTimeout(180);assert.equal(st.at(-1),(await state()).at(-1))
+  await ride('zoom');await ride('pause');await ride('speed')
+  await p.waitForTimeout(450)
+  await inspect(id+'-near')
+  await changeLanguage(p,'ride','tap');await inspect(id+'-other')
+  await orientation(false);await changeLanguage(p,'ride','tap');await inspect(id+'-rotated')
+  if(pier)assert.equal(await p.evaluate(()=>activeRide.level),1)
+
+  await ride('leave')
+  await orientation(true)
+  await p.waitForFunction(()=>!activeRide&&valid(S.x,S.z))
+  assert.deepEqual(await queue(),entry,id+' dismount should return to the same queue')
+  await tap('#gopark')
+  await inspect(id+'-dismount')
+  await orientation(false);await inspect(id+'-bar')
+ }
+ return {width:w,height:h,checks}
+}

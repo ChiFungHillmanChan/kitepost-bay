@@ -1,0 +1,120 @@
+// Isolated, pre-earned card fixtures. Physical earning is covered by rides,
+// park-day and the coaster/ship suites. Use visible numbered clues to mend.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=s=>p.locator(s).tap({timeout:6700})
+ const action=k=>tap('[data-bay="'+k+'"]')
+ const shot=k=>p.screenshot({path:'output/playwright/postcard-'+mode+'-'+k+'.png'})
+ const home=()=>p.waitForFunction(()=>S.room==='cottage'&&!modal.open&&!travelTimer)
+ const read=()=>p.locator('.cardCuts button').evaluateAll(buttons=>buttons.map((el,i)=>{
+  const hint=el.querySelector('b')?.textContent
+  return hint==='✓'?i:hint?+hint-1:-1
+ }))
+ await p.evaluate(()=>{
+  S.audio=false;S.calm=true;S.transitions=false
+  S.rides={cards:{wheel:true,lantern:true,boat:true,coaster:true,ship:true},wheelPhoto:{seat:3,sky:1},partial:{}}
+  S.flights=1;S.tickets={1:1};S.d=2;S.room='tidehall';S.x=20;S.z=18.5
+  save();refresh()
+ })
+ const xp=()=>p.evaluate(()=>town.xp())
+ const solve=async()=>{
+  for(let loop=0;loop<6;loop++){
+   const v=await read()
+   if(!v.length)break
+   assert.equal(v.length,6)
+   const here=v.findIndex((part,n)=>part!==n)
+   if(here<0)throw Error('No work left')
+   await action(here);await action(v.indexOf(here))
+  }
+  await p.locator('[data-bay=hang]').waitFor()
+ }
+ assert.equal(await xp(),50,'five rides without any puzzles')
+ await tap('[data-pin=cardBox]');await action(0)
+ await action('show');await action('tip')
+ await shot('start')
+ const initial=await read()
+ assert.equal(initial.length,6)
+ let i=initial.findIndex((v,i)=>v!==i)
+ await action(i)
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await p.locator('[data-bay="'+i+'"]').getAttribute('aria-pressed'),'true')
+ await action(initial.indexOf(i))
+ const partial=await read()
+ assert.equal(partial[i],i)
+ await p.reload()
+ await p.waitForSelector('[data-pin=cardBox]')
+ await tap('[data-pin=cardBox]');await action(0);await action('tip')
+ assert.deepEqual(await read(),partial)
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{S.textSize=150;hud()})
+ for(let j=0;j<5;j++){
+  if(j>0){
+   await tap('#actions button:first-child')
+   await action(j);await action('tip')
+  }
+  const diff=await p.evaluate(async j=>{
+   const source=parkArt.postcard(j)
+   const el=document.createElement('section')
+   el.innerHTML=source
+   const vb=el.firstElementChild.viewBox.baseVal
+   const {width:w,height:h}=vb
+   const pen=()=>{
+    const cv=document.createElement('canvas')
+    cv.width=w;cv.height=h
+    return cv.getContext('2d')
+   }
+   const a=pen(),b=pen()
+   async function draw(svg,ctx){
+    const {x,y,width,height}=svg.viewBox.baseVal
+    const im=new Image()
+    svg.setAttribute('width',width);svg.setAttribute('height',height)
+    im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg))
+    await im.decode()
+    ctx.drawImage(im,x,y,width,height)
+    return [x,y,width,height]
+   }
+   await draw(el.firstElementChild,a)
+   const seen=new Set()
+   for(let svg of document.querySelectorAll('.postCut>svg')){
+    const [x,y,k,l]=await draw(svg.cloneNode(true),b)
+    if(x<0||x+k>w||y<0||y+l>h||k!==w/3||l!==h/2)throw Error('cut outside original '+[x,y,k,l,w,h])
+    seen.add(x+'-'+y)
+   }
+   if(seen.size!==6)throw Error('missing piece')
+   const data=c=>c.getImageData(0,0,w,h).data,one=data(a),two=data(b)
+   return one.reduce((n,v,i)=>n+(Math.abs(v-two[i])>15?1:0),0)/one.length
+  },j)
+  assert.ok(diff<.012,'Compare six actual cut images to the original '+j+' '+diff)
+  await shot('repair'+j)
+  assert.equal(await xp(),50+10*j,'partial board, tips and previews')
+  await solve()
+  assert.equal(await xp(),60+10*j)
+  assert.match(await p.locator('#title').innerText(),/\+10 XP/)
+  assert.deepEqual(await p.evaluate(()=>S.cuts.done),Array.from({length:j+1},(_,k)=>k))
+  assert.ok(await p.evaluate(()=>modal.scrollWidth<=modal.clientWidth+1))
+  await shot('clear'+j)
+ }
+ await action('hang');await action('hang')
+ await p.waitForSelector('#skip',{timeout:1100}).then(()=>tap('#skip'),()=>{})
+ await home()
+ await p.setViewportSize({width:1440,height:880})
+ await p.evaluate(()=>{S.textSize=100;save();refresh()})
+ await p.reload();await home()
+ await shot('home')
+ await tap('[data-pin=cardFrame]')
+ assert.equal(await xp(),100,'hanging and viewing')
+ for(const score of [103,106]){
+  await action('again');await action('tip')
+  assert.equal((await read()).length,6)
+  await solve()
+  await changeLanguage(p,'dialog','tap')
+  assert.match(await p.locator('#title').innerText(),/\+3 XP/)
+  assert.equal(await xp(),score,'actual replay')
+ }
+ await tap('#close');await p.reload();await home()
+ assert.equal(await xp(),106)
+ assert.deepEqual(await p.evaluate(()=>[S.cuts.done,S.cuts.pin,S.money,S.receipts.length]),[[0,1,2,3,4],4,30,0])
+ return [mode,'five six-piece cards, resume a swap, language, 150%, display, return and replay']
+}

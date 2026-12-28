@@ -1,0 +1,100 @@
+// Start at the public chart and invite the frog with real taps. The toy
+// answers below were worked from the picture, independently of the solver.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async page=>{
+ const mode=await page.evaluate(()=>world.is3d?'3d':'pix')
+ const folder=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(folder,{recursive:true})
+ const wait=fn=>page.waitForFunction(fn,null,{timeout:18800})
+ const idle=()=>wait(()=>!travelTimer&&!target&&!modal.open&&$('daybreak').hidden&&$('landfall').hidden&&prevTime)
+ const tap=s=>page.locator(s).tap({timeout:6700})
+ const go=id=>tap('[data-pin="'+id+'"]')
+ const toy=i=>tap('[data-window-toy="'+i+'"]')
+ const turn=i=>tap('[data-play-toy="'+i+'"]')
+ const stage=async(x,y)=>{
+  const a=page.locator('#guestLens')
+  await a.scrollIntoViewIfNeeded()
+  const r=await a.boundingBox()
+  await page.touchscreen.tap(r.x+r.width*x/960,r.y+r.height*y/428)
+ }
+ const photo=async k=>{
+  await page.screenshot({path:folder+'/guest-'+mode+'-'+k+'.png'})
+  assert.deepEqual(await page.evaluate(()=>{
+   if(!modal.open)return []
+   return [modal,$('body'),...$('body').querySelectorAll('button')].filter(el=>el.clientWidth&&el.scrollWidth-el.clientWidth>2).map(el=>el.id||el.innerText)
+  }),[],k)
+ }
+ const stamps=()=>page.evaluate(()=>[S.room,S.sightings,S.guestbook,S.money,S.receipts.length,S.n,S.club?.pet??0])
+ await page.setViewportSize({width:390,height:844})
+ await idle()
+ try{
+  await page.evaluate(()=>{S.transitions=false;S.audio=false;S.textSize=150;hud()})
+  await tap('#worldMap');await tap('[data-port="6"]');await tap('#trailTicket')
+  await tap('[data-note="0"]');await tap('#skip')
+  await wait(()=>modal.open&&!!$('fieldFocus'))
+  await tap('[data-sketch="0"]')
+  await photo('sketch')
+  await tap('.treeVisit')
+  await wait(()=>modal.open&&!!$('guestVisit'))
+  await photo('invite')
+  await changeLanguage(page,'dialog','tap')
+  await tap('#actions .primary');await tap('#skip');await idle()
+  const v={id:'hollow-0',toy:-1,plays:0,tone:2}
+  const result=()=>['glasshouse',['hollow-0'],{at:'hollow-0',visits:[v]},30,0,0,0]
+  assert.deepEqual(await stamps(),result())
+  await photo('seat')
+  await go('windowSeat');await wait(()=>!!$('guestLens')&&modal.open)
+  await tap('[data-cloth="1"]')
+  v.tone=1
+  assert.deepEqual(await stamps(),result())
+  await photo('cloth')
+  await toy(0);await photo('bubbles')
+  await stage(826,224);await turn(1);await turn(2)
+  assert.equal(await page.locator('.toyMiss').count(),1)
+  await changeLanguage(page,'dialog','tap')
+  await page.setViewportSize({width:844,height:390})
+  assert.match(await page.locator('#windowTask').innerText(),/5\s*\/\s*6/)
+  await tap('.guestHint')
+  assert.equal(await page.locator('button.guide').getAttribute('data-play-toy'),'0')
+  await photo('five')
+  await turn(0)
+  v.plays=1;v.toy=0
+  assert.deepEqual(await stamps(),result())
+  await photo('happy')
+  await page.reload();await idle()
+  assert.deepEqual(await stamps(),result())
+  await page.setViewportSize({width:320,height:568})
+  await go('windowSeat');await wait(()=>modal.open&&!!$('guestLens'))
+  await toy(1)
+  await turn(1)
+  await stage(549,188);await stage(684,188)
+  await photo('train')
+  await turn(1)
+  v.plays=3;v.toy=1
+  assert.deepEqual(await stamps(),result())
+  await tap('#actions .primary');await toy(2)
+  await stage(820,233)
+  await photo('try')
+  await stage(687,342);await stage(687,342);await turn(0)
+  v.plays=7;v.toy=2
+  assert.deepEqual(await stamps(),result())
+  await tap('#actions .primary')
+  await photo('shelf')
+  await tap('#actions button:nth-child(2)')
+  await tap('#actions .primary');await idle()
+  assert.deepEqual((await stamps())[2],{at:'',visits:[v]})
+  await go('windowSeat');await wait(()=>!!modal.querySelector('[data-window-friend]'))
+  await tap('[data-window-friend="hollow-0"]')
+  await tap('#actions .primary');await idle()
+  assert.deepEqual(await stamps(),result())
+  await go('exit');await idle();await go('greenWindow');await idle()
+  assert.deepEqual(await stamps(),result())
+  await photo('again')
+  return [mode,'sketch, street, flight, fabric, bubbles, train, pinwheel, goodbye and return',v]
+ }catch(e){
+  console.log('Issue at',await stamps(),await page.evaluate(()=>[modal.open,$('title').textContent,$('windowTask')?.innerText,S.x,S.z,target?.o.id]))
+  await page.screenshot({path:folder+'/guest-'+mode+'-issue.png'})
+  throw e
+ }
+}

@@ -1,0 +1,97 @@
+// The host may welcome one visitor without replacing a pet. Restrict the
+// journal to observed sketches and guard stale controls and partial writes.
+const assert=require('node:assert/strict')
+module.exports=async page=>{
+ const read=()=>page.evaluate(()=>[S.room,S.sightings?.length,windowGuests.here()?.id,S.guestbook?.visits.length,windowGuests.bonds(),S.club?.pet,S.money,S.receipts.length])
+ const ready=()=>page.waitForFunction(()=>prevTime&&!modal.open&&!target&&$('daybreak').hidden)
+ await ready()
+ const cases=await page.evaluate(async()=>{
+  const check=(x,m)=>{if(!x)throw Error(m)}
+  const id='hollow-0',one={id,plays:0,toy:-1,tone:0},visited={id,plays:4,toy:2,tone:3}
+  const ok=guestbook=>!!migrateProfile({...newProfile(),sightings:[id],guestbook})
+  const cases=[null,{},[],true,2,{at:0,visits:[]},{at:id,visits:[]},{at:'',visits:{}},{at:id,visits:[one,visited]},
+   ...[null,[],false,'',3,{id:0},{tone:-1},{tone:.5},{tone:4},{toy:3},{plays:'2'},{toy:1,plays:1},{plays:8},{toy:0,plays:0},
+    {plays:5,toy:-1},{id:'hollow-1'},{id:'constructor'}].map(row=>({at:id,visits:[row&&typeof row==='object'&&!Array.isArray(row)?{...one,...row}:row]}))]
+  for(const v of cases)check(!ok(v),'invalid guest accepted '+JSON.stringify(v))
+  for(const v of [undefined,{at:'',visits:[]},{at:id,visits:[one]},{at:'',visits:[visited]}])check(ok(v),'good visit rejected')
+  Object.assign(S,{room:'glasshouse',d:0,x:19.76,z:19.44,sightings:Object.keys(lensNotes),calm:true,transitions:false,audio:false})
+  townLife.garden();closePanel();S.club.pet=1;S.club.beds=[2,5,8]
+  if(!save())throw Error('fixture failure')
+  const box=()=>document.querySelector('[data-window-friend="hollow-0"]')
+  const choose=()=>document.querySelector('[data-window-toy="0"]')
+  const play=()=>document.querySelector('[data-play-toy="2"]')
+  const primary=()=>$('actions').querySelector('.primary')
+  const open=()=>markers.find(m=>m.o.id==='windowSeat').fn()
+  const attempt=async (before,what)=>{
+   const previous=JSON.stringify(S),old=Storage.prototype.setItem,k=keyname+slot+'-'
+   let refused=false
+   Storage.prototype.setItem=function(key,value){
+    if(key.startsWith(k)&&key.endsWith('-ok')){refused=true;throw Error('interrupted')}
+    old.call(this,key,value)
+   }
+   try{before();await Promise.resolve()}finally{Storage.prototype.setItem=old}
+   check(refused&&!canSave&&!$('saveNote').hidden,'no warning '+what)
+   check(JSON.stringify(S)===previous,'partial '+what)
+   check(save(),'recover '+what)
+  }
+  open();box().click()
+  const stale=primary()
+  switchLanguage()
+  stale.click()
+  check(!S.guestbook,'stale invitation')
+  await attempt(()=>primary().click(),'invite')
+  open();box().click();primary().click()
+  check(windowGuests.here()?.id===id&&S.guestbook.visits.length===1,'real invite')
+  open()
+  await attempt(()=>document.querySelector('[data-cloth="3"]').click(),'cloth')
+  open();choose().click();play().click()
+  const fire=play().onclick
+  await attempt(fire,'toy')
+  fire()
+  check(windowGuests.bonds()===0,'failed play')
+  open();choose().click();play().click()
+  const saved=play().onclick
+  const host=slot;slot=2;saved();slot=host
+  check(windowGuests.bonds()===0,'different slot')
+  saved();saved()
+  check(windowGuests.bonds()===1&&S.guestbook.visits.length===1,'duplicated visit')
+  primary().click();$('actions').children[1].click()
+  await attempt(()=>primary().click(),'goodbye')
+  check(windowGuests.here()?.id===id,'guest disappeared')
+  const wallet=[S.money,S.receipts,S.club.beds,S.club.pet,S.found].join()
+  const list=Object.values(lensNotes)
+  for(const n of list){
+   if(n.id!==id){
+    windowGuests.meet(n)
+    const clear=primary()
+    clear.click();clear.click()
+   }
+   check(windowGuests.here()?.id===n.id,'missed '+n.id)
+   open()
+   document.querySelector('[data-cloth="'+n.i+'"]').click()
+   for(const j of [0,1,2]){
+    document.querySelector('[data-window-toy="'+j+'"]').click()
+    for(let m=0;m<12&&$('windowTask');m++){
+     document.querySelector('.guestHint').click()
+     const choice=document.querySelector('.windowInputs .guide')
+     check(choice,'no hint '+j)
+     choice.click()
+    }
+    check(document.querySelector('.toyReward'),'no reward '+n.id)
+    primary().click()
+   }
+   const r=windowGuests.record(n)
+   check(r.toy===2&&r.plays===7&&r.tone===n.i,'wrong toy '+n.id)
+   check(wallet===[S.money,S.receipts,S.club.beds,S.club.pet,S.found].join(),'wallet or pet changed')
+   check(migrateProfile(JSON.parse(JSON.stringify(S))),'bad profile')
+   closePanel()
+  }
+  return [cases.length,windowGuests.bonds()]
+ })
+ assert.deepEqual(cases,[26,30])
+ const expected=['glasshouse',30,'firepit-2',30,30,1,30,0]
+ assert.deepEqual(await read(),expected)
+ await page.reload();await ready();assert.deepEqual(await read(),expected)
+ assert.equal(await page.evaluate(()=>S.guestbook.visits.every(v=>v.tone===lensNotes[v.id].i&&v.toy===2&&v.plays===7)),true)
+ return [...cases,'90 games, favourite played twice, four interrupted saves, restored visit, garden & wallet unchanged']
+}

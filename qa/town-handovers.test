@@ -1,0 +1,66 @@
+// Supply a tiny test transport exactly where a later, approved source would
+// plug in. It emits invitations and messages only. All decisions, including
+// P2's exception, are made with visible controls and the real keyboard.
+const assert=require('node:assert/strict')
+const {setup,ready,inspect}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(9800)
+ const {click,action,open,shot,close}=require('./town-request-paths.cjs')(p)
+ const ledger=()=>p.evaluate(()=>[S.money,town.xp(),S.town.kind,S.town.helps,S.town.items.tea||0,S.receipts.length])
+ const provide=async(ask,job,pair=false)=>p.evaluate(([ask,job,pair])=>{
+  let input,serial=0
+  window.messages=[]
+  players.use({start(fn){input=fn},hear(e){messages.push(e)}})
+  const o=pair?crew:S
+  const send=(type,data)=>input({v:1,scene:'d0',id:'demo-'+(++serial),seq:serial,from:'guest-one',type,...data})
+  send('join',{at:[o.x+.91,o.z+.14],card:{level:4,job:-1,person:'chestnut',code:'WWWWW'}})
+  window.requestFromFixture=(ask,trouble)=>send('ask',{ask,trouble})
+  return requestFromFixture(ask,job)
+ },[ask,job,pair])
+ const start=async()=>{await open(3);await p.locator('#questList button').first().click();await p.waitForSelector('#kidLines')}
+ await setup(p,{calm:true},{bonus:150,told:6,moths:false,items:{tea:1},quests:{warm:{step:0,n:0},acorns:{step:1,n:0,seen:[]}}})
+ assert.equal(await provide('one-cup',2),true)
+ await start()
+ assert.equal(await p.locator('.kindMark').innerText(),'玩家')
+ assert.equal(await p.locator('#actions').getByRole('button',{name:/暖薑茶/}).count(),1)
+ await action(/送暖薑茶/)
+ assert.deepEqual(await ledger(),[34,158,3,1,0,1])
+ assert.deepEqual(await p.evaluate(()=>[S.town.quests.warm.step,S.town.quests.acorns.step]),[1,2])
+ assert.deepEqual(await p.evaluate(()=>messages.filter(e=>e.type==='done'||e.type==='gift').map(e=>[e.type,e.to,e.ask||e.item])),[['gift','guest-one','tea'],['done','guest-one','one-cup']])
+ await p.reload();await ready(p)
+ assert.equal(await provide('one-cup',2),false)
+ assert.deepEqual(await ledger(),[34,158,3,1,0,1])
+ // The stand-in has nobody to dispatch. A duty desk is always available.
+ assert.equal(await p.evaluate(()=>requestFromFixture('no-caller',4)),true)
+ await start();await action(/找人幫忙/)
+ assert.match(await p.locator('.helped').innerText(),/值班職員/)
+ await changeLanguage(p,'dialog');await changeLanguage(p,'dialog')
+ await action('謝謝你！')
+ assert.deepEqual(await ledger(),[36,161,4,2,0,2])
+ await p.keyboard.press('2')
+ await click('#actions .primary')
+ await p.waitForFunction(()=>crew.on&&!modal.open)
+ assert.ok(await provide('partner',3,true))
+ await start()
+ assert.equal(await p.locator('#actions').getByRole('button',{name:/我來幫忙/}).count(),0)
+ await close()
+ await p.keyboard.press('/')
+ await p.waitForSelector('#kidLines')
+ await action(/P2.*我來幫忙/)
+ await click('[data-answer="0"]')
+ // An older screen must not settle a replacement request.
+ assert.ok(await p.evaluate(()=>requestFromFixture('partner-replaced',0)))
+ await click('[data-answer="1"]')
+ assert.deepEqual(await ledger(),[36,161,4,2,0,2])
+ await p.keyboard.press('/')
+ await action(/P2.*我來幫忙/)
+ await shot('p2-help')
+ for(const k of [0,1,2])await click('[data-answer="'+k+'"]')
+ assert.deepEqual(await ledger(),[40,169,6,3,0,3])
+ assert.ok((await inspect(p)).town.paid.includes('help:partner-replaced'))
+ assert.equal(await p.evaluate(()=>messages.filter(e=>e.type==='done'&&e.ask==='partner-replaced').length),1)
+ await p.reload();await ready(p)
+ assert.deepEqual(await ledger(),[40,169,6,3,0,3])
+ return 'One tea for two steps, replay refused, fallback desk, P1 trainee blocked, P2 key, stale incident'
+}

@@ -1,0 +1,116 @@
+// Inspect static artwork and give both players the pencil. The correct
+// answers are read from a separate set of expected labels, never data-pick.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=async id=>p.screenshot({path:dir+'/pen-'+mode+'-'+id+'.png'})
+ const tap=s=>p.locator(s).tap({timeout:7000})
+ const check=async id=>assert.deepEqual(await p.evaluate(()=>{
+  const errors=[]
+  for(const b of [modal,$('body'),...modal.querySelectorAll('button,input')]){
+   if(b.clientWidth&&b.scrollWidth>b.clientWidth+2)errors.push([b.id||b.textContent,'too wide',b.scrollWidth,b.clientWidth])
+   if(!b.getClientRects().length||b.clientWidth<1||!b.matches('button,input'))continue
+   readingPlace.ensure(b)
+   const {x,y,width,height}=b.getBoundingClientRect()
+   const hit=document.elementFromPoint(x+width/2,y+height/2)
+   if(!b.contains(hit))errors.push([b.id||b.dataset.pick||b.textContent,hit?.textContent?.slice(0,36)])
+   if(width<43||height<43)errors.push([b.id,width,height])
+  }
+  modal.scrollTop=0
+  return errors
+ }),[],id)
+ const answers=[
+  'Sanded plank','Soft quilt','Blue + yellow','A sled','Room 2','Long, long','Two trays','Lion dance tonight','Big drum',
+  'Salt water','Remove the litter','A paper turtle','Brown star','Third','Clear night','Circle','Freezer','Cherry',
+  'Thin paper','Bamboo','Down to the garden','Square + square','Mirror','Blue','Threads','A curved moon','Right',
+  'Triangle','A lantern','Come in!'
+ ]
+ const figures=await p.evaluate(()=>{
+  S.calm=true;S.audio=false;S.transitions=false;S.lang='en'
+  crew.join('i')
+  const all=farLands.flatMap(w=>w.rooms).map(r=>[r.id,...paperClues(r.id)])
+  if(!all.every(a=>a.length===4&&new Set(a).size===4))throw Error('missing picture')
+  const root=document.createElement('div')
+  root.id='printProof'
+  root.style='position:fixed;left:0;top:0;z-index:10000;width:1320px;display:grid;grid-template-columns:repeat(5,1fr);font:600 15px sans-serif;background:#fff7da;color:#47233a'
+  root.innerHTML=all.map(a=>'<div style="border:1px solid #c5ac8c;text-align:center;height:118px"><p style="margin:8px 0">'+a[0]+'</p>'+a.slice(1).join('')+'</div>').join('')
+  document.body.appendChild(root)
+  return root.querySelectorAll('svg').length
+ })
+ assert.equal(figures,90)
+ await shot('proof')
+ await p.evaluate(()=>{
+  $('printProof').remove()
+  const pads=Array.from({length:2},(_,index)=>({index,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  Object.defineProperty(navigator,'getGamepads',{value:()=>pads})
+  for(const pad of pads)connectPad({gamepad:pad})
+  window.guestKey=k=>{const b=pads[1].buttons[k];b.pressed=true;padInput();b.pressed=false;padInput()}
+ })
+ for(const [width,height] of [[320,568],[568,320],[390,844],[844,390],[1058,804],[1350,850]]){
+  await p.setViewportSize({width,height})
+  for(const lang of ['zh','en']){
+   await p.evaluate(lang=>{
+    S.lang=lang;S.textSize=150;S.d=8;S.room='tea';S.deliveries=Array(10).fill(0)
+    refresh();readParcel(venues.tea,true)
+   },lang)
+   await check('hint '+width+' '+lang)
+   if(width===320||width===568)await shot(width+'-hint-'+lang)
+   await tap('#parcelTask .selected')
+   await check('toy '+width+' '+lang)
+   await tap('#windCard')
+   await tap('#windCard')
+   assert.equal(await p.locator('#letterSlider').inputValue(),'50')
+   const snap=()=>p.evaluate(()=>$('letterToy').toDataURL())
+   const before=await snap()
+   await tap('#turnCardR')
+   const turned=await snap()
+   assert.notEqual(turned,before)
+   await changeLanguage(p,'dialog','tap')
+   assert.equal(await p.locator('#letterSlider').inputValue(),'50')
+   assert.equal(await snap(),turned)
+   await p.evaluate(()=>guestKey(14))
+   assert.equal(await snap(),before)
+   await p.evaluate(()=>guestKey(0))
+   assert.equal(await p.locator('#letterSlider').inputValue(),'100')
+   if(width===320||width===844)await shot(width+'-'+lang)
+   await tap('#close')
+  }
+ }
+ const finished=await p.evaluate(answers=>{
+  let m=0
+  S.textSize=125;S.lang='en';S.deliveries=Array(10).fill(0);save()
+  for(const w of farLands)for(const r of w.rooms){
+   S.d=w.d;S.room=r.id;readParcel(r)
+   const choices=()=>[...document.querySelectorAll('#parcelTask button')]
+   if(choices().length!==3)throw Error('choices '+r.id)
+   const right=choices().find(b=>b.querySelector('span').textContent===answers[m])
+   if(!right)throw Error('missing answer '+r.id)
+   const pos=choices().indexOf(right)
+   for(let i=0;i<=pos;i++)guestKey(13)
+   if(!right.classList.contains('guestPick'))throw Error('wrong pad '+r.id+' '+m)
+   const handle=right.onclick
+   switchLanguage()
+   handle()
+   if(!$('parcelTask')||!choices()[pos]?.classList.contains('guestPick')||deliveryCount(w)!==r.j)throw Error('stale answer '+r.id)
+   guestKey(0)
+   if(deliveryCount(w)!==r.j+1||!$('letterView'))throw Error('no card '+r.id)
+   const stale=$('windCard').onclick
+   switchLanguage()
+   stale()
+   if($('letterSlider').value!=='100')throw Error('stale gear')
+   closePanel()
+   m++
+  }
+  return [m,S.money,S.receipts.length,S.deliveries]
+ },answers)
+ assert.deepEqual(finished,[30,30,0,Array(10).fill(3)])
+ await p.reload()
+ assert.ok(await p.evaluate(()=>!crew.on&&S.deliveries.every(n=>n===3)))
+ await tap('#gobag');await tap('#kiteShelf');await tap('[data-ribbon="15"]')
+ await tap('[data-toy="2"]')
+ await tap('#windCard');await shot('ending')
+ return [mode,'90 illustrated choices, 30 guest pad solutions, 12 large-type layouts, shelf and stale buttons']
+}

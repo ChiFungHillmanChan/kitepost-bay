@@ -1,0 +1,90 @@
+// Speak to a chosen friend, not to the whole plaza. Confirm the same
+// words to a different child do not fulfil a commission. A heart card
+// leaves the bag only after the player sends the chosen printed greeting.
+const assert=require('node:assert/strict')
+const {setup,inspect,ready}=require('./town-fixtures.cjs')
+module.exports=async p=>{
+ const {click,meet,change,state,close}=require('./town-request-paths.cjs')(p,'tap')
+ await setup(p,{calm:true,textSize:150},{items:{card:2},quests:{warm:{step:1,n:0}},bonus:90,told:5,moths:false})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const shot=k=>p.screenshot({path:dir+'/postcard-'+tag+'-'+k+'.png'})
+ const list=async()=>{
+  await click('#goSpeak')
+  await p.locator('#actions').getByRole('button',{name:'附近的朋友',exact:true}).tap()
+  await p.locator('[data-visit]').first().waitFor()
+ }
+ const action=name=>p.locator('#actions').getByRole('button',{name}).tap()
+ const status=()=>p.evaluate(()=>[S.town.items.card||0,S.town.kind,S.money,S.town.quests.warm.step,S.receipts.length])
+ const fit=async name=>{
+  const v=await p.evaluate(()=>[$('body'),...$('body').querySelectorAll('button')].filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>[el.id,el.textContent.slice(0,60)]))
+  if(v.length)await shot('overflow-'+name)
+  assert.deepEqual(v,[])
+  assert.equal(await p.locator('#body input,#body textarea,#body [contenteditable]').count(),0)
+ }
+ await p.evaluate(()=>{
+  window.outgoing=[]
+  for(const kind of ['say','gift'])players.on('me:'+kind,e=>outgoing.push([e.type,e.to,e.line,e.item||'']))
+ })
+ await p.setViewportSize({width:320,height:568})
+ await list()
+ const friend=p.locator('[data-visit]').filter({hasNotText:'果果'}).first()
+ const wrong=await friend.getAttribute('data-visit')
+ await friend.tap()
+ await click('#kidMore');await fit('more')
+ let count=0
+ for(let n=0;n<5;n++){
+  await p.locator('#lineTabs button').nth(n).tap()
+  await fit('group'+n)
+  count+=await p.locator('#lineGrid [data-phrase]').count()
+ }
+ assert.equal(count,40)
+ await click('[data-phrase="35"]')
+ assert.equal((await state('warm')).step,1)
+ await meet('warm')
+ assert.match(await p.locator('#title').innerText(),/果果/)
+ await click('#kidMore')
+ await p.locator('#lineTabs button').last().tap()
+ await change();await fit('talk');await shot('talk')
+ assert.match(await p.locator('.recipient').innerText(),/Nutty.*Computer friend/)
+ await change();await click('[data-phrase="35"]')
+ assert.equal((await state('warm')).step,2)
+ const words=await p.evaluate(()=>outgoing)
+ assert.equal(words.length,2);assert.deepEqual(words[0],['say',wrong,35,''])
+ assert.notEqual(words[0][1],words[1][1])
+ const id=words[1][1]
+ const card=async()=>{
+  await list()
+  await click('[data-visit="'+id+'"]')
+  await click('#kidCardChoice')
+  await p.waitForSelector('.heartPaper')
+ }
+ await card();await fit('card');await shot('card')
+ for(const n of [24,27,31,29]){
+  await click('[data-heart="'+n+'"]')
+  assert.equal(await p.locator('.heartPaper').getAttribute('data-print'),String(n))
+ }
+ await action('返回');await close()
+ assert.deepEqual(await status(),[2,0,30,2,0])
+ await card()
+ await p.setViewportSize({width:568,height:320})
+ await click('[data-heart="27"]')
+ await change();await fit('wide');await shot('wide')
+ assert.ok(await p.locator('[data-heart]').evaluateAll(all=>all.length===4&&all.every(el=>{const r=el.getBoundingClientRect();return r.width>=41&&r.height>=41&&r.bottom<=innerHeight&&r.top>=1})))
+ assert.match(await p.locator('.heartPaper p').innerText(),/You are amazing!/)
+ await p.setViewportSize({width:1320,height:830})
+ await change();await fit('full');await shot('preview')
+ await p.locator('#actions .primary').evaluate(b=>{window.stamp=b})
+ await action(/送出一張/)
+ await p.waitForSelector('.sentGift')
+ await p.evaluate(()=>{stamp.click();stamp.click()})
+ assert.deepEqual(await status(),[1,1,30,2,0])
+ assert.deepEqual(await p.evaluate(()=>outgoing.slice(2)),[['gift',id,27,'card']])
+ await p.waitForFunction(()=>[...document.querySelectorAll('.streetBubble:not(.mine)')].some(o=>o.textContent.includes('謝謝你')))
+ await shot('sent')
+ await p.reload();await ready(p)
+ assert.deepEqual(await status(),[1,1,30,2,0])
+ await card();await close()
+ assert.deepEqual((await inspect(p)).town.items,{card:1})
+ return '40 recipient-specific phrases, 2 receivers, 4 cards, 1 delivery, 1 kindness'
+}

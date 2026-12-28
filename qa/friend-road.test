@@ -1,0 +1,105 @@
+// Walk to all thirty stops. P1 wears a suit and a kite, P2 can craft too.
+// Use the public route, including the final walk through the shop and to its
+// host. Reusing a detached button cannot change the profile a second time.
+const assert=require('node:assert/strict')
+module.exports=async page=>{
+ const mode=await page.evaluate(()=>world.is3d?'3d':'pix')
+ await page.evaluate(()=>{
+  S.transitions=false;S.audio=false
+  S.nests=hideaways.map(a=>[...a.props.map(p=>p.wish),1])
+  S.deliveries=Array(10).fill(3);S.ribbon=6;S.mascot='suite'
+  crew.join('G')
+  if(!save())throw Error('setup')
+ })
+ const reach=await page.evaluate(()=>{
+  const check=(v,msg)=>{if(!v)throw Error(msg)}
+  const initial=JSON.stringify([S.money,S.receipts,S.nests,S.stamps,S.n,S.ribbon,S.mascot])
+  let steps=0,stops=0,picks=0
+  const follow=()=>{
+   if(travelTimer)$('skip').click()
+   for(let i=0;i<530&&target;i++){
+    const {x,z}=PAL,old=S.room
+    const m=advance(.05)
+    if(PAL.look){
+     PAL.follow(.05,steps*.05,m)
+     check(valid(PAL.x,PAL.z),'crossed solid '+S.d+' '+S.room)
+     if(old===S.room)check(clearStep(x,z,PAL.x,PAL.z)&&Math.hypot(x-PAL.x,z-PAL.z)<.52,'warp '+[x,z,PAL.x,PAL.z])
+     steps++
+    }
+   }
+  }
+  for(const a of hideaways){
+   if($('dayOut'))closePanel()
+   outings.book(a)
+   for(let j=0;j<3;j++){
+    check($('dayOut')&&outings.progress(a).length===j,'progress at '+a.id+j)
+    for(let i=j+1;i<3;i++)check(document.querySelector('[data-outing="'+i+'"]').disabled,'locked')
+    $('actions').lastElementChild.click()
+    follow()
+    const r=charmPlans[a.index].stops[j].id
+    check(S.room===r&&$('clipBench')&&PAL.look?.little===a.index,'arrival '+[a.id,j,S.room,S.pal,target?.o.id,$('title')?.innerText])
+    stops++
+    const buttons=$('clipBench').querySelectorAll('[data-clip]')
+    check(buttons.length===2,'pair')
+    const k=(a.index+j)%2
+    buttons[k].click()
+    const get=$('actions').lastElementChild.onclick
+    get()
+    const state=JSON.stringify(S)
+    get()
+    const code=outings.progress(a)
+    check(outings.progress(a).length===j+1&&code[j]===(k?'b':'a')&&state===JSON.stringify(S),'piece '+r)
+    picks++
+   }
+   $('putClip').click()
+   check(S.charm===a.id&&lifeStyle().charm?.i===a.index,'wear '+a.id)
+   const code=outings.progress(a)
+   outings.book()
+   document.querySelector('[data-outing="1"]').click()
+   follow()
+   document.querySelector('[data-clip="'+(a.index%2)+'"]').click()
+   $('actions').lastElementChild.click()
+   const revised=outings.progress(a)
+   check(code[0]===revised[0]&&code[1]!==revised[1]&&code[2]===revised[2],'edit '+a.id)
+   check(lifeStyle().charm.code===revised,'applied '+a.id)
+   closePanel()
+   // Only P2 is at the counter.
+   const desk=markers.find(m=>m.o.kind==='host').o
+   Object.assign(crew,{x:desk.front[0],z:desk.front[1]})
+   S.x=20;S.z=20.8
+   crew.interact();check($('clipWork'),'guest host '+a.id)
+   $('clipWork').click()
+   check($('clipBench'),'guest craft '+a.id)
+   $('actions').lastElementChild.click()
+   check(outings.progress(a)===revised,'same choice '+a.id)
+   $('joinWalk').click()
+   check(!PAL.look&&!S.pal,'send home '+a.id)
+  }
+  check(outings.total()===10,'count')
+  check(initial===JSON.stringify([S.money,S.receipts,S.nests,S.stamps,S.n,S.ribbon,S.mascot]),'ledger')
+  outings.book(hideaways[9]);$('joinWalk').click()
+  check(save(),'save')
+  return {stops,picks,steps}
+ })
+ assert.ok(reach.steps>550)
+ await page.reload()
+ const state=await page.evaluate(()=>[S.pal,S.charm,outings.total(),PAL.look?.little,crew.on])
+ assert.deepEqual(state,['aerie','aerie',10,9,false])
+ await page.evaluate(()=>{
+  const nope=(action,from)=>{
+   const before=JSON.stringify(S),orig=Storage.prototype.setItem
+   Storage.prototype.setItem=()=>{throw Error('quota')}
+   try{action()}finally{Storage.prototype.setItem=orig}
+   if(JSON.stringify(S)!==before||canSave||$('saveNote').hidden)throw Error('rollback '+from)
+   if(!save())throw Error('retry '+from)
+  }
+  outings.book();nope(()=>$('putClip').click(),'wear')
+  outings.book();nope(()=>$('joinWalk').click(),'invite')
+  outings.book();document.querySelector('[data-outing="1"]').click()
+  for(let i=0;i<300&&target;i++)advance(.067)
+  const old=S.trinkets[9][1]==='a'?0:1
+  document.querySelector('[data-clip="'+(1-old)+'"]').click()
+  nope(()=>$('actions').lastElementChild.click(),'choice')
+ })
+ return {mode,...reach}
+}

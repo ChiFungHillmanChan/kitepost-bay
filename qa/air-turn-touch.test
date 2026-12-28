@@ -1,0 +1,58 @@
+// Real controls from a fresh save, plus two interruption simulations.
+// Keep an old button from flight one and try it during flight two.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const output=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const tap=s=>p.locator(s).tap({timeout:6900})
+ const start=async n=>{await tap('#gomap');await tap('[data-zone="'+n+'"]');await tap('#actions .primary')}
+ const snap=id=>p.screenshot({path:output+'/abort-'+mode+'-'+id+'.png'})
+ const landed=()=>p.waitForFunction(()=>!travelTimer&&$('daybreak').hidden&&$('landfall').hidden)
+ const state=()=>p.evaluate(()=>[S.d,S.x,S.z,S.flights,S.tickets,S.money,S.receipts.length,!!target,music.dataset.track])
+ await landed()
+ await p.setViewportSize({width:320,height:568})
+ await tap('#help')
+ await tap('#size button:last-child')
+ if(await p.evaluate(()=>S.calm))await tap('#calm')
+ await tap('#close')
+ const before=await state()
+ await start(5)
+ await p.keyboard.press('p')
+ assert.equal(await p.locator('#holdFlight').innerText(),'Resume')
+ assert.equal(await p.locator('#backFlight').innerText(),'Go back')
+ await snap('phone')
+ const stale=await p.locator('#skip').elementHandle()
+ await tap('#backFlight');await landed()
+ assert.deepEqual(await state(),before)
+ await start(3)
+ await p.evaluate(()=>{
+  Object.defineProperty(document,'hidden',{configurable:true,value:true})
+  document.dispatchEvent(new Event('visibilitychange'))
+  delete document.hidden
+  document.dispatchEvent(new Event('visibilitychange'))
+ })
+ assert.equal(await p.locator('#holdFlight').innerText(),'Resume')
+ await stale.evaluate(b=>b.click());await stale.dispose()
+ assert.deepEqual(await state(),before)
+ await p.setViewportSize({width:568,height:320})
+ await tap('#skySettings')
+ await p.evaluate(()=>{$('backFlight').click();$('skip').click()})
+ assert.equal(await p.evaluate(()=>!!travelTimer&&preferences.open),true)
+ await tap('#preferences [data-language=zh]');await tap('#preferencesClose')
+ await snap('horizontal')
+ await tap('#holdFlight');await p.keyboard.press('p')
+ assert.equal(await p.locator('#holdFlight').innerText(),'繼續')
+ await p.reload();await landed()
+ assert.deepEqual(await state(),before)
+ assert.equal(await p.evaluate(()=>S.lang),'zh')
+ await p.setViewportSize({width:390,height:844})
+ await tap('#help');await tap('#calm');await tap('#close')
+ await start(2)
+ assert.equal(await p.locator('#backFlight').innerText(),'折返')
+ await tap('#backFlight');await landed()
+ assert.deepEqual(await state(),before)
+ await start(2);await p.keyboard.press('Escape');await landed()
+ assert.deepEqual(await p.evaluate(()=>[S.d,S.flights,S.tickets,S.money,S.receipts.length]),[2,1,{1:1},30,0])
+ return {mode,checks:'Pause, go back, stale flight, background, settings, rotate, reload, still return, Escape to land'}
+}
+

@@ -1,0 +1,88 @@
+// The two linked journeys start from a new slot. Each turn is a tap on a
+// sign or a dialog, including the mistakes, language changes and exit.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix'),out=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(out,{recursive:true})
+ const tap=s=>p.locator(s).tap({timeout:9300})
+ const pin=s=>tap('[data-pin="'+s+'"]')
+ const shot=id=>p.screenshot({path:out+'/flight-'+tag+'-'+id+'.png'})
+ const idle=()=>p.waitForFunction(()=>!target&&!modal.open&&!travelTimer&&$('landfall').hidden&&$('daybreak').hidden,null,{timeout:11700})
+ const at=async room=>{await idle();assert.deepEqual(await p.evaluate(()=>[S.room,valid(S.x,S.z)]),[room,true])}
+ const to=async key=>{await pin(key);await idle()}
+ const route=async word=>{for(const c of word)await to('flight'+c)}
+ const desk=async()=>{
+  await pin('chick')
+  await p.locator('#flightDesk').waitFor({timeout:8000})
+ }
+ const primary=()=>tap('#actions .primary')
+ const sw=()=>changeLanguage(p,'dialog','tap')
+ // Only preferences are preset. The game opens in Sunwharf with 30 Shells.
+ await p.setViewportSize({width:1428,height:868})
+ await p.evaluate(()=>{Object.assign(S,{audio:false,transitions:false,calm:true});save();refresh()})
+ try{
+  const oldWins=await p.evaluate(()=>S.excursions)
+  await tap('#gomap');await tap('[data-zone="4"]')
+  await primary();await at('')
+  await shot('arrive')
+  for(const [d,first,nest,last,start] of [[4,'dewCafe','petalNest','beeLanding','LLLLRRLLR'],[5,'moonCamp','novaNest','tailLaunch','RLR']]){
+   assert.equal(await p.evaluate(()=>S.d),d)
+   if(d===4){
+    await to(last)
+    await pin('flightL');await p.locator('#flightDesk').waitFor()
+    await shot('too-early');await primary()
+   }else await pin(first)
+   await at(first)
+   await desk();await sw();await shot('start-'+d)
+   await tap('#close')
+   // Extra taps on dew empty the jar at four. Every goal can be reached
+   // without a reset. Sun right and moon down are one and two turns.
+   await route(start)
+   assert.deepEqual(await p.evaluate(()=>{const v=S.fledglings[S.d-4];return [v.a,v.b,v.ready]}),d===4?[2,3,false]:[1,2,false])
+   await shot('awake-'+d)
+   await pin('archE');await at(nest)
+   await route(d===4?'RLL':'LRR')
+   await desk();await shot('dress-'+d)
+   await sw();await primary();await at(nest)
+   await pin('archE');await at(last)
+   await route('LLL')
+   assert.equal(await p.evaluate(()=>S.fledglings[S.d-4].trail),'LL')
+   await desk();await tap('#actions button:nth-child(2)')
+   assert.equal(await p.evaluate(()=>S.fledglings[S.d-4].trail),'L')
+   await sw();await tap('#close');await at(last)
+   await p.reload();await at(last)
+   assert.equal(await p.evaluate(()=>S.fledglings[S.d-4].trail),'L')
+   const score=()=>p.evaluate(()=>town.xp())
+   const startXP=(d-4)*23
+   assert.equal(await score(),startXP,'partial flight')
+   await route('RRL')
+   assert.equal(await score(),startXP+10,'first route')
+   await desk()
+   assert.deepEqual(await p.locator('[data-loop]:enabled').evaluateAll(es=>es.map(b=>b.dataset.loop)),['2'])
+   await tap('#close')
+   await route('RRLL')
+   assert.equal(await score(),startXP+20,'second route')
+   await route('RRLL')
+   assert.equal(await score(),startXP+23,'replay +3')
+   await desk();await sw();await shot('choose-'+d)
+   await tap('[data-loop="2"]');await at(last)
+   assert.equal(await score(),startXP+23,'preview pays nothing')
+   await to('exit');await at('')
+   await shot('fly-'+d)
+   if(d===4){await pin('trail');await at('')}
+  }
+  await p.reload();await at('')
+  assert.equal(await p.evaluate(()=>town.xp()),46)
+  assert.deepEqual(await p.evaluate(()=>[S.fledglings,S.excursions,S.money,S.receipts.length]),[[
+   {a:2,b:3,ready:true,color:2,shape:1,mask:36,last:2,trail:''},
+   {a:1,b:2,ready:true,color:1,shape:2,mask:36,last:2,trail:''}
+  ],oldWins,30,0])
+  await to('novaNest');await desk();await tap('.pilotBoard')
+  await p.locator('[data-square]').first().waitFor({timeout:6000})
+  await tap('#close');await at('novaNest')
+  await pin('archW');await at('moonCamp');await to('exit');await at('')
+  return tag+' · both flights, water spill and mirror taps, 6 doorways, 2 shared passages, languages, repeated turns, undo, reload, 4 routes, original board, no charges'
+ }catch(e){console.log(await p.evaluate(()=>[S.room,S.x,S.z,S.d,S.money,S.fledglings,$('title').textContent,markers.map(r=>r.b.dataset.pin)]));await shot('problem');throw e}
+}
+

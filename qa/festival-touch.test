@@ -1,0 +1,147 @@
+// One real visit from the chart, two different tools, simultaneous paths,
+// a failed write and repair, choice replacement, lantern calls, a PNG,
+// reload and the two different returns through the garden and the airport.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=s=>p.locator(s).tap({timeout:6700}),press=k=>p.keyboard.press(k)
+ const shot=async suffix=>{await p.waitForTimeout(130);await p.screenshot({path:'output/playwright/float-'+mode+'-'+suffix+'.png'})}
+ const wait=fn=>p.waitForFunction(fn,null,{timeout:15000})
+ const wallet=()=>p.evaluate(()=>[S.n,S.money,S.receipts,S.life.closet,S.life.drafts,S.islandWear,S.mascot])
+ const before=await wallet()
+ await p.evaluate(()=>{S.calm=true;S.transitions=false;S.audio=false;S.walkIn=true;crew.join('v')})
+ await press('x')
+ await tap('[data-port="7"]')
+ await tap('[data-sight="6"]')
+ await tap('#ticketVisit')
+ await wait(()=>!!currentField()?.float&&!target)
+ assert.deepEqual(await p.evaluate(()=>[S.room,crew.on]),['rime',true])
+ await shot('yard')
+ await press('q')
+ await shot('guide')
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await p.locator('#fairPick').inputValue(),'7')
+ await changeLanguage(p,'dialog','tap')
+ await tap('[data-hand="1"]')
+ await tap('[data-yard-tool="4"]')
+ await tap('[data-pin="tool0"]')
+ await wait(()=>festival.state().join()==='0,4')
+ await shot('team')
+ assert.equal(await p.evaluate(()=>festival.dress(crew.look(),1).propSet.i),9)
+ // Attempt to pick up the exact tool the other player holds.
+ await p.evaluate(()=>markers.find(m=>m.o.id==='tool0').fn(1))
+ assert.deepEqual(await p.evaluate(()=>festival.state()),[0,4])
+ const spill=async()=>{
+  const errors=await p.evaluate(()=>{
+   const wrong=[]
+   for(const el of document.querySelectorAll(modal.open?'#modal,#body,.yardGuide,.yardList,.yardGuide button,#floatSignals,#floatSignals button,#paradeArt':'#festivalBar,#festivalBar button,#roomExit,#duoTouch button')){
+    const b=el.getBoundingClientRect()
+    if(!b.width)continue
+    if(el.scrollWidth>el.clientWidth+2||b.x<-.5||b.right>innerWidth+.5)wrong.push([el.id||el.className,b.x,b.right,el.scrollWidth,el.clientWidth])
+    if(!modal.open&&!el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))wrong.push(['covered',el.id||el.className])
+   }
+   return wrong
+  })
+  assert.deepEqual(errors,[])
+ }
+ for(const [width,height] of [[320,568],[360,640],[568,320],[844,390],[1350,850]]){
+  await p.setViewportSize({width,height})
+  await p.evaluate(()=>{S.textSize=150;hud()})
+  if(width===320||width===568)await shot('team-'+width)
+  await spill()
+ }
+ // Walk both couriers to different floor switches without pausing the other.
+ await tap('[data-fit="1-1"]')
+ await tap('[data-fit="0-0"]')
+ await wait(()=>S.floats?.[1]==='10002')
+ assert.deepEqual(await p.evaluate(()=>festival.state()),[-1,-1])
+ const info=await p.evaluate(async()=>{
+  const check=(ok,name)=>{if(!ok)throw Error(name)}
+  const pin=id=>markers.find(v=>v.o.id===id).fn
+  const here=yardAt(S.d)
+  const doIt=(j,n,i)=>{pin('tool'+j)(i);pin('finish'+n)(i)}
+  const old=Storage.prototype.setItem
+  pin('tool1')(1)
+  const bad=pin('finish1')
+  const memo=saved
+  let refused=0
+  Storage.prototype.setItem=function(k,v){
+   if(k.startsWith(keyname+slot+'-')){refused++;throw Error('test full')}
+   return old.call(this,k,v)
+  }
+  try{bad(1)}finally{Storage.prototype.setItem=old}
+  await Promise.resolve()
+  check(refused&&!canSave&&saved===memo&&S.floats[1]==='10002'&&festival.state()[1]===1,'rollback')
+  check(!$('saveNote').hidden,'warning')
+  pin('finish1')(1)
+  check(S.floats[1]==='12002'&&canSave,'retry')
+  doIt(2,0,0)
+  doIt(3,1,1)
+  check(floatReady(here)&&S.floats[1]==='12122','full')
+  doIt(4,0,1)
+  bad(1)
+  check(S.floats[1]==='12121','refit or old switch')
+  pin('tool2')(0)
+  pin('tool2')(0)
+  check(festival.state()[0]===-1,'put down')
+  check(validFloats(S.floats)&&migrateProfile(JSON.parse(saved)).room===here.id,'valid')
+  for(const floats of [false,4,[],Array(10).fill('11113'),Array(10).fill('11222z')])check(!migrateProfile({...JSON.parse(saved),floats}),'bad design')
+  check(!migrateProfile({...JSON.parse(saved),d:6}).room,'wrong yard')
+  for(const yard of festivalPlans){
+   check(migrateProfile({...JSON.parse(saved),d:yard.d,room:yard.id}).room===yard.id,yard.id)
+  }
+  return {refused,parts:S.floats[1]}
+ })
+ await shot('sleigh')
+ await tap('[data-pin="festival"]')
+ await wait(()=>!!$('floatStage'))
+ await tap('[data-light="0-1"]')
+ assert.match(await p.locator('#floatStory').innerText(),/other/)
+ await press('a')
+ assert.ok(await p.locator('[data-light="0-0"]').isDisabled())
+ await changeLanguage(p,'dialog','tap')
+ assert.ok(await p.locator('[data-light="0-0"]').isDisabled())
+ await press('ArrowLeft')
+ assert.match(await p.locator('#floatStory').innerText(),/^1\/5/)
+ await p.setViewportSize({width:320,height:568})
+ await shot('lights-320');await spill()
+ await press('d');await press('ArrowRight')
+ await tap('[data-light="1-0"]');await tap('[data-light="0-0"]')
+ await p.setViewportSize({width:1350,height:850})
+ await p.evaluate(()=>{S.calm=false;S.textSize=100;translatePanel()})
+ await shot('lights')
+ await press('d');await press('ArrowRight')
+ await press('a');await press('ArrowLeft')
+ await wait(()=>!!$('floatPng'))
+ await shot('final')
+ const [png]=await Promise.all([p.waitForEvent('download',{timeout:4900}),tap('#floatPng')])
+ assert.equal(png.suggestedFilename(),'Kitepost-rime-12121.png')
+ await wait(()=>$('paradePhoto').lastElementChild?.complete)
+ assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#paradePhoto img')].map(c=>[c.naturalWidth,c.naturalHeight])),[[1280,720]])
+ await tap('#floatEncore')
+ await tap('#close')
+ await tap('#floatProgress')
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{S.textSize=150;hud();translatePanel()})
+ await spill()
+ await shot('guide-320')
+ await tap('#close')
+ await p.setViewportSize({width:1350,height:850})
+ await p.evaluate(()=>{S.textSize=100;S.lang='en';S.calm=true;save()})
+ assert.deepEqual(await wallet(),before)
+ await p.reload()
+ await wait(()=>!!$('floatProgress')&&$('daybreak').hidden)
+ assert.deepEqual(await p.evaluate(()=>[S.room,S.floats[1],crew.on,festival.state()]),['rime','12121',false,[-1,-1]])
+ await tap('#roomExit')
+ await wait(()=>S.room==='glacier')
+ assert.equal(await p.evaluate(()=>valid(S.x,S.z)&&Math.abs(S.x-yardAt(7).gate)<.01),true)
+ await p.keyboard.down('w')
+ await wait(()=>S.room==='rime')
+ await p.keyboard.up('w')
+ await p.evaluate(()=>{worldChart(6)})
+ await tap('[data-sight="2"]');await tap('#ticketVisit')
+ await wait(()=>S.room==='hospital'&&!travelTimer)
+ assert.deepEqual(await wallet(),before)
+ return {mode,...info}
+}

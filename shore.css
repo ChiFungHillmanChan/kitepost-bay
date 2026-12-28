@@ -1,0 +1,175 @@
+.coastWork{--metal:#326470;text-align:center;font-size:calc(16px * var(--reader));color:#57364a}
+.coastWork button{overflow-wrap:anywhere;min-width:0;min-height:43px}
+.shorePrompt{font-weight:700;line-height:1.4;text-align:left;margin:4px auto 14px}
+.bayChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.bayChoices button{display:flex;align-items:center;justify-content:flex-start;flex-direction:column;gap:7px;padding:10px}
+.bayChoices svg{width:76px;max-width:100%;height:auto}
+.paneGrid,.paneInk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:min(100%,288px);margin:auto}
+.paneGrid{border:5px solid #a76238;border-radius:12px;padding:5px;gap:4px 5px;background:linear-gradient(90deg,var(--metal) calc(50% - 2px),#ffe87a 0 calc(50% + 2px),var(--metal) 0)}
+.paneGrid button,.paneInk button{background:linear-gradient(133deg,transparent 16%,#ffffff77 16% 24%,transparent 24%),var(--glass);border-radius:6px;aspect-ratio:1;color:#352641;text-shadow:0 1px 0 #fff,1px 0 0 #fff,0 -1px 0 #fff,-1px 0 0 #fff;font-size:1rem;border:1px solid #694850;box-shadow:inset 0 -4px #0002;padding:0}
+.paneGrid button:focus-visible,.paneInk button:focus-visible{outline:4px solid #ffe482;outline-offset:-5px}
+.paneInk{grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,418px);gap:9px}
+.paneInk button{border-radius:50%}
+.paneInk button[aria-pressed=true]{outline:3px solid var(--metal);outline-offset:2px}
+.panePaint{font-weight:850;font-size:1em;margin:.6em}
+.paneTools{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:14px auto 5px}
+@media(max-width:525px){.paneInk{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,217px)}.bayChoices{grid-template-columns:repeat(2,minmax(0,1fr))}.bayChoices button{padding:5px}}
+
+
+#cardTableLink{display:inline-flex;justify-content:center;align-items:center;gap:7px;margin:9px auto 14px}
+.cardChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cardChoices button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px}
+.cardChoices small{font-size:.81em}
+.ticketVacant{width:70px;height:58px;max-width:100%;display:grid;place-items:center}
+.ticketVacant svg{height:100%;max-height:56px;max-width:100%;width:auto}
+.realCard{padding:7px;background:#fff9eb;border:2px solid #a75d43;border-radius:8px;box-shadow:0 3px 0 #b56f49;width:100%;margin:0 auto 8px}
+.wallCard>svg,.realCard>svg{width:100%;height:auto;display:block}
+#pins button.wallCard{width:clamp(57px,6vw,84px);height:auto;box-shadow:0 3px 1px #46182377,0 0 0 2px #6c3e2f;padding:3px;border-radius:2px;border:3px solid #cc853c;background:#fff9ee;display:block}
+#pins button.wallCard[hidden]{display:none}
+.cardCuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:5px 2px}
+.cardCuts button{padding:0;position:relative;aspect-ratio:var(--ratio);border-radius:8px;overflow:hidden;isolation:isolate}
+.cardCuts .postCut{display:block;position:absolute;inset:0;overflow:hidden}
+.cardCuts .postCut>svg{display:block;position:absolute;width:100%;height:100%;inset:0;overflow:hidden}
+.cardCuts button.settled{border-color:#188157}
+.cardCuts b{display:grid;place-items:center;position:absolute;inset:3px auto auto 3px;background:#fff3b0;min-width:1.42em;min-height:1.42em;border:1px solid #863b2d;border-radius:50%;padding:1px;color:#422a30;font-size:.86em}
+.cardCuts .settled b{border-color:#176445;background:#b6f2a7}
+.cardCuts [aria-pressed=true]{box-shadow:0 0 0 4px #fc8837;transform:translateY(-3px)}
+.cardCuts button.joinMe{border:4px dashed #fff244}
+.repairBar{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:16px auto 6px}
+@media(max-width:520px){.cardChoices{grid-template-columns:minmax(0,1fr)}.cardCuts{gap:5px}.cardCuts b{font-size:14px}}
+
+
+.shellBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-width:365px;margin:0 auto 10px;border-top:7px solid #b16539;padding-top:11px}
+.shellBar button{position:relative;display:flex;align-items:center;flex-direction:column;padding:6px 2px;font-size:.91em;background:#fffbe8;color:#663946}
+.shellBar button:before{content:"";position:absolute;width:4px;height:17px;background:#a45039;top:-16px;border-radius:3px}
+.shellBar svg{width:100%;height:auto;max-width:71px}
+.shellBar button.knock{background:#ffda60;outline:3px solid #8d4a1b}
+.chimeBeat{margin:.4em;font-size:1.09em;font-weight:800}
+@media(max-width:460px){.shellBar button{font-size:.77em}.shellBar strong{line-height:1.17}}
+
+.paperScales{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:23px;position:relative;margin:23px auto 32px}
+.paperScales:after{content:"";position:absolute;bottom:-13px;left:20%;width:60%;height:7px;border:1px solid #72492d;background:#278a79;border-radius:12px;transform:rotate(var(--angle));z-index:0}
+.paperScales:before{content:"";position:absolute;bottom:-19px;width:22px;height:22px;left:calc(50% - 11px);border-radius:50%;border:4px solid #a44b26;background:#ffc334;z-index:1}
+.parcelSide{transform:translateY(var(--drop));background:#fff4bc;border-radius:14px 14px 50px 50px;border:2px solid #b4662d;box-shadow:0 4px #e4963c;display:flex;flex-direction:column;align-items:center}
+.parcelSide>button{width:100%}
+.parcelSide>button[aria-pressed=true]{background:#14665d;color:white}
+.packetStock{background:#e9bf8c;border-bottom:5px solid #904d36;border-radius:10px}
+.packetRow{display:flex;align-items:flex-end;margin-top:auto;min-height:65px;gap:5px;padding:6px;flex-wrap:wrap;justify-content:center}
+.packetRow button{display:flex;flex-direction:column;align-items:center;padding:1px 3px;min-width:44px;font-weight:800}
+.packetRow svg{width:39px;height:32px}
+.weightResult{font-weight:bold;margin-bottom:.4em}
+@media(max-width:460px){.packetRow{gap:3px;padding:3px}.packetRow button{font-size:.8em;min-width:40px}.packetRow svg{width:33px}.paperScales{gap:10px}.parcelSide>button{padding:5px 1px}}
+
+.parcelMenu,.doughTools,.signalRack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;justify-content:center}
+.parcelMenu button,.signalRack button,.doughTools button{display:flex;align-items:center;flex-direction:column;padding:.3em .2em;min-width:0;gap:4px;justify-content:flex-start;overflow-wrap:anywhere}
+.parcelMenu svg,.signalRack svg,.doughTools svg{max-width:100%;height:auto}
+.postIt{background:repeating-linear-gradient(#fff6cf 0 calc(1.45em - 1px),#eacfac 0 1.45em);padding:10px 12px;margin:15px auto;border-left:7px solid #ffa44f;border-radius:6px}
+.postIt p{margin:0;line-height:1.45}
+.dispatchHint{font-weight:800;color:#8d380d}
+.signalRack button{border-color:var(--tint)}
+.signalRack span{font-size:2em;color:var(--tint);filter:drop-shadow(0 1px 1px #5b3548)}
+.figOven{text-align:center;color:#633c2d}
+.figOven p{margin:8px auto .7em;font-size:calc(16px * var(--reader));font-weight:700}
+.figOven .tray.bakeryLine{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:.33em auto}
+.bakeryLine span{display:inline-flex;width:min(53px,14%);height:auto}
+.bakeryLine span svg{width:100%;height:auto;display:block}
+.bakingSheet{background:#ffe4ac;display:flex;flex-wrap:wrap;justify-content:center;gap:7px;padding:13px 9px;border:4px solid #9d6445;box-shadow:inset 0 0 0 4px #b48055,0 3px #603d35;border-radius:15px}
+.bakingSheet button,.bakingSheet span{background:transparent;min-width:45px;min-height:45px;padding:0;border-radius:50%;display:flex;justify-content:center;align-items:center;box-shadow:none;border:2px solid transparent}
+.bakingSheet span{border:2px dashed #925730}
+.bakingSheet button[aria-pressed=true]{background:#fffbe3;border:2px solid #874638}
+.figOven #bake{display:flex;align-items:center;justify-content:center;gap:17px;margin:12px 0 4px;font-size:calc(20px * var(--reader))}
+#bake button{font-size:1.2em;min-width:50px;min-height:45px;line-height:1}
+.doughTools button[aria-pressed=true]{background:#246254;color:#fffce5;border-color:#133e34}
+.doughTools button{font-size:calc(15px * var(--reader));line-height:1.2}
+@media(max-width:460px){.doughTools button{font-size:calc(13px * var(--reader))}.figOven p{font-size:calc(14px * var(--reader))}.signalRack button{font-size:.78em}.bakingSheet{gap:5px}}
+
+/* A folded window taller than the puppets. The fold is empty space so
+   numbers, focus rings and touches stay on just one side of the mirror. */
+#pins .shoreCounter{background:#fff3c7;color:#693149;display:flex;align-items:center;gap:5px}
+#pins .shoreCounter span{display:flex;align-items:center;min-width:18px}
+#pins .shoreCounter span svg{width:22px;height:auto}
+#pins .shoreCounter:after{border-top-color:#fff3c7}
+#paperWindow{
+ width:min(100%,570px);margin:auto;font-size:calc(16px * var(--reader));
+ color:#543045;display:grid;gap:8px 14px;text-align:center;font-weight:750
+}
+.pearlOrder{margin:0;line-height:1.42}
+.pearlSky{border:3px solid #774043;border-radius:22px 22px 12px 12px;overflow:hidden;background:#384b84}
+.pearlSky>svg{width:100%;display:block}
+#paperWindow .lightTable{width:min(100%,318px);justify-self:center}
+.glassArtists{
+ display:flex;gap:10px;align-items:center;justify-content:center;font-size:.91em;
+ line-height:1.25;font-weight:bold;margin:0 auto 6px
+}
+.glassArtists b{flex:1;border-radius:12px;padding:3px;background:#ffdda7;color:#6c343b}
+.glassArtists b+b{background:#b5e2fc;color:#2a436b}
+#pierGlass{
+ --left:#603548;
+ background:linear-gradient(to right,#29586e 0 calc(50% - 3px),#fbc35d calc(50% - 3px) calc(50% + 3px),#29586e calc(50% + 3px) 100%);
+ padding:5px;border:4px solid #af633f;box-shadow:0 3px #623440;
+ display:grid;grid-template-columns:1fr 1fr 7px 1fr 1fr;gap:5px;border-radius:15px
+}
+#pierGlass button:nth-child(4n+3){grid-column:4}
+#pierGlass button{
+ min-width:0;min-height:44px;height:clamp(44px,6.25vh,55px);padding:0;
+ display:flex;align-items:center;justify-content:center;position:relative;
+ box-shadow:inset 0 4px #fff6,inset 0 -5px #1b224839;border:2px solid #482940;
+ border-radius:8px;color:#36283a;touch-action:manipulation;
+ background:linear-gradient(-45deg,transparent 56%,#ffffff57 56% 63%,transparent 63% 68%,#fff6 68% 70%,transparent 70%),var(--pane)
+}
+#pierGlass button b{font-size:.93em;background:#fffbe1;line-height:1.25;min-width:1.43em;border-radius:10px}
+#pierGlass button.dim{opacity:.38;filter:saturate(.63)}
+#pierGlass button.bright{opacity:1;filter:none;background:linear-gradient(#fff9b61f,#fff0),var(--pane);box-shadow:inset 0 0 0 3px #fff2a7}
+#pierGlass button:is(.finger,.pick,.guide,:focus-visible){outline:3px solid #fffdbb;outline-offset:-1px;z-index:1}
+#pierGlass button:is(.guide,:focus-visible){outline:4px dashed white;outline-offset:-4px}
+#pierGlass button i{position:absolute;font-size:14px;top:0;right:1px;background:#146554;color:white;border-radius:50%;width:18px;height:18px;font-style:normal}
+#pierGlass button.no i{background:#941c33}
+#lightReply{color:#105863;line-height:1.36;align-self:center;min-height:1.35em}
+#paperWindow.lit #lightReply{color:#953947}
+#paperWindow .pearlSpokes{transform-origin:center;transform-box:fill-box}
+#paperWindow .pearlPony{transform-origin:50% 100%;transform-box:fill-box}
+body:not(.calm) #paperWindow.lit .pearlSpokes{animation:litSpokes 9s linear infinite}
+body:not(.calm) #paperWindow.lit .pearlPony{animation:litHorse 1.48s ease-in-out infinite}
+@keyframes litSpokes{to{transform:rotate(-360deg)}}
+@keyframes litHorse{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(7deg)}}
+@media(min-width:568px) and (max-height:695px){
+ #paperWindow{grid-template-columns:1fr minmax(227px,1fr);align-items:center;max-width:100%;gap:5px 9px}
+ #paperWindow .lightTable{grid-column:2;grid-row:1/4}
+ #paperWindow .pearlOrder,#lightReply{grid-column:1}
+}
+@media(max-width:405px){
+ #paperWindow .glassArtists{font-size:.76em}
+ #pierGlass{gap:4px;padding:4px}
+ #paperWindow .pearlOrder{line-height:1.32}
+}
+@media(prefers-reduced-motion:reduce){
+ #paperWindow *{animation:none!important}
+}
+
+
+/* Keep the current half, its partner and the feedback in the same glance.
+   On short screens the hang button takes the place of the finished hint. */
+@media(max-height:760px),(max-width:425px){
+ #modal:has(#paperWindow) #body{padding:6px 9px 3px}
+ #modal:has(#paperWindow) #actions{gap:8px;justify-content:center;padding:6px 7px 11px}
+ #modal:has(#paperWindow) #actions button{padding:6px 9px}
+ #modal:has(#paperWindow) #actions :is(button.primary:disabled,button:first-child:disabled){display:none}
+ #paperWindow{gap:6px;font-size:calc(15px * var(--reader))}
+ #paperWindow :is(.pearlOrder,#lightReply){line-height:1.23}
+}
+@media(max-height:655px) and (max-width:567px){
+ #modal:has(#paperWindow){max-height:95dvh}
+ #paperWindow.folding .pearlOrder{position:absolute;clip-path:inset(100%);width:80%;height:1px;overflow:hidden}
+ #paperWindow .pearlSky{width:min(100%,241px);justify-self:center}
+ #paperWindow{gap:4px;font-size:calc(14px * var(--reader))}
+ #paperWindow .glassArtists{margin-bottom:4px}
+ #modal:has(#paperWindow) #actions button{font-size:.91em}
+}
+@media(min-width:568px) and (max-height:490px){
+ #paperWindow .pearlSky{width:min(100%,253px);justify-self:center}
+ #paperWindow{font-size:calc(14px * var(--reader));gap:4px 10px}
+ #paperWindow .glassArtists{font-size:.85em;margin-bottom:3px}
+ #pierGlass{padding:4px;gap:3px}
+ #modal:has(#paperWindow) #actions{padding-top:2px}
+}
+

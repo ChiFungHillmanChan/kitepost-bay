@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=async label=>{
+  await p.waitForFunction(()=>prevTime>0&&!document.querySelector('#daybreak:not([hidden]),#landfall:not([hidden])'))
+  await p.screenshot({path:'output/playwright/voyage-'+mode+'-'+label+'.png'})
+ }
+ p.on('pageerror',e=>console.error(e.stack))
+ await shot('start')
+ await p.locator('#worldMap').click()
+ await shot('chart')
+ await p.locator('[data-port="6"]').click()
+ await shot('ticket')
+ await p.locator('#actions .primary').click()
+ await p.locator('#skip').click()
+ assert.equal(await p.evaluate(()=>S.d),6)
+ await p.evaluate(()=>{S.transitions=false;crew.join('A')})
+ for(let d=6;d<16;d++){
+  await p.evaluate(d=>{Object.assign(S,{d,x:20,z:20.5,room:'',theta:0});stop();refresh()},d)
+  await shot(d)
+  for(let i of [0,1,2]){
+   await p.evaluate(i=>enterRoom(dayTrip().rooms[i].id),i)
+   await shot(d+'-'+i)
+  }
+  await p.evaluate(()=>enterRoom(hideaways[S.d-6].id))
+  await shot(d+'-3')
+ }
+ await p.setViewportSize({width:360,height:760})
+ await p.evaluate(()=>{S.textSize=150;S.lang='zh';enterRoom('hospital');$('skip')?.click()})
+ await shot('hospital-mobile')
+ await p.evaluate(()=>exitRoom())
+ await shot('forest-mobile')
+ await p.locator('#worldMap').click()
+ await shot('chart-mobile')
+ return mode
+}

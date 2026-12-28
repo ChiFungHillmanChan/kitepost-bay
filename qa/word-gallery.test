@@ -1,0 +1,35 @@
+// Art audit. Reuses the actual game resource; QA-only paper for viewing all
+// 53 images at play size. The interaction and target tests use the live UI.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.setViewportSize({width:1500,height:1416})
+ const rows=await p.evaluate(()=>{
+  S.transitions=false;S.audio=false;S.calm=true
+  const sheet=document.createElement('section')
+  sheet.id='qaWords'
+  sheet.style='position:fixed;inset:0;z-index:3000;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:#f2ddaf;padding:10px'
+  const cards=[]
+  for(let d=0;d<6;d++){
+   townLife.words(d)
+   for(const el of document.querySelectorAll('button[data-club^="learn"]')){
+    const i=+el.dataset.club.slice(5),s=el.lastElementChild.textContent
+    cards[i]=[d,s]
+   }
+  }
+  closePanel()
+  for(let i=0;i<53;i++){
+   const cell=document.createElement('article')
+   cell.style='display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff9e6;padding:6px;font:700 15px system-ui;border-radius:12px'
+   cell.innerHTML=wordArt(i)+'<span>'+i+'　'+cards[i][1]+'</span><small>'+districtName(cards[i][0])+'</small>'
+   if(cell.innerHTML.includes('undefined')||!cell.querySelector('svg'))throw Error('Art '+i)
+   sheet.appendChild(cell)
+  }
+  document.body.appendChild(sheet)
+  return cards
+ })
+ assert.equal(rows.length,53)
+ assert.equal(new Set(rows.map(row=>row[1])).size,53)
+ await p.locator('#qaWords').screenshot({path:'output/playwright/words-'+mode+'-chart.png'})
+ return rows
+}

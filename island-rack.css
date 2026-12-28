@@ -1,0 +1,108 @@
+/* Sunlit floorboards, a tasselled curtain and a row of numbered hooks. */
+#modal:has(#islandAtelier){width:min(792px,96vw)}
+#islandAtelier{font-size:calc(16px * var(--reader));overflow-wrap:anywhere;line-height:1.22}
+#islandAtelier button{padding:6px 10px;min-width:0;min-height:39px;font-size:.94em;border-radius:15px;line-height:1.13;scroll-margin:90px 0 20px}
+#islandAtelier button[aria-pressed=true]{background:#ffe08b;border-color:#613230;box-shadow:inset 0 0 0 3px #fff7ce,0 3px #b65a3d}
+#islandAtelier button[aria-pressed=false]{background:#fffdf3}
+#islandAtelier .pixelOutfit{image-rendering:pixelated}
+#islandAtelier .roleRail{display:grid;max-width:480px;align-items:center;margin:0 auto 12px;grid-template-columns:46px 1fr 46px;gap:7px}
+#islandAtelier .roleRail button{font-size:28px;height:42px;padding:0;border-radius:50%;background:#7ce5cb}
+.roleRail select,.roleDigits input{font:inherit;font-weight:800;min-width:0;width:100%;height:auto;min-height:43px;background:white;color:#423247;padding:5px 9px;border-radius:12px;text-align:center;border:2px solid #663b48}
+.roleRail select:focus-visible,.roleDigits input:focus-visible{outline:3px solid #125db6;outline-offset:2px}
+.roleTop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px;align-items:stretch}
+.roleStage{background:radial-gradient(ellipse at center top,#fffff6 0%,transparent 70%),linear-gradient(var(--lining) 69%,var(--thread) 69% 74%,#ffdf9c 74% 76%,#d78e56 76% 77%,#fdbb7a 77% 85%,#db8858 85% 86%,#ffc986 86%);z-index:0;display:flex;align-items:center;justify-content:center;position:relative;flex-direction:column;border-radius:40% 40% 23px 23px;border:3px solid var(--line);box-shadow:inset 0 0 0 4px #fff8d9,inset 0 0 0 7px var(--edge);padding:14px 12px 12px;overflow:hidden;min-height:258px}
+.roleStage:before,.roleStage:after{content:"";position:absolute;background:repeating-linear-gradient(90deg,#6d172645 0 5px,transparent 6px 14px),var(--edge);width:26%;top:0;bottom:28%;left:-16%;border-radius:0 0 80% 10%;z-index:-1;box-shadow:0 3px #fff7db,0 6px #6f3749;transform:rotate(8deg)}
+.roleStage:after{left:auto;right:-16%;transform:scaleX(-1) rotate(8deg)}
+#roleFigure{width:100%;max-width:264px;position:relative;margin:-10px auto -6px;display:grid;place-items:center}
+#roleFigure:before{content:"";position:absolute;left:9%;right:9%;height:14%;bottom:3%;border-radius:50%;background:#ffefb4;box-shadow:0 3px #c27444,inset 0 0 0 4px #e48064,inset 0 0 0 6px #fff9e8}
+#roleFigure canvas{display:block;width:100%;height:auto;position:relative;filter:drop-shadow(0 5px 2px #5427382b)}
+#islandAtelier .roleMoves,#islandAtelier .roleEdit{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;position:relative}
+.roleSide{display:flex;flex-direction:column;justify-content:space-around;gap:9px;min-width:0}
+#roleNow{display:grid;text-align:center;gap:2px;line-height:1.22}
+#roleNow b{font-size:1.27em;font-weight:900}
+#roleNow span{color:#10716a}
+.roleSlots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 6px}
+#islandAtelier .roleSlots button{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;font-size:.9em;padding:6px 2px}
+#islandAtelier #clasp0{grid-row:span 2;justify-content:center;font-size:1.02em}
+.roleSlots img,.roleSlots svg{max-width:90%;object-fit:contain}
+.palmDash{display:inline-grid;place-items:center;height:42px;width:42px;max-width:100%;font-size:1.27em}
+#islandAtelier .roleEdit button{font-size:.89em;padding:6px 9px}
+#islandAtelier #roleBook{background:#adebdf}
+#roleHangers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;padding:21px 2px 8px;position:relative;margin-top:12px}
+#roleHangers:before{content:"";position:absolute;top:0;height:7px;left:0;right:0;border-radius:10px;border:2px solid #663640;background:linear-gradient(#f5c078 55%,#b9653c 55%)}
+#islandAtelier #roleHangers button{position:relative;display:flex;align-items:center;flex-direction:column;min-width:0;padding:4px 5px 7px;font-size:.91em;font-weight:850;line-height:1.18}
+#roleHangers button:before{content:"";width:4px;height:17px;border-radius:8px;background:#ffbe4c;border:2px solid #67363d;position:absolute;top:-19px}
+.roleSample{width:100%;display:flex;justify-content:center;align-items:center;position:relative}
+.roleSample canvas,.roleSample svg,.roleSample img{display:block;width:100%;height:auto;max-width:125px;object-fit:contain}
+.roleTag{position:absolute;left:3px;top:2px;color:#873f2f;font-size:12px;z-index:1;font-weight:900;background:#fff9e4;padding:1px 3px;border-radius:8px}
+.roleTips{text-align:center;color:#185c60;font-size:.87em;padding-top:4px}
+#roleSpot{display:flex;align-items:center;gap:12px;justify-content:center;min-width:0;font-weight:900;width:100%;background:#d5f4ed;line-height:1.15;padding:1px 10px;border-radius:16px;overflow-wrap:anywhere;margin:10px 0 0}
+#roleSpot small{display:block;font-size:.81em;color:#10716a}
+#roleSpot b{font-size:1.5em;color:#10716a}
+#roleSpot img{min-width:0;display:block;width:62px;height:62px;object-fit:contain}
+#pairMenu #guestSet{min-width:0;max-width:100%}
+#roleNumbers{border-radius:18px;background:#fff;border:2px dashed #85503c;padding:9px 6px;display:grid;justify-items:center;gap:5px}
+#roleNumbers code{font-size:1.26em;font-weight:800;color:#0b6d69;text-align:center}
+.roleDigits{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:9px;margin-top:7px}
+#islandAtelier .buttonPair{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(42px,auto);margin:10px 0;gap:9px;align-items:center}
+#islandAtelier .recallRole,.roleToken{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:335px;width:100%;padding:3px 8px;place-items:center}
+.recallRole>*,.roleToken>*{max-width:100%;object-fit:contain}
+#islandAtelier h3{margin-bottom:5px}
+#islandAtelier [role=alert]{color:#892c29;background:#ffe2bd;border-radius:10px;padding:7px}
+#modal:has(#islandAtelier) #body{padding:12px 16px}
+@media(max-width:620px){
+ #islandAtelier{font-size:calc(14px * var(--reader))}
+ .roleTop{gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+ .roleStage{padding:15px 7px 13px;min-height:190px;max-height:315px;align-self:center;border-radius:38% 38% 19px 19px}
+ #islandAtelier #roleHangers{gap:9px 5px}
+ .roleSlots{gap:8px 4px}
+ .roleSlots img,.roleSlots svg{width:35px;height:33px}
+ #islandAtelier .roleEdit button,#islandAtelier .roleMoves button{padding:5px}
+ #islandAtelier .roleSlots button{padding:4px 1px}
+ #modal:has(#islandAtelier) #body{padding:10px}
+ #islandAtelier #roleHangers button{padding:4px}
+ .roleTag{font-size:11px}
+}
+@media(max-width:485px){
+ .roleTop{grid-template-columns:1fr}
+ .roleStage{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);width:100%;border-radius:25px;min-height:0;padding:7px 11px}
+ #roleFigure{max-width:166px;margin:0 auto}
+ #islandAtelier .roleMoves{display:grid;justify-content:center}
+ #islandAtelier .roleRail{margin-bottom:7px}
+ #islandAtelier .roleEdit{gap:5px}
+ #roleNow{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:center;gap:6px}
+ #roleNow b{font-size:1em}
+ #roleNow span{font-size:.89em}
+ #roleHangers{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px}
+ #roleHangers button:nth-child(n+4):before{display:none}
+ .roleSlots{grid-template-columns:repeat(auto-fit,minmax(min(3.9em,95px),1fr))}
+ #islandAtelier #clasp0{grid-row:auto}
+ .roleSlots img,.roleSlots svg{height:29px;width:30px}
+ .roleTag{font-size:11px}
+ #islandAtelier .recallRole{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:4px}
+ .recallRole>*{height:30px;object-fit:contain}
+ #islandAtelier .roleToken{gap:0;padding:2px}
+ #islandAtelier .roleDigits{grid-template-columns:1fr}
+ .roleDigits input{font-size:16px}
+ /* Put the native selector on its own line at large text sizes. */
+ #islandAtelier .roleRail{grid-template-columns:40px minmax(0,1fr) 40px}
+ .roleRail select{font-size:max(15px,.92em);padding:5px 2px}
+}
+@media(max-width:410px){
+ #islandAtelier .roleRail{grid-template-columns:1fr 1fr;gap:5px}
+ #islandAtelier .roleRail button{border-radius:15px}
+ #islandAtelier #roleIsland{grid-area:1/1/2/3}
+}
+.toolPip{border:2px solid #643441;border-radius:50%;padding:3px;display:block;background:#fffae4;image-rendering:pixelated;box-shadow:0 3px #623340}
+#propAct,#propAct span,#performRole{display:flex;flex-wrap:wrap;align-items:center;gap:7px;justify-content:center}
+#propAct{margin:11px auto 4px;background:#d4f6d7;padding:4px 13px}
+#propAct span{line-height:1.15}
+#propAct img,#performRole img{image-rendering:pixelated}
+#islandAtelier .roleTips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;line-height:1.19}
+#islandAtelier #performRole{background:#cbf1dc;padding:1px 10px;min-height:41px}
+#islandAtelier #performRole[aria-pressed=true]{background:#14675d;color:#fffdf0}
+@media(max-height:520px){#islandAtelier #performRole img{width:30px;height:30px}}
+#islandAtelier #seatRole[aria-pressed=true]{background:#ffde75}
+@media(min-width:486px) and (max-width:695px){
+ #islandAtelier .roleStage{max-height:none}
+}

@@ -1,0 +1,72 @@
+// All 53 public visits from a new slot. The curriculum is independent of the
+// game. The UI must actually offer the target in the right neighbourhood.
+const assert=require('node:assert/strict')
+const {ready,range}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(20000)
+ await ready(p)
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=k=>p.screenshot({path:(process.env.KITEPOST_SEQUENCE||'output/playwright')+'/words-day-'+tag+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap()
+ const hit=k=>tap('[data-club="'+k+'"]')
+ const flip=()=>changeLanguage(p,'dialog','tap')
+ const names='mailbox|awning|bench|mint|menu|blanket|bell|flag|rope|fence|waterwheel|pump|pear|basket|cloth|stone|mist|ruler|arch|gate|hut|pool|sand|shade|ticket|railing|path|map|deck|wall|slope|hill|porch|album|telescope|spool|rabbit|fox|bear|otter|turtle|paw print|builder|traveller|post office|bakery|cottage|job centre|wheel|carousel|boat|blossom|star'.split('|')
+ const zh='信箱 雨篷 長椅 薄荷 餐牌 毯子 鈴鐺 旗幟 繩子 圍欄 水車 水泵 梨子 籃子 布料 石頭 霧氣 尺子 拱門 閘門 小屋 水池 沙子 陰涼處 門票 欄杆 小徑 地圖 平台 石牆 斜坡 山丘 門廊 相簿 望遠鏡 線軸 兔子 狐狸 熊 水獺 烏龜 爪印 建築工人 旅行家 郵局 麵包店 小木屋 職業中心 摩天輪 旋轉木馬 小船 花朵 星星'.split(' ')
+ const zones=range(53).map(i=>i<36?Math.floor(i/9):[0,0,0,1,2,3,0,0,0,0,0,0,2,2,2,4,5][i-36])
+ const score=()=>p.evaluate(()=>[S.money,town.xp(),S.receipts.length,town.stats()[0],S.found.length,S.n,!!lifeStyle().avatar.pacifier])
+ const street=()=>p.waitForFunction(()=>!modal.open&&!target&&!travelTimer&&$('daybreak').hidden&&$('landfall').hidden)
+ await tap('#help')
+ if(await p.evaluate(()=>S.audio))await tap('#audio')
+ if(!await p.evaluate(()=>S.calm))await tap('#calm')
+ await tap('[data-language=zh]')
+ await p.locator('#settings').getByRole('button',{name:'150%',exact:true}).tap()
+ await tap('#close')
+ const go=async d=>{
+  await street()
+  await tap('#bayLife');await hit('tab0');await hit('zone'+d)
+ }
+ const data=[]
+ const take=async(i,again=false)=>{
+  await hit('learn'+i)
+  assert.equal(await p.locator('.wordTask b').first().innerText(),zh[i],i)
+  assert.equal(await p.evaluate(()=>S.d),zones[i])
+  const buttons=p.locator('.guessRow button'),order=await buttons.allInnerTexts()
+  const overflow=await p.evaluate(()=>[modal,$('body'),...modal.querySelectorAll('.wordTask,.guessRow,.guessRow button')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+3).map(e=>[e.className,e.clientWidth,e.scrollWidth]))
+  if(overflow.length)await shot('width-'+i)
+  assert.deepEqual(overflow,[],names[i]+' at 150%')
+  assert.equal(new Set(order).size,3)
+  assert.ok(order.includes(names[i]),i+' '+order)
+  if([3,19,29,37,51,52].includes(i)){
+   await buttons.nth((order.indexOf(names[i])+1)%3).tap()
+   await flip()
+   assert.deepEqual(await buttons.allInnerTexts(),order)
+   await shot('retry-'+i)
+  }
+  await p.locator('.guessRow').getByRole('button',{name:names[i],exact:true}).tap()
+  await p.locator('.useWord').waitFor()
+  if(!again)data.push(i)
+  const n=data.length
+  assert.deepEqual(await score(),[30+n,2*n,n,n,0,0,n<45],names[i])
+  if(n===45||n===53)await shot('earned-'+n)
+  assert.ok((await p.locator('#title').innerText()).includes(names[i]))
+ }
+ const sizes=[[1040,734],[390,844],[812,375],[1350,850],[320,568],[1024,768]]
+ for(const [zone,[width,height]] of sizes.entries()){
+  await p.setViewportSize({width,height})
+  await go(zone)
+  const expected=range(53).filter(i=>zones[i]===zone)
+  assert.deepEqual(await p.locator('[data-club^=learn]').evaluateAll(bs=>bs.map(b=>+b.dataset.club.slice(5))),expected)
+  for(const [j,i] of expected.entries()){
+   if(j)await tap('#actions button:first-child')
+   await take(i)
+  }
+  await tap('#close');await street();await p.reload();await ready(p)
+  assert.deepEqual(await p.evaluate(()=>S.club.words),data)
+  console.log(zone,data.length,await score())
+ }
+ await go(0);await take(0,true);await flip();await tap('#close')
+ await street();await p.reload();await ready(p)
+ assert.deepEqual(await score(),[83,106,53,53,0,0,false])
+ return [tag,'all 53 bindings through the responsive word book, 6 districts, review, level 5 and no story unlock needed',data]
+}

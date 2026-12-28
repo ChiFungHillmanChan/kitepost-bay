@@ -1,0 +1,21 @@
+
+#body .findScene.specimen{width:min(99%,338px);height:min(35vh,249px);touch-action:none}
+#body #specimen{touch-action:pan-y;cursor:pointer}
+#body #specimen .findScene{cursor:grab}
+#body #specimen:active .findScene{cursor:grabbing}
+#body .findScene .cover{transform-origin:center;transform-box:fill-box;transition:transform .49s cubic-bezier(.23,.84,.29,1.06),opacity .38s}
+#body .findScene .prize{opacity:.86;transform:translate(0px,6px) scale(.72);transition:transform .48s cubic-bezier(.21,.83,.44,1.23),opacity .18s}
+#body .findScene .handleHint{transform-box:fill-box;opacity:.98;transition:opacity .14s}
+#body :is(.peeking,.uncovered) .handleHint{opacity:0}
+#body .findScene.peeking .cover{transition:none;opacity:calc(1 - var(--travel) * .38);transform:translate(calc(var(--travel) * var(--mx)),calc(var(--travel) * var(--my))) rotate(calc(var(--travel) * var(--rot)))}
+#body :is(.uncovered .findScene,.findScene.uncovered) .cover{transform:translate(var(--mx),var(--my)) rotate(var(--rot));opacity:.19}
+#body :is(.uncovered .findScene,.findScene.uncovered)[data-motion=hinge] .cover{transform-origin:top;transform:perspective(177px) rotateX(144deg)}
+#body :is(.uncovered .findScene,.findScene.uncovered):is([data-motion=page],[data-motion=gate],[data-motion=fold]) .cover{transform-origin:left;transform:translateX(-25px) rotateY(103deg)}
+#body :is(.uncovered .findScene,.findScene.uncovered)[data-motion=fold] .cover{transform-origin:right;transform:rotateY(-120deg)}
+#body :is(.uncovered .findScene,.findScene.uncovered)[data-motion=press] .cover{transform:scale(.56)}
+#body :is(.uncovered .findScene,.findScene.uncovered)[data-motion=flip] .cover{transform:translateY(-46px) rotateX(138deg)}
+#body :is(.uncovered .findScene,.findScene.uncovered)[data-motion=leaf] .cover{transform-origin:left}
+#body :is(.uncovered .findScene,.findScene.uncovered)[data-motion=strip] .cover{transform:translate(21px,0) scaleX(1.43)}
+#body :is(.uncovered .findScene,.findScene.uncovered) .prize{opacity:1;transform:translateY(5px) rotate(-5deg) scale(1.53);filter:drop-shadow(2px 3px 0 #38283c39)}
+#inspect{font-size:calc(17px * var(--reader));text-align:left;margin:12px auto 2px;max-width:38ch}
+@media(max-width:445px){#body #specimen .findScene{width:93%;height:min(27vh,211px)}#inspect{font-size:calc(15px * var(--reader))}}

@@ -1,0 +1,65 @@
+// Seven observations around a blink and the observatory's moving parts.
+// Draw every intermediate pose. The sources for the crops are the real
+// browser canvases without HUD elements. Each scene keeps the same camera.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ await p.setViewportSize({width:1350,height:850})
+ const data=await p.evaluate(()=>{
+  const mode=world.is3d?'3d':'pix',w=167,h=139
+  const a=document.createElement('canvas'),page=$('world')
+  a.width=w*7;a.height=h*12
+  const c=a.getContext('2d'),t0=4*Math.PI/1.454
+  const points=[-44,-12,-5,0,4,13,39],passed=new Set(),quiet=[]
+  let frames=0
+  for(const [j,[d,sky]] of [[4,0],[5,0],[5,1],[5,2]].entries()){
+   stop()
+   Object.assign(S,{d,x:20.098,z:16.1,room:'',theta:0,detail:true,calm:false,labels:true,lang:'zh',audio:false,transitions:false,novaSky:sky,
+    fledglings:[{a:2,b:3,ready:true,color:1,shape:1,trail:'L',last:2,mask:7},{a:1,b:2,ready:true,color:2,shape:2,trail:'RL',last:5,mask:37}],
+    excursions:[3,3],shores:[['120012201','012120201','0123123023013012'],[3,6,2]]
+   })
+   refresh();world.resize()
+   const sx=page.width/innerWidth,sy=page.height/innerHeight
+   const framesAt=new Map()
+   for(let f=points[0];f<=points.at(-1);f++){
+    const t=t0+f/60
+    world.draw(t,false);frames++
+    if(!points.includes(f))continue
+    const pose=islandRoofs.face(t,false)
+    const col=points.indexOf(f)
+    if(pose.blink>.998)passed.add('close')
+    if(pose.blink<.005)passed.add('open')
+    for(let i=0;i<3;i++){
+     const x=[7,20,33][i]
+     const y=world.is3d?d===4?[5.593,4.61,6.254][i]:[5.892,7.774,6.706][i]:d===4?[6.705,3.878,7.039][i]:[7.243,8.714,7.665][i]
+     const r=world.project(x,y,world.is3d?d===4&&i===1?10.221:i===1?7.716:10.291:i===1?11:13)
+     const u=Math.round(Math.max(0,Math.min(innerWidth-w,r[0]-w/2))),v=Math.round(Math.max(0,Math.min(innerHeight-h,r[1]-h/2)))
+     const row=j*3+i
+     const stamp=[u,v].join(':')
+     if(framesAt.has(row)&&framesAt.get(row)!==stamp)throw Error('fixed camera moved')
+     framesAt.set(row,stamp)
+     c.drawImage(page,u*sx,v*sy,w*sx,h*sy,w*col,h*row,w,h)
+     c.fillStyle='#ffcd88';c.fillRect(w*col,h*row,1,h);c.fillRect(w*col,h*row,w,1)
+    }
+   }
+   const face=islandRoofs.face(t0,true)
+   quiet.push(JSON.stringify(face)===JSON.stringify(islandRoofs.face(t0+4,true))&&face.blink===0)
+  }
+  const moves=[]
+  for(let y=0;y<12;y++){
+   const cols=points.map((_,u)=>c.getImageData(u*w+6,y*h+6,w-12,h-12).data)
+   let count=0
+   for(let i=0;i<cols[0].length;i+=4)if(cols.some(a=>Math.abs(a[i]-cols[0][i])+Math.abs(a[i+1]-cols[0][i+1])+Math.abs(a[i+2]-cols[0][i+2])>21))count++
+   moves.push(count)
+  }
+  return {sheet:a.toDataURL().split(',')[1],frames,quiet,moves,mode,passed:[...passed]}
+ })
+ fs.writeFileSync(dir+'/flight-reel-'+data.mode+'.png',Buffer.from(data.sheet,'base64'))
+ delete data.sheet
+ console.log(data)
+ assert.equal(data.frames,336)
+ assert.equal(data.quiet.filter(Boolean).length,4)
+ assert.equal(data.passed.length,2)
+ assert.ok(data.moves.every(n=>n>=10))
+}

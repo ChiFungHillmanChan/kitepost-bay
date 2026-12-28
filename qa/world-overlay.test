@@ -1,0 +1,41 @@
+// Check target centres after the two camera modes settle. The initial spawn,
+// all 40 rooms, 10 trails and 10 parade workshops, both languages and the walking HUD share the same overlay.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const fails=[]
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ const sizes=[[320,568],[568,320],[360,640],[844,390],[1280,800]]
+ for(const [width,height] of sizes){
+  await p.setViewportSize({width,height})
+  const states=await p.evaluate(()=>{
+   S.calm=true;S.textSize=150;S.transitions=false;crew.join('k')
+   let fail=[]
+   const hits=(scene)=>{
+    world.draw(performance.now()/1000,false)
+    updateMarkers(false)
+    updateMarkers(false)
+    for(const el of [...$('hud').querySelectorAll('button'),...$('pins').querySelectorAll('.fieldSign,.fieldMark,.portDoor,.counter,.exit,.parcelPin,.trail,.twinPad')]){
+     const rect=el.getBoundingClientRect()
+     if(!rect.width||!rect.height)continue
+     const id=el.id||el.dataset.pin||el.dataset.second
+     const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)
+     if(!el.contains(hit))fail.push([scene,id,'covered by',hit?.closest('button')?.dataset.pin||hit?.closest('button')?.id||hit?.tagName])
+    }
+   }
+   for(const w of farLands){
+    for(const r of [null,...w.rooms,hideaways[w.d-6],fieldPaths[w.d-6],yardAt(w.d)]){
+     Object.assign(S,{d:w.d,room:r?.id||'',x:20,z:20})
+     for(const lang of ['en','zh']){
+      S.lang=lang;refresh();hits((S.room||w.id)+'-'+lang)
+     }
+    }
+   }
+   return fail
+  })
+  console.log(mode,width,states.length,JSON.stringify(states.slice(0,12)))
+  fails.push(...states)
+ }
+ assert.deepEqual(fails,[])
+ return {mode,scenes:70,languages:2,layouts:sizes.length}
+}

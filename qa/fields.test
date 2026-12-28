@@ -1,0 +1,130 @@
+// The field journal must be completable by walking. All profile and quota
+// changes in this file live only in the throwaway offline context.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const stamp='output/playwright/sketch-'+mode+'-'
+ const press=s=>p.keyboard.press(s),click=s=>p.locator(s).click({timeout:6000})
+ const wait=f=>p.waitForFunction(f,null,{timeout:12500})
+ const wallet=()=>p.evaluate(()=>[S.money,S.n,S.receipts,S.found,S.life.drafts,S.life.closet])
+ const before=await wallet()
+ await p.evaluate(()=>{S.transitions=false;S.audio=false})
+ await press('x')
+ await click('[data-port="6"]');await click('#trailTicket')
+ await changeLanguage(p,'dialog')
+ assert.equal(await p.locator('#fieldPick').inputValue(),'6')
+ await click('#fieldNext')
+ await changeLanguage(p,'dialog')
+ assert.equal(await p.locator('#fieldPick').inputValue(),'7')
+ await click('#fieldBack');await click('#actions .primary')
+ await click('#skip')
+ await wait(()=>currentField()?.index===0&&!target&&!modal.open)
+ await click('[data-pin="hollow-0"]')
+ await wait(()=>!!$('fieldFocus'))
+ await click('[data-sketch="1"]')
+ await changeLanguage(p,'dialog')
+ assert.equal(await p.locator('.wrong').count(),1)
+ await click('#actions button:last-child')
+ await changeLanguage(p,'dialog')
+ assert.equal(await p.locator('.guide').getAttribute('data-sketch'),'0')
+ await p.screenshot({path:stamp+'hint.png'})
+ await click('.guide')
+ assert.equal(await p.evaluate(()=>town.xp()),10)
+ await changeLanguage(p,'dialog');await changeLanguage(p,'dialog')
+ assert.equal(await p.evaluate(()=>town.xp()),10)
+ await click('#actions button:nth-child(2)')
+ await click('[data-thread="1"]')
+ await click('#actions .primary')
+ assert.ok(await p.evaluate(()=>S.life.drafts[1].p.join()===fieldPixels(lensNotes['hollow-0']).join()))
+ await p.getByRole('button',{name:'Undo',exact:true}).click()
+ assert.deepEqual(await wallet(),before)
+ await click('#close')
+ await click('[data-pin="hollow-0"]')
+ await click('[data-sketch="0"]')
+ assert.equal(await p.evaluate(()=>town.xp()),13,'a second identification')
+ await click('#close')
+ const report=await p.evaluate(async()=>{
+  const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+  const validBase=newProfile()
+  for(const bad of [false,0,{},['bad'],['hollow-0','hollow-0'],['__proto__'],[['hollow-1']]])check(migrateProfile({...validBase,sightings:bad})===null,'bad sighting '+JSON.stringify(bad))
+  for(const path of fieldPaths){
+   check(migrateProfile({...validBase,d:path.d,room:path.id}).room===path.id,'saved trail '+path.id)
+   check(!migrateProfile({...validBase,room:path.id}).room,'wrong island')
+  }
+  const rows=Object.values(lensNotes).map(o=>o.rows.split('/'))
+  check(rows.every(lines=>lines.length===8&&lines.every(row=>/^[.0-9wk]{8}$/.test(row))),'engraving grid '+JSON.stringify(rows.filter(lines=>lines.some(x=>x.length!==8))))
+  const designs=Object.values(lensNotes).map(o=>fieldPixels(o).join())
+  check(new Set(designs).size===30,'distinct animal patches')
+  const go=id=>{
+   walkTo(id)
+   for(let j=0;j<200&&target;j++)advance(.09)
+   check(!target,'slow '+id)
+  }
+  const reach=()=>{
+   const nodes=new Set()
+   for(let v=0;v<65;v++)for(let u=0;u<81;u++)if(valid(u/2,v/2))nodes.add(v*81+u)
+   const seed=40+46*81,seen=new Set([seed])
+   check(nodes.has(seed),'spawn')
+   for(const i of seen)for(const delta of [81,-1,-81,1])if(nodes.has(i+delta))seen.add(i+delta)
+   check(seen.size===nodes.size,'stranded '+S.room+' '+[...nodes].filter(n=>!seen.has(n)).slice(0,6))
+   for(const m of markers){
+    const [x,z]=approach(m.o),end=path(x,z).at(-1)
+    check(valid(x,z)&&end?.[0]===x&&end[1]===z,'unreachable '+m.o.id)
+   }
+   return seen.size
+  }
+  let checked=0
+  exitRoom()
+  crew.join('T')
+  for(const v of fieldPaths){
+   travel(v.d);$('skip')?.click()
+   const gate=markers.find(a=>a.o.id===v.id)
+   const [x,z]=fieldSign(v).front
+   check(valid(x,z)&&!!threshold(gate.o),'gate '+v.id)
+   go(v.id)
+   check(S.room===v.id&&valid(S.x,S.z)&&crew.on&&valid(crew.x,crew.z),'entry '+v.id)
+   checked+=reach()
+   for(const n of v.notes){
+    go(n.id)
+    check(modal.open&&$('fieldFocus')&&distance(n)<3.1,'camera '+n.id)
+    const button=()=>document.querySelector('[data-sketch="'+n.i+'"]')
+    const size=S.sightings?.length||0,owned=observed(n)
+    if(n.id==='hollow-1'){
+     save()
+     const savedState=JSON.stringify(S),old=Storage.prototype.setItem,click=button().onclick
+     Storage.prototype.setItem=function(key,val){
+      if(key.startsWith(keyname+slot+'-'))throw Error('quota')
+      return old.call(this,key,val)
+     }
+     try{click();await Promise.resolve()}finally{Storage.prototype.setItem=old}
+     check(!canSave&&!$('saveNote').hidden&&JSON.stringify(S)===savedState,'failed sketch rollback')
+     click()
+     check(!observed(n),'stale failed sketch')
+     save();go(n.id)
+    }
+    const select=button().onclick
+    select();select()
+    check(S.sightings.length===size+!owned&&observed(n)&&modal.open,'paid twice '+n.id)
+    closePanel()
+   }
+   check(fieldCount(v)===3,'incomplete '+v.id)
+   go('exit')
+   check(!S.room&&valid(S.x,S.z)&&Math.abs(S.x-x)<.001&&S.z===z,'landed '+v.id)
+  }
+  fieldJournal(15)
+  return [checked,fieldPaths.length,S.sightings.length]
+ })
+ assert.ok(report[0]>15000)
+ assert.deepEqual(report.slice(1),[10,30])
+ assert.deepEqual(await wallet(),before)
+ await click('[data-note="2"]')
+ await click('#actions .primary');await wait(()=>!!$('fieldFocus'))
+ await p.reload()
+ await wait(()=>S.sightings?.length===30&&currentField()?.id==='firepit'&&valid(S.x,S.z))
+ await press('b')
+ await click('#fieldBook')
+ await p.screenshot({path:stamp+'journal.png'})
+ assert.equal(await p.locator('.fieldSlots button.seen').count(),3)
+ return report
+}

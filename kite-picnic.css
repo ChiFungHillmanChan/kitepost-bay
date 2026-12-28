@@ -1,0 +1,56 @@
+.picnicDay{font-size:calc(16px * var(--reader));line-height:1.35;text-align:center}
+.picnicDay button{font-size:1em;min-width:0;overflow-wrap:anywhere;white-space:normal;padding:8px 5px;min-height:46px;line-height:1.24;margin:0;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+.picnicDay button svg{max-width:100%;height:auto}
+.picnicDay small{font-size:.86em;font-weight:650;display:block;color:#395575}
+.picnicDay .dayPrompt{margin:8px auto 14px;line-height:1.37;font-weight:750}
+.dotLetter,.dayGuide,.dayParcel{padding:14px;background:#ffefbe;border:2px solid #db9a52;border-radius:18px;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:14px;text-align:left}
+.dotLetter{background:repeating-linear-gradient(132deg,#ed5649 0 12px,#fff5d9 12px 24px,#4787b8 24px 36px,#fff5d9 36px 48px);border:0;box-shadow:inset 0 0 0 1px #b26839;position:relative;isolation:isolate;padding:19px 20px}
+.dotLetter:before{position:absolute;content:"";inset:7px;background:#fff6dd;z-index:-1;border-radius:13px}
+.dotLetter small{text-align:right}
+.dotLetter>svg,.dayGuide>svg{flex:none;max-width:28%;height:auto}
+.dayRow{display:grid;gap:9px;grid-template-columns:repeat(3,minmax(0,1fr));margin:10px auto 15px}
+.dayRow.twoLeft,.dayRow.shelfList{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dayRow.dayFood,.dayRow.dayFour{grid-template-columns:repeat(4,minmax(0,1fr))}
+.picnicDay button[aria-pressed=true]{background:#ffe49f;box-shadow:inset 0 0 0 2px #cc681d,0 3px #7f3a29;position:relative}
+.picnicDay button[aria-pressed=true]:after{content:"✓";font-size:15px;background:#166454;color:#fffef4;position:absolute;right:1px;top:1px;width:19px;height:19px;line-height:19px;border-radius:50%}
+.dayFlags button,.hostList button,.dayRow.dayFood button,.dayThree button,.dayFour button{flex-direction:column}
+.dayFlags img{width:min(100%,92px);height:101px;object-fit:contain}
+.dayReply{padding:9px 12px;background:#dcf4ee;border:2px solid #93caba;color:#1c5a4d;border-radius:12px;font-weight:700;margin:9px auto}
+.dayReply.correction{background:#ffe5c4;border-color:#f1a467;color:#86311b}
+.dayParcel{justify-content:space-between;margin:6px 0 15px;gap:9px}
+.dayParcel>img{width:26%;height:auto;max-width:91px}
+.dayHost{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;max-width:28%}
+.dayHost svg{max-width:100%;height:auto}
+.knotRow,.dayMats,.dayRope,.dayWind,.dayWeather{display:flex;justify-content:center;align-items:center;gap:5px;margin:12px auto}
+.dayWind svg{width:min(40%,146px);flex:none}
+.dayWeather svg{max-width:18%;height:auto}
+.dayMats>div,.knotRow>div,.dayRope>div{border:2px solid #91b4d7;line-height:1.14;background:#fff8e8;border-radius:11px;padding:6px 3px;flex:1;min-width:0;max-width:145px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.dayMats>div{max-width:214px;min-height:79px}
+.dayMats small,.knotRow small{width:100%;overflow-wrap:anywhere}
+.dayMats svg{width:30%;max-width:42px;height:auto}
+.knotRow svg,.dayRope svg{width:min(90%,41px);height:auto}
+.dayRope{position:relative;isolation:isolate}
+.dayRope:before{content:"";position:absolute;width:98%;border-top:6px dashed #be6b28;z-index:-1}
+.dayRope>div{max-width:61px;min-height:47px;padding:3px;font-weight:850}
+.knotRow .follow,.dayMats .follow,.dayRope .waiting{background:#ffe998;border-color:#a85728;box-shadow:inset 0 0 0 2px #fff8ec}
+.dayRope .tied{background:#c4efce;border-color:#569474}
+.dayTie>b{font-size:1.74em;line-height:1}
+.dayTie svg{width:55px;height:auto}
+@media(max-width:454px){
+ .picnicDay{font-size:calc(14px * var(--reader))}
+ .picnicDay button{font-size:.9em}
+ .dayRow{gap:6px}
+ .dayRow.hostList,.dayRow.dayFlags,.dayRow.dayFood,.dayRow.dayFour{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dayRow.dayFour button,.dayRow.dayFood button{flex-direction:row}
+ .dayRow.dayFood svg{width:40px;max-width:48%;height:auto}
+ .dayGuide,.dayParcel{padding:8px;gap:8px}
+ .knotRow>div{padding:3px 1px}
+ .knotRow small{font-size:.74em}
+ #modal:has(.picnicDay){max-width:calc(100vw - 10px);width:96vw}
+ #modal:has(.picnicDay) #body{padding:9px}
+}
+
+
+.picnicDay #kiteKnots .dayTie[aria-pressed=true]:after{content:'';width:21px;top:auto;bottom:3px;right:calc(50% - 10px);height:3px;border-radius:2px;background:#743c22}
+.picnicDay #kiteKnots .dayTie{padding-bottom:10px}
+

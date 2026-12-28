@@ -1,0 +1,88 @@
+// Start with no cases or job. Do five visits per profession via the actual
+// doors, enter the first exam from the last case and wear the new uniform.
+const assert=require('node:assert/strict')
+const {ready,range}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(18000)
+ await ready(p)
+ const renderer=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=k=>p.screenshot({path:(process.env.KITEPOST_SEQUENCE||'output/playwright')+'/trainee-'+renderer+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap()
+ const btn=(s,name)=>p.locator(s).getByRole('button',{name,exact:true}).tap()
+ const change=()=>changeLanguage(p,'dialog','tap')
+ const close=()=>tap('#close')
+ const club=id=>tap('[data-club="'+id+'"]')
+ const score=()=>p.evaluate(()=>[town.xp(),S.money,S.receipts.length,S.town.jobs,S.town.badges,lifeStyle().work??null,S.club?.wins.slice()||[],town.stats()[0]])
+ const layout=async(where)=>{
+  const over=await p.evaluate(()=>[...document.querySelectorAll('#body,.bayBook,.clubGrid,button[data-club=workPath],button[data-club=nextCase]')].filter(el=>el.clientWidth>0&&el.scrollWidth>el.clientWidth+3).map(el=>[el.id||el.className,el.clientWidth,el.scrollWidth]))
+  assert.deepEqual(over,[],where)
+ }
+ const cases=[
+  ['apple','sailboat','shell'],['table','stripes','clasp'],['circle','triangle','square'],['straight','curve','chute'],['dot','stripe','plain'],
+  [0,2,3],[0,1,1],[0,3,0],[1,0,2],[1,0,2],
+  [0,2,5],[1,4,3],[5,0,4],[2,1,3],[0,5,1]
+ ]
+ await tap('#help')
+ if(await p.evaluate(()=>S.audio))await tap('#audio')
+ if(!await p.evaluate(()=>S.calm))await tap('#calm')
+ await tap('[data-language=zh]');await btn('#settings','150%');await close()
+ const choice=async answer=>typeof answer==='string'?btn('.trailChoices',answer):tap('.trailChoices [data-club="'+answer+'"]')
+ for(const [row,role] of [3,4,5].entries()){
+  const [width,height]=[[320,568],[812,375],[1024,728]][row]
+  await p.setViewportSize({width,height})
+  await tap('#goQuest');await tap('[data-page="1"]')
+  await btn('[data-career="'+role+'"]','工作體驗')
+  await club(row*5)
+  for(let i=0;i<5;i++){
+   const id=row*5+i,n=id+1
+   if(i)await club('nextCase')
+   await p.waitForSelector('.trailChoices')
+   if(!i)await shot('board-'+row)
+   if(!i)await choice(row===0?'shell':row===1?2:3)
+   for(const [k,value] of cases[id].entries()){
+    await choice(value)
+    if(k===0&&i===2)await change()
+    if(k===1&&i===2)await change()
+   }
+   await p.waitForSelector('.trailWin')
+   if(row===0){
+    const broken=await p.locator('.chalkCard b').evaluateAll(cards=>cards.filter(el=>{
+     const text=document.createRange()
+     text.selectNodeContents(el)
+     const word=text.getBoundingClientRect(),slot=el.parentElement.getBoundingClientRect()
+     return text.getClientRects().length>1||word.left<slot.left+1||word.right>slot.right-1
+    }).map(el=>el.textContent))
+    assert.deepEqual(broken,[],'Each word stays in its own picture card')
+   }
+   assert.equal(await p.locator('.clubRibbon').count(),i===4?1:0)
+   assert.equal(await p.locator('[data-club=nextCase]').count(),i===4?0:1)
+   const path=p.locator('[data-club=workPath]')
+   assert.match(await path.innerText(),new RegExp((i+1)+'/5'))
+   if(i===0||i===4){
+    await path.scrollIntoViewIfNeeded()
+    await shot('result-'+n)
+    await layout('zh '+id);await change();await layout('en '+id);await change()
+   }
+   assert.deepEqual(await score(),[10*n,30+5*n,n,[],[],null,range(n),n],id+' XP, pay, stamps and new wisdom')
+  }
+  await club('workPath')
+  assert.match(await p.locator('.jobSteps').innerText(),/5\/5/)
+  await shot('progress-'+row);await close()
+  await p.reload();await ready(p)
+ }
+ await p.setViewportSize({width:390,height:844})
+ await tap('#goQuest');await tap('[data-page="1"]')
+ await btn('[data-career="3"]','步驟和制服')
+ await btn('#jobActions','選擇這份職業')
+ await btn('[data-job="3"]','考取徽章')
+ await tap('[data-exam="0"]')
+ assert.ok((await p.locator('#badgeClue').innerText()).length)
+ await tap('[data-exam="1"]');await change();await tap('[data-exam="0"]')
+ const earned=[160,115,16,[3],[3],3,range(15),15]
+ assert.deepEqual(await score(),earned)
+ await change();await shot('teacher');await close()
+ await p.reload();await ready(p)
+ assert.deepEqual(await score(),earned)
+ return [renderer,'15 paid cases, 3 passport stamps, 15 wisdom, one teacher exam and uniform',earned]
+}

@@ -1,0 +1,47 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=async id=>{await idle();await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));await p.screenshot({path:'output/playwright/nursery-'+tag+'-'+id+'.png'})}
+ const tap=s=>p.locator(s).tap({timeout:7800})
+ const pin=id=>tap('[data-pin="'+id+'"]')
+ const idle=async()=>p.waitForFunction(()=>$('daybreak').hidden&&$('landfall').hidden&&!travelTimer&&!target&&!modal.open&&prevTime>0,null,{timeout:6700})
+ const hit=id=>tap('[data-club="'+id+'"]')
+ const pot=i=>pin('bed'+i)
+ await idle()
+ await tap('#gohome');await tap('#walkNursery');await shot('door')
+ await pin('nest');await hit(2);await hit('adopt')
+ await hit('rest');await tap('#close')
+ for(let i=0;i<3;i++){
+  await pot(i);await tap('[data-seed="'+i+'"]');await idle()
+  if(i!==2){await pot(i);await tap('#actions .primary');await idle()}
+ }
+ assert.deepEqual(await p.evaluate(()=>[S.room,S.club.beds,S.club.pet,S.club.rest]),['glasshouse',[2,5,7],2,true])
+ await shot('planted')
+ await pin('exit');await shot('sill')
+ await pin('greenWindow');await idle()
+ await p.reload();await idle()
+ assert.deepEqual(await p.evaluate(()=>[S.room,S.club.beds,courierMotion.fox?.rest]),['glasshouse',[2,5,7],true])
+ await p.evaluate(()=>{townLife.grow(S.club);S.club.mail=[1];S.club.full=3;S.club.snacks=[0,2,2];S.club.food=[1,2,3];save();refresh()})
+ await shot('ripe')
+ await p.setViewportSize({width:320,height:568})
+ await shot('small')
+ await p.setViewportSize({width:1350,height:850})
+ await pot(1);await tap('#actions .primary');await idle()
+ assert.deepEqual(await p.evaluate(()=>[S.club.beds,S.club.food]),[[3,0,8],[1,3,3]])
+ await pin('pantry');await hit(2);await hit('sell');await tap('#close')
+ await pin('postbox');await hit(1);await tap('#close')
+ await p.keyboard.press('m');await tap('#close')
+ await tap('#roomExit');await idle()
+ const check=await p.evaluate(()=>{
+  S.n=3;S.found=[0,1,2,3,4,5,6,7,8];S.memento='gallery';S.stamps=['gallery']
+  S.skyWords=[pocketStories[0][0].flag,0,0,0,0,0,0,0,0,0];S.skyModel=pocketStories[0][0].word
+  if(!save())throw Error('fixture invalid')
+  refresh()
+  return [S.room,S.money,S.receipts.at(-1).balance,S.club.food]
+ })
+ assert.deepEqual(check,['cottage',33,33,[1,3,2]])
+ await shot('many')
+ await tap('#roomExit');await idle()
+ assert.equal(await p.evaluate(()=>S.room),'')
+ return [tag,'glasshouse, three plant types, watering, ripening, sale, post, nest and both exits']
+}

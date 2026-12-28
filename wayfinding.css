@@ -1,0 +1,54 @@
+/* Mail route and Aa share a single hand-sized way back. */
+#expeditionDock.choosePath :is(#worldMap,#crew){display:none}
+#expeditionDock #walkChoice{min-height:45px;max-width:min(245px,35vw);border-radius:21px;padding:5px 9px 7px 13px;gap:9px;background:#fff5c3}
+#walkChoice span{min-width:0;display:grid;text-align:left;gap:1px;line-height:1.08}
+#walkChoice small{color:#11666d;font-size:.79em}
+#walkChoice b{overflow:hidden;text-overflow:ellipsis}
+#walkChoice i{display:grid;place-items:center;background:#ee765d;color:#401c39;border:2px solid #813628;width:28px;height:28px;border-radius:50%;font-size:18px;font-style:normal;flex-shrink:0}
+#pins button.onRoute{opacity:1;outline:3px solid #ffe113;outline-offset:2px;box-shadow:0 0 0 7px #8b461a}
+#pins .onRoute.find{border-radius:50%}
+#pins .onRoute.find:after{display:none}
+#pins .destination{background:#ffdb39b5;border:3px solid #ffffed;box-shadow:0 0 0 2px #824229,0 0 0 6px #ffd8346b}
+#pins .destination:after{content:"";position:absolute;inset:27% 36%;background:#fff;border-radius:50%}
+.firstPost #tip{display:none}
+#task.hasPip{gap:10px;grid-template-columns:auto 1fr auto;padding:7px 12px 10px 10px}
+#task.hasPip small{font-size:clamp(11px,.78em,15px);letter-spacing:.45px}
+#task.hasPip strong{font-size:clamp(14px,1.06em,20px);margin:2px 0}
+#task.hasPip em{font-size:clamp(12px,.9em,16px)}
+#task.hasPip em::before{content:"★ ";color:#c7720a}
+#task .pipStamp{display:grid;place-items:center;width:50px;height:54px;background:#ffe396;border:2px solid #eaa246;border-radius:22px 22px 15px 15px}
+#task .pipStamp svg{width:100%;height:auto}
+#helloSelf{position:absolute;translate:-50% -100%;padding:3px 10px;background:#fff7d6;border-radius:20px;border:2px solid #714229;color:#8d3516;font-size:13px;line-height:1.1;font-weight:900;box-shadow:0 2px #f5ab28}
+#helloSelf::after{content:"";position:absolute;bottom:-8px;left:calc(50% - 6px);border:6px solid transparent;border-bottom:0;border-top:7px solid #714229}
+.firstPost #pins .find.goal:not(.firstStar,:hover,:focus-visible,.onRoute) svg{width:26px;height:26px;animation:none;position:relative;z-index:1;filter:none}
+.firstPost #pins .find.goal:not(.firstStar,:hover,:focus-visible,.onRoute):before{inset:10px;background:#fffce7a8;box-shadow:0 1px 3px #60332474}
+#pins .firstStar:before{inset:2px;background:#fffdf1;box-shadow:0 0 0 3px #ffa52b,0 0 0 6px #fff5c5b0,0 0 17px #ffd457}
+#pins .wordPin{min-height:39px;border-radius:10px 15px 11px 7px}
+#pins .wordPin:before{content:"";position:absolute;inset:-4px}
+#laterItems button{display:flex;align-items:center;text-align:left;gap:9px;font-size:.92em;padding:9px;min-width:0;overflow-wrap:anywhere}
+#laterItems small{display:block;color:#12615f}
+@media(max-width:810px),(max-height:490px){
+ #task.hasPip{font-size:14px;padding:6px 10px 9px;gap:6px;line-height:1.1;max-width:48vw}
+ #task.hasPip .pipStamp,#task.hasPip .chev{display:none}
+ #task.hasPip strong,#task.hasPip small{display:block!important}
+ #task.hasPip em{font-size:12px}
+ #helloSelf{font-size:11px;padding:2px 8px}
+ #laterItems{grid-template-columns:1fr}
+ #expeditionDock #walkChoice{padding:4px 7px 6px 9px;gap:5px;max-width:min(44vw,195px);font-size:13px;border-radius:18px}
+}
+@media(max-height:465px){
+ #task.hasPip{max-width:37vw;font-size:13px;padding:4px 9px 8px}
+ #task.hasPip strong{font-size:13px}
+ #task.hasPip em{display:none}
+ #expeditionDock #walkChoice{max-width:min(31vw,180px)}
+}
+@media(max-width:355px){
+ #task.hasPip small{font-size:10px}
+ #task.hasPip strong{font-size:13px}
+}
+/* On short screens some labels are only a step apart. The invisible
+   finger margins still make a 44 × 43 target for every picture word. */
+@media(max-height:430px){
+ #pins .wordPin{width:34px;height:33px;min-height:33px;border-radius:9px 12px 10px 7px;padding:2px;font-size:13px}
+ #pins .wordPin:before{inset:-5px}
+}

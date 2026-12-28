@@ -1,0 +1,46 @@
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const {png,mode,failed,faces}=await p.evaluate(()=>{
+  const sheet=document.createElement('canvas'),width=172,height=205
+  sheet.width=6*width;sheet.height=5*height
+  const c=sheet.getContext('2d',{willReadFrequently:true}),k=portInk(c)
+  const signatures=new Set(),failed=[]
+  for(let i=0;i<18;i++){
+   const x=i%6*width,y=Math.floor(i/6)*height
+   k.rect(x,y,width,height,i%2?'#f4dba8':'#b8e5ea',0,null)
+   k.rect(x+2,y+2,width-4,height-4,'#fff9e8',17,null)
+   k.put(x+84,y+80,1.27,0,()=>portVisitor(k,i,{whole:true,winter:i>=6&&i<12,grin:i%4===1,wave:.3+.4*(i%2)}))
+   k.put(x+133,y+44,.669,0,()=>portVisitor(k,i,{peek:true,grin:true}))
+   k.print(who(portVisitors[i]),x+84,y+185,16)
+   const buf=new Uint32Array(c.getImageData(x+23,y+15,101,151).data.buffer)
+   signatures.add(buf.join(','))
+   if(new Set(buf).size<180)failed.push(i)
+  }
+  for(let j=0;j<12;j++){
+   const i=j%6,x=i*width,y=Math.floor(j/6+3)*height
+   const draw=j<6?tideBaby:skyBaby
+   k.rect(x,y,width,height,'#fff4cf',0,null)
+   k.rect(x+2,y+1,width-4,height-3,j<6?'#95ddf7':'#514472',12,null)
+   k.put(x+85,y+78,1.529,0,()=>draw(k,i,false,0))
+   k.put(x+41,y+157,.611,0,()=>draw(k,i,true,1.56))
+   k.print((j<6?poolAnimals:skyTwins)[i][0],x+111,y+156,15,j<6?k.ink:k.milk,73)
+   const a=document.createElement('canvas')
+   a.width=a.height=96
+   const d=a.getContext('2d',{willReadFrequently:true}),pen=portInk(d)
+   for(let m=0;m<14;m++){
+    d.clearRect(0,0,96,96)
+    pen.put(48,48,.954,0,()=>draw(pen,i,!!(m%2),m*.5))
+    const data=new Uint32Array(d.getImageData(0,0,96,96).data.buffer)
+    if(data.some((v,n)=>v&&(n<96||n>=95*96||n%96===0||n%96===95)))failed.push([i,m])
+    if(!m)signatures.add(data.join(','))
+   }
+  }
+  return {png:sheet.toDataURL().split(',')[1],mode:world.is3d?'3d':'pix',failed,faces:signatures.size}
+ })
+ fs.writeFileSync(dir+'/visitors-'+mode+'.png',Buffer.from(png,'base64'))
+ assert.deepEqual(failed,[])
+ assert.equal(faces,30)
+ return [mode,faces]
+}

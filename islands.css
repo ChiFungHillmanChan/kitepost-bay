@@ -1,0 +1,130 @@
+/* A six-stop foldout chart, perforated boarding pass and travel album. */
+#routes,.tripBook{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#body #routes .mapcard{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;min-height:0;background:#fffbea;border:2px solid #99613f;padding:4px 4px 8px;border-radius:15px;text-align:center;line-height:1.2;font-size:.94em;overflow-wrap:anywhere}
+#routes .routeStamp{width:100%;border-radius:10px;aspect-ratio:2}
+#routes .mapcard small{color:#175b66;font-weight:800;margin:0 auto;font-size:.84em}
+#routes .mapcard i{position:absolute;top:-6px;right:-6px;border-radius:50%;padding:2px;background:#fff6d2;border:2px solid #974936}
+#body #routes .mapcard.here{border-color:#116654;background:#d5f4bb;box-shadow:0 2px #217962,inset 0 0 0 2px #8ad89e}
+#body #routes .mapcard:hover{background:#fff2b0}
+#chart button:active{transform:none}
+#near{justify-content:center}
+.skyPass{border:2px solid #7c4539;border-radius:17px;background:#fff7d1;overflow:hidden;box-shadow:0 3px #bb7842}
+.skyStub,.skyRoute,.tripPicker{display:flex;align-items:center;gap:9px}
+.skyStub{flex-wrap:wrap;padding:9px 14px}
+.skyStub:first-child{color:#fffae7;background:#186c70;letter-spacing:.03em}
+.skyStub>*:last-child{margin-left:auto}
+.skyStub:last-child{border-top:2px dashed #c78049;font-size:.9em}
+.skyStub:last-child b{color:#15654e}
+.skyRoute{padding:15px;background:repeating-linear-gradient(-45deg,#fffcee 0 7px,#fffae3 7px 14px);gap:17px}
+.skyRoute .routeStamp{width:38%;border-radius:10px;transform:rotate(-3deg);box-shadow:0 2px 0 1px #996344;border:3px solid white}
+.skyRoute strong{display:block;font-size:1.52em;line-height:1.16;color:#184660;letter-spacing:-.02em}
+.skyRoute small{font-weight:700;color:#75433c}
+.tripPicker{margin:18px 0 12px;justify-content:center}
+.tripPicker select{min-width:0;max-width:75%;padding:9px}
+#tripTime button{font-size:.9em}
+.skySwatch{display:inline-block;width:25px;height:25px;border-radius:50%;vertical-align:middle;margin-right:6px;border:2px solid #6e4b3d;background:radial-gradient(circle at 55% 44%,#fff37a 28%,transparent 30%),linear-gradient(#62ddff,#fffdd8)}
+.skySwatch.dusk{background:radial-gradient(circle at 50% 80%,#ffe88a 30%,transparent 32%),linear-gradient(#9454ce,#ffad94)}
+.tripBook .mini{padding:5px;min-width:0;font-size:.88em;line-height:1.25;text-align:center;background:#ffe8af;border-radius:14px;border:2px dashed #cd885a}
+.tripBook .routeStamp,.tripWin .routeStamp{display:block;width:100%;border-radius:8px;margin:0 auto 8px}
+.tripBook .pending svg,.tripSeal.pending svg{filter:grayscale(.94);opacity:.65}
+.tripSeal svg{display:block;width:66px;height:66px;margin:auto}
+.tripSeal small{display:block;color:#1a615a;margin-top:5px}
+.tripWin{text-align:center;color:#136754;font-size:1.25em}
+.tripWin .routeStamp{max-width:300px;transform:rotate(-3deg);outline:3px dashed #b57131;border:6px solid white;margin:10px auto 24px}
+#flight{background:#88ddff}
+#flight .itinerary{align-self:end;background:#fff8de;color:#25375b;box-shadow:0 5px #8c4b30;border:3px solid #4d3444;border-radius:24px;margin:0 10px;padding:13px 28px 14px}
+#flight h2{font-size:clamp(19px,3vw,36px)}
+#flight #fare{font-weight:800;font-size:.9em;color:#155b65}
+#flight .panorama{height:min(35.55vw,54vh)}
+#flight .panorama .bayart{width:100%;height:100%}
+#flight .panorama .bayart>g svg{display:initial}
+#flight .row{align-self:start;margin-top:min(3vh,19px)}
+#flight.sunset{background:#dd9dcd}
+#flight.sunset .panorama:after{background:#6bb4d0}
+@keyframes airClouds{from{transform:translateX(-23px)}to{transform:translateX(57px)}}
+@keyframes airWater{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
+@keyframes airBoat{from{transform:translateX(-70px)}to{transform:translateX(97px)}}
+#flight .flightClouds{animation:airClouds 5s linear both}
+#flight .flightWaves{animation:airWater 1s alternate infinite}
+#flight .flightSail{animation:airBoat 5s linear both}
+#flight.stilled *{animation-play-state:paused}
+@media(max-width:610px){
+ #routes,.tripBook{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .tripBook .mini:last-child{grid-column:1/-1}
+ .tripBook .mini:last-child svg{width:50%}
+ #body #routes .mapcard{font-size:.92em}
+ #routes .routeStamp{aspect-ratio:2.18}
+ .skyRoute{gap:10px;padding:11px}
+ .skyRoute strong{font-size:1.2em}
+ .skyStub{font-size:.89em;padding:8px}
+ .skyStub:last-child{font-size:.85em}
+ #flight .itinerary{padding:10px 14px}
+ #flight button{padding:11px 15px}
+ #flight .row{gap:9px}
+}
+@media(max-height:500px){
+ #flight .itinerary{padding:4px 15px;line-height:1.15;font-size:15px}
+ #flight h2{font-size:19px;margin:0}
+ #flight button{padding:7px 14px}
+ #flight .row{margin-top:3px}
+}
+.islandQuest{text-align:center}
+.islandQuest>strong{display:block;color:#15605b;font-size:.91em}
+.islandQuest p{font-size:.96em}
+#islandPlay{margin:auto;display:grid;grid-template-columns:repeat(var(--tiles),minmax(0,1fr));max-width:min(100%,375px,max(245px,47vh));gap:6px;padding:11px;border-radius:21px;aspect-ratio:1}
+.bloomBed{background:#509957;border:3px solid #845139;box-shadow:inset 0 0 0 4px #9bd55f,0 3px #ca9958}
+.skyGrid{background:radial-gradient(ellipse at center,#434892,#292758);border:3px solid #452b52;box-shadow:inset 0 0 0 3px #9c84cd,0 3px #e5ac51}
+#islandPlay button{position:relative;display:grid;place-items:center;min-width:0;min-height:0;border-radius:18%;padding:4%;background:#fff5cc;box-shadow:0 2px #633831;border-color:#ab6437}
+#islandPlay button:disabled{opacity:1}
+#islandPlay svg{position:absolute;width:83%;height:83%;top:3%;left:9%;pointer-events:none}
+#islandPlay.skyGrid button{background:#302d6a;border-color:#7774b5;color:#dee7ff;box-shadow:0 2px #201943}
+#islandPlay.skyGrid button.lit{background:#5352a6;border-color:#dab967;color:#fff9ce}
+#islandPlay.skyGrid button.lit svg{filter:drop-shadow(0 0 6px #ffbb4e8c)}
+#islandPlay button.next{outline:3px dashed #ff982e;outline-offset:-3px}
+#islandPlay button.chosen{background:#9eebcb;border-color:#165d6a;box-shadow:inset 0 0 0 2px #22ac94}
+#islandPlay button:focus-visible{outline:3px solid #1858f4;outline-offset:1px}
+#islandPlay.skyGrid button:focus-visible{outline-color:#9deeff}
+#islandPlay small{position:absolute;left:5%;bottom:1%;font-size:clamp(10px,3.4vw,14px)}
+#islandMsg{font-size:.93em;margin:13px auto 0;color:#843e34}
+#islandMsg.won{color:#126254}
+.isleGuide{display:flex;align-items:center;gap:15px}
+.isleGuide svg{flex:none;width:clamp(64px,20vw,100px)}
+.isleGuide p{position:relative;background:#fff4c9;border:2px solid #ab6a40;border-radius:22px;padding:15px}
+.isleGuide p:before{content:'';position:absolute;top:45%;left:-9px;background:#fff4c9;border-color:#ab6a40;border-style:solid;border-width:0 0 2px 2px;transform:rotate(45deg);width:14px;height:14px}
+#isleLevels{display:grid;gap:10px}
+#isleLevels button{display:flex;text-align:left;align-items:center;gap:13px}
+#isleLevels b{color:#166c5d;flex:none}
+#isleLevels span{font-size:1.35em;margin-left:auto}
+@media(max-width:375px){
+ #body #routes .mapcard{font-size:.851em}
+ #routes .routeStamp{aspect-ratio:1.84}
+ .skyRoute{flex-direction:column;text-align:center}
+ .skyRoute .routeStamp{width:60%}
+ .tripPicker{flex-direction:column;gap:4px}
+ .tripPicker select{max-width:100%}
+ .isleGuide{display:block;text-align:center}
+ .isleGuide p:before{display:none}
+}
+
+.plotLine{display:flex;align-items:center;text-align:left;justify-content:center;gap:10px;margin:10px auto;font-weight:800}
+#isleLevels .plotLine{margin:0 auto 0 0}
+#isleLevels .plotLine span{font-size:1em;margin:0}
+.plotPreview,.emptyBoard{width:47px;min-width:33px;max-width:32%;height:auto;border-radius:9px}
+.plotLine .emptyBoard{font-size:1.35em;text-align:center;border:2px dashed #aa7e60;color:#8b5a39}
+.starMode{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:center;margin:9px auto 12px}
+.starMode #skyStudy[aria-pressed=true]{background:#285872;color:#fffbde}
+#islandPlay button.litOrigin:not(.next){outline:3px solid #ffd744;outline-offset:-4px}
+#islandPlay button.litAlong:after,#islandPlay button.litOrigin:after{content:"";display:block;position:absolute;top:7%;right:7%;height:12%;width:12%;border-radius:50%;border:2px solid #45355e;background:#fffdf0}
+#islandPlay button.litOrigin:after{border-radius:1px;background:#ffcd50;transform:rotate(45deg)}
+#islandPlay button.cropLine:not(.chosen){background:#ffda83}
+.novaTimes button{font-size:1em}
+.skySample{display:block;position:relative;width:min(98%,96px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:linear-gradient(#8edcff,#fdf1c3 72%,#31b3cc 73%)}
+.skySample.s1{background:linear-gradient(#986bcb,#ffac63 72%,#7c72c9 73%)}
+.skySample.s2{background:linear-gradient(#2e316a,#59519e 72%,#303173 73%)}
+.skySample i,.skySample b{display:block;position:absolute;background:#ffe745;left:29%;width:42%;height:42%;top:19%;border-radius:50%}
+.skySample.s1 i{top:42%}
+.skySample.s1 b{top:73%;width:100%;height:19%;left:0;background:#7c72c9}
+.skySample.s2 i{background:#fff4ac}
+.skySample.s2 b{top:15%;left:40%;background:#423d83}
+@media(max-width:500px){#isleLevels button{gap:5px;padding:5px}#isleLevels .plotLine{gap:5px}.plotPreview,.emptyBoard{width:33px}.novaTimes{grid-template-columns:repeat(3,minmax(0,1fr));font-size:.81em}}
+

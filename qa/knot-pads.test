@@ -1,0 +1,33 @@
+// Two independent key clusters and two simulated standard gamepads.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const load=()=>p.evaluate(()=>{
+  Object.assign(S,{audio:false,n:12,calm:true,found:finds.map(f=>f.i),d:4,room:'',x:25.65,z:17.18,
+   windMail:{cards:[],bag:{h:0,d:4,food:0,step:0,kite:{color:'#fa614e'}}}})
+  storeState();crew.join('k');kitePicnic.arrive()
+ })
+ await load()
+ const step=()=>p.evaluate(()=>S.windMail.bag.step)
+ await p.keyboard.press('/');assert.equal(await step(),0)
+ await p.keyboard.press('a');await p.keyboard.press('e')
+ assert.equal(await step(),1)
+ await p.keyboard.press('e')
+ assert.equal(await step(),1)
+ await p.keyboard.press('ArrowRight');await p.keyboard.press('/')
+ assert.equal(await step(),2)
+ await p.keyboard.press('d');await p.keyboard.press('e')
+ assert.equal(await step(),3)
+ await load()
+ const arr=await p.evaluate(()=>{
+  const pads=Array.from({length:2},(_,index)=>({index,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  Object.defineProperty(navigator,'getGamepads',{value:()=>pads})
+  for(const pad of pads)connectPad({gamepad:pad})
+  const press=(i,k)=>{const b=pads[i].buttons[k];b.pressed=true;padInput();b.pressed=false;padInput();return S.windMail.bag?.step}
+  return [press(1,15),press(0,14),press(0,0),press(0,0),press(1,15),press(1,0),press(0,15),press(0,0)]
+ })
+ assert.deepEqual(arr,[0,0,1,1,1,2,2,3])
+ await p.getByRole('button',{name:'Share now',exact:true}).click()
+ assert.ok(await p.locator('#bayPicture').count())
+ return 'Same six controls on a keyboard and on two simulated pads. Out-of-turn confirm ignored.'
+}
+

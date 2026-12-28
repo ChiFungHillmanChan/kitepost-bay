@@ -1,0 +1,86 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=s=>p.locator(s).tap({timeout:5600})
+ const shot=s=>p.screenshot({path:'output/playwright/reunion-'+mode+'-'+s+'.png'})
+ const save=async s=>{
+  const src=await p.evaluate(()=>$('bayPicture').toDataURL('image/png').split(',')[1])
+  fs.writeFileSync('output/playwright/reunion-'+mode+'-'+s+'.png',Buffer.from(src,'base64'))
+ }
+ const stamp=()=>p.evaluate(()=>[S.n,S.money,S.receipts.length,S.festival.id,S.festival.color])
+ await p.evaluate(()=>{
+  townLife.garden()
+  Object.assign(S,{audio:false,calm:true,n:12,money:0,transitions:false,found:finds.map(f=>f.i),festival:{color:'#fa614e'}})
+  Object.assign(S.club,{pet:2,style:2,full:6})
+  S.life.all=[{...S.life.drafts[0],id:1,p:Array.from({length:64},(_,i)=>i===0?1:i===63?6:i%8===2?3:9)}]
+  S.islandWear='262626262626'
+  storeState();crew.join('!'+attireCode(islandRoles[43]))
+  cover(true)
+ })
+ const starter=await p.locator('#actions .primary').elementHandle()
+ await changeLanguage(p,'dialog','tap')
+ await starter.evaluate(el=>el.click())
+ assert.ok(await p.locator('#covers').count())
+ await tap('#covers button')
+ assert.equal(await p.locator('#bayPicture').count(),1)
+ const original=await stamp()
+ assert.deepEqual(original.slice(0,4),[12,0,0,1])
+ const matches=await p.evaluate(()=>{
+  const c=$('bayPicture').getContext('2d'),box=document.createElement('canvas').getContext('2d')
+  return lifeKites()[0].patch.map((hex,i)=>{
+   box.fillStyle=hex;box.fillRect(0,0,1,1)
+   return Array.from(c.getImageData(650+20*(i%8),162+20*(i>>3),1,1).data).toString()===Array.from(box.getImageData(0,0,1,1).data).toString()
+  })
+ })
+ assert.deepEqual(matches,Array(64).fill(true))
+ await save('duo');await shot('wide')
+ for(let i=0;i<6;i++){
+  await tap('[data-town="'+i+'"]')
+  assert.equal(await p.locator('#fromFriends button').count(),i<3?1:3)
+ }
+ await changeLanguage(p,'dialog','tap')
+ assert.match(await p.locator('#fromFriends').innerText(),/Kit/)
+ await tap('#fromFriends button:last-child')
+ assert.equal(await p.locator('#fromItems button').count(),3)
+ await p.evaluate(()=>celebrate())
+ for(const [width,height,scale] of [[320,568,150],[390,844,150],[844,390,125],[1024,768,150]]){
+  await p.setViewportSize({width,height})
+  await p.evaluate(scale=>{S.textSize=scale;hud()},scale)
+  await changeLanguage(p,'dialog','tap')
+  await shot(width)
+  assert.ok(await p.evaluate(()=>modal.clientWidth>=modal.scrollWidth-1))
+  await tap('[data-town="2"]')
+ }
+ const [png]=await Promise.all([p.waitForEvent('download'),tap('#actions button:nth-child(2)')])
+ assert.equal(png.suggestedFilename(),'Kitepost-Festival.png')
+ assert.ok(await p.evaluate(()=>$('bayPrint').querySelector('img').naturalWidth===1440))
+ await p.reload()
+ assert.deepEqual(await stamp(),original)
+ await p.evaluate(()=>{S.calm=false;S.textSize=100;refresh();cover(true)})
+ await tap('#actions .primary')
+ assert.deepEqual(await stamp(),[12,0,0,undefined,'#fa614e'])
+ await p.setViewportSize({width:1440,height:920})
+ await tap('[data-town="0"]')
+ await p.waitForFunction(()=>document.querySelector('#lastDay [hidden] canvas'))
+ await p.waitForTimeout(745);await save('wave')
+ await p.waitForTimeout(1320);await save('work')
+ await p.waitForFunction(()=>!document.querySelector('#lastDay [hidden] canvas'),null,{timeout:7200})
+ await save('home')
+ await tap('#close');await p.reload()
+ const rollback=await p.evaluate(()=>{
+  const set=Storage.prototype.setItem
+  cover(true)
+  const btn=$('covers').firstChild
+  Storage.prototype.setItem=()=>{throw Error('no space')}
+  btn.click();Storage.prototype.setItem=set
+  btn.click()
+  return [S.festival?.id||0,S.money,S.receipts.length,canSave]
+ })
+ assert.deepEqual(rollback,[0,0,0,false])
+ await p.reload()
+ assert.deepEqual(await stamp(),[12,0,0,undefined,'#fa614e'])
+ return [mode,'12 keepsake links, 64 printed cells, 6 neighbours, guest, pet, sun, free replay, failed replacement and language']
+}
+

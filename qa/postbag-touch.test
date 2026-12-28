@@ -1,0 +1,112 @@
+// Public taps for a first delivery, three extra routes, and mixed rolls.
+// Then load a separate 3-story fixture to test custom signal behaviour.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=s=>p.locator(s).tap({timeout:14000})
+ const pin=s=>tap('[data-pin="'+s+'"]')
+ const use=k=>tap('[data-bay="'+k+'"]')
+ const oven=k=>tap('[data-bun="'+k+'"]')
+ const shot=name=>p.screenshot({path:'output/playwright/wharf-'+tag+'-'+name+'.png'})
+ const idle=()=>p.waitForFunction(()=>!target&&!modal.open&&!travelTimer&&$('landfall').hidden&&$('daybreak').hidden)
+ const xp=()=>p.evaluate(()=>town.xp())
+ const record=()=>p.evaluate(()=>[S.n,S.sunny||null,S.room,S.money,S.receipts.length])
+ const waitFor=r=>p.waitForFunction(r)
+ await p.setViewportSize({width:1440,height:900})
+ await idle()
+ await tap('#help');await tap('#audio');await tap('[data-language=zh]');await tap('#close')
+ try{
+  for(const k of ['I01','I03','I02']){
+   await pin(k);await tap('#reveal');await idle()
+   if(k==='I01'){
+    await waitFor(()=>wharf.state().raised>.74)
+    await shot('flap')
+   }
+  }
+  await pin('Pip')
+  await tap('#actions .primary')
+  for(const k of [2,0,1]){
+   await tap('[data-q=pick'+k+']')
+   await tap('[data-q=match'+k+']')
+  }
+  await tap('#close');await idle()
+  const xs=[]
+  for(const limit of [.07,.35,.64,.97]){
+   await p.waitForFunction(n=>wharf.state().q>=n,limit)
+   xs.push(await p.evaluate(()=>wharf.state().x));await shot('sail'+xs.length)
+  }
+  assert.ok(xs[0]<xs[1]&&xs[1]<xs[2]&&xs[2]<xs[3],JSON.stringify(xs))
+  await waitFor(()=>!wharf.state().airborne)
+  assert.deepEqual(await record(),[1,null,'',30,0])
+  await pin('post')
+  await waitFor(()=>S.room==='post')
+  await pin('mail');await use('parcel1');await use('send2')
+  await shot('miss');assert.equal(await xp(),30,'wrong parcel pays nothing')
+  assert.match(await p.locator('.dispatchHint').innerText(),/飛機/)
+  await changeLanguage(p,'dialog','tap')
+  assert.equal(await p.locator('[data-bay=parcel1]').getAttribute('aria-pressed'),'true')
+  await use('send1');await idle()
+  await waitFor(()=>wharf.state().airborne&&wharf.state().q>.38)
+  await p.reload();await idle()
+  assert.deepEqual(await record(),[1,{parcel:1,served:2},'',30,0])
+  assert.equal(await p.evaluate(()=>wharf.state().airborne),false)
+  assert.equal(await xp(),40)
+  await pin('sendLetter');await use('parcel0');await use('send0');await idle()
+  await pin('sendLetter');await use('parcel2');await use('send2');await idle()
+  assert.deepEqual(await record(),[1,{parcel:2,served:7},'',30,0])
+  assert.equal(await xp(),60)
+  await pin('sendLetter');await use('parcel2');await use('send2');await idle()
+  assert.equal(await xp(),63,'same scored delivery +3')
+  await pin('post');await waitFor(()=>S.room==='post')
+  await shot('stamps')
+  await pin('exit');await idle()
+  await pin('bakery');await waitFor(()=>S.room==='bakery')
+  await pin('oven');await tap('#actions .primary')
+  assert.match(await p.locator('#ovenTip').innerText(),/Add a bun/)
+  const guests=await p.locator('.bakeryLine span[title]').count()
+  assert.ok(guests>=2&&guests<=6)
+  let code=''
+  for(let j=0;j<guests;j++){
+   await oven('top'+j%3);await oven('plus');code+=j%3
+  }
+  await oven('plus');await tap('#actions .primary')
+  assert.match(await p.locator('#ovenTip').innerText(),/extra/)
+  await oven('minus');await oven('piece0');await oven('top2')
+  code=2+code.slice(1)
+  await shot('bake')
+  await p.setViewportSize({width:320,height:568})
+  await changeLanguage(p,'dialog','tap')
+  await shot('bakeSmall');assert.equal(await xp(),63,'wrong quantity and edits pay nothing')
+  assert.equal(await p.evaluate(()=>modal.scrollWidth<=modal.clientWidth+1),true)
+  await tap('#actions .primary')
+  await tap('#actions .primary')
+  await idle();await p.reload();await idle()
+  assert.deepEqual(await record(),[1,{parcel:2,served:7,rolls:code},'bakery',30,0])
+  assert.equal(await xp(),73,'first correct order +10')
+  await p.setViewportSize({width:1440,height:900});await shot('oven')
+  await pin('exit');await idle();await shot('window')
+  await p.evaluate(()=>{S.n=3;S.found=[0,1,2,3,4,5,6,7,8];save();refresh()})
+  await pin('lightBell');await use('s1');await use('s2');await use('s0');await shot('signals')
+  await tap('#actions .primary');await idle()
+  await p.reload();await idle()
+  assert.deepEqual(await record(),[3,{parcel:2,served:7,rolls:code,light:'120'},'',30,0])
+  await shot('final')
+  assert.ok(await p.evaluate(()=>['',null,'6','2321','3','not-colours'].every(v=>!migrateProfile({...S,sunny:{rolls:v}}))&&
+    !migrateProfile({...S,sunny:{served:8}})&&!migrateProfile({...S,sunny:{light:'1112'}})))
+  assert.equal(await xp(),133,'changing the signal is free design')
+  await pin('bakery');await waitFor(()=>S.room==='bakery');await pin('oven')
+  await p.locator('.bakeryLine').waitFor()
+  const again=await p.locator('.bakeryLine span[title]').count()
+  for(let j=0;j<again;j++)await oven('plus')
+  await tap('#actions .primary');await changeLanguage(p,'dialog','tap')
+  assert.match(await p.locator('#title').innerText(),/\+3 XP/)
+  await tap('#close');await p.reload();await idle()
+  assert.equal(await xp(),136,'another order, redraw, reload')
+  return [tag,xs,code,'First flap and wing post, sorting hints, reload mid-flight, 3 displays, mixed baking and a signal']
+ }catch(e){
+  console.log(await record())
+  await shot('error')
+  throw e
+ }
+}

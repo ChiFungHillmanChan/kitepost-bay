@@ -1,0 +1,119 @@
+// Fly to all three workrooms using only the crew menu. In each, request
+// memory on one side, finish two independent halves and keep the result.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=q=>p.locator(q).tap({timeout:6500})
+ const key=k=>p.keyboard.press(k)
+ const change=()=>changeLanguage(p,'dialog','tap')
+ const shot=id=>p.screenshot({path:dir+'/edition-'+mode+'-'+id+'.png'})
+ const words=()=>p.locator('.typedWord').allTextContents()
+ const print=async(id,n)=>{
+  const cv=await p.evaluate(()=>{
+   const pic=document.querySelector('#editionProof canvas')
+   return [pic.width,pic.height,pic.toDataURL().split(',')[1]]
+  })
+  assert.deepEqual(cv.slice(0,2),[1536,262+207*n])
+  fs.writeFileSync(dir+'/paper-'+mode+'-'+id+'-'+n+'.png',Buffer.from(cv[2],'base64'))
+  const [download]=await Promise.all([p.waitForEvent('download',{timeout:9500}),tap('#actions .primary')])
+  assert.equal(download.suggestedFilename(),'Kitepost-'+id+'-'+n+'.png')
+  assert.equal(fs.readFileSync(await download.path()).toString('base64'),cv[2])
+ }
+ const route=[['press',8],['signal',13],['library',15]]
+ const wallet=()=>p.evaluate(()=>[S.money,S.receipts.length,S.n,S.stamps])
+ const overflow=()=>p.evaluate(()=>[modal,$('body'),$('actions'),...document.querySelectorAll('button,#pairMenu span,#wordEdition,.pastPhrase')].filter(b=>b.closest('dialog')&&b.offsetWidth&&b.scrollWidth>b.clientWidth+2).map(b=>[b.id,b.innerText,b.clientWidth,b.scrollWidth]))
+ for(const [i,[id,d]] of route.entries()){
+  await key('2')
+  if(!i){
+   await p.selectOption('#guestSet','!323232323232')
+   await tap('#pairHelp summary')
+   await change()
+   assert.ok(await p.evaluate(()=>$('pairHelp').open))
+   await tap('#pairHelp summary')
+   await shot('join')
+  }
+  await tap('[data-duel="'+id+'"]')
+  await tap('#skip')
+  await p.waitForSelector('#relayScene',{timeout:17000})
+  assert.deepEqual(await p.evaluate(()=>[S.room,S.d,crew.on]),[id,d,true])
+  await shot(id)
+  const history=[]
+  for(let stage=0;stage<4;stage++){
+   const pair=await words()
+   history.push(pair)
+   if(stage===0){
+    const hidden='?'.repeat(pair[0].length)
+    await tap('[data-play=hood0]')
+    assert.deepEqual(await words(),[hidden,pair[1]])
+    await key('q')
+    assert.deepEqual(await words(),[hidden,pair[1]])
+    await tap('[data-play="'+pair[0][0]+'"]')
+    await change()
+    assert.deepEqual(await words(),[pair[0][0]+hidden.slice(1),pair[1]])
+    await tap('#actions .primary')
+    assert.deepEqual(await words(),pair)
+    await tap('#actions .primary')
+    await shot(id+'-memory')
+    await tap('[data-play=hood0]')
+   }
+   if(stage===1){
+    const text=(await p.locator('.pastPhrase').innerText()).toUpperCase()
+    for(const w of history[0])assert.ok(text.includes(w),text)
+    await shot(id+'-line')
+   }
+   // Alternate hands. A held or repeated key cannot finish a whole word.
+   for(let pos=0;pos<Math.max(...pair.map(w=>w.length));pos++)for(let n=1;n>=0;n--){
+    if(!stage&&!n&&!pos||!pair[n][pos])continue
+    await key(pair[n][pos].toLowerCase())
+   }
+  }
+  assert.deepEqual(await wallet(),[30,0,0,route.slice(0,i+1).map(v=>v[0])])
+  await tap('#readEdition')
+  assert.equal(await p.locator('.editionText>div').count(),4)
+  const text=await p.locator('.editionText>div>span').allTextContents()
+  for(const [j,pair] of history.entries())for(const w of pair)assert.ok(text[j].includes(w))
+  await shot(id+'-result')
+  await tap('#readLarge')
+  assert.ok(await p.locator('.editionText>div').first().isVisible())
+  await change()
+  assert.equal(await p.locator('#readLarge').getAttribute('aria-pressed'),'true')
+  await print(id,4)
+  await tap('#actions button:first-of-type')
+  await tap('#firstToy')
+  await tap('#editionLink')
+  assert.equal(await p.locator('.editionText>div').count(),5)
+  if(!i){
+   await p.setViewportSize({width:320,height:568})
+   await p.evaluate(()=>{S.textSize=150;hud()})
+   await tap('#readLarge')
+   await shot('large')
+   assert.deepEqual(await overflow(),[])
+   await p.setViewportSize({width:1350,height:850})
+   await p.evaluate(()=>{S.textSize=100;hud()})
+  }
+  await tap('#close')
+ }
+ await p.reload()
+ assert.deepEqual(await wallet(),[30,0,0,['press','signal','library']])
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ await key('x')
+ await tap('[data-port="15"]')
+ await tap('#shelfDoor')
+ await tap('[data-model="library"]')
+ await tap('#editionLink')
+ await print('library',5)
+ await tap('#close')
+ await key('2')
+ for(const [width,height] of [[320,568],[568,320],[390,844],[844,390],[733,412],[1056,705]]){
+  await p.setViewportSize({width,height})
+  await p.evaluate(()=>{S.textSize=150;hud()})
+  for(let n=0;n<2;n++){
+   await change()
+   assert.deepEqual(await overflow(),[],width+'px')
+  }
+ }
+ return [mode,'3 workshops, 24 words, hints, both languages, 4 PNGs, 5-pair reprint after reload']
+}

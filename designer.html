@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Kitepost Bay · Skin designer · 風箏灣造型工房</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#fff9e7;--ink:#3e3047;--sea:#176770;--line:#623d39;--shadow:0 4px #ac6942,0 7px #8b503a38}
+body{margin:0;background:#e5f6df;background-image:linear-gradient(#9fdbcb42 1px,transparent 1px),linear-gradient(90deg,#9fdbcb42 1px,transparent 1px);background-size:24px 24px;font:600 16px/1.4 ui-rounded,'Avenir Next','Trebuchet MS',system-ui,'PingFang TC',sans-serif;color:var(--ink)}
+main{max-width:1230px;margin:auto;padding:25px 24px 45px}
+header,.line,.actions,.group,.pair,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{margin-bottom:23px;gap:15px}
+header svg{width:76px;height:76px;filter:drop-shadow(0 3px #69393341)}
+header span{font-size:.88em;color:var(--sea);font-weight:900}
+header button,.line>:last-child{margin-left:auto}
+h1,h2,p{margin:0}
+h1,h2{letter-spacing:-.04em;font-weight:900;line-height:1.1}
+h1{font-size:clamp(26px,4vw,38px)}
+h2{font-size:23px}
+small,.note,.tip{font-size:.89em;color:#5d5344;font-weight:600}
+.note{margin:10px 0}
+.tip{margin-top:12px}
+button,input,select,textarea{font:inherit;color:inherit;max-width:100%;border:2px solid var(--line);border-radius:11px;background:#fffdf3;min-height:39px;padding:6px 9px}
+input,select,textarea{width:100%;min-width:0;background:white}
+button{font-weight:800;box-shadow:0 2px #966046;line-height:1.15;cursor:pointer}
+button:disabled{opacity:.48;cursor:default}
+button:enabled:hover{filter:brightness(1.05);background-color:#fff1c1}
+button:active{box-shadow:none;translate:0 2px}
+button.primary,button[aria-pressed=true]{background:#ffda56;box-shadow:inset 0 -4px #ffb23f,0 2px #966046}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:4px solid #006bd8;outline-offset:3px;z-index:3}
+.desk{display:grid;grid-template-columns:1fr .99fr 1fr;gap:19px}
+section{min-width:0;background:var(--paper);border:3px solid var(--line);border-radius:22px;box-shadow:var(--shadow),inset 0 -5px #ffde99;padding:18px}
+.fitting{background:#ffe6a4;box-shadow:var(--shadow),inset 0 -5px #f6b867}
+code,.tag{font-size:14px;color:var(--sea);font-weight:800}
+.tag{border-radius:16px;background:#fff7d9;padding:3px 9px}
+.stage{position:relative;isolation:isolate;overflow:hidden;border:2px solid var(--line);margin:15px 0;border-radius:120px 120px 15px 15px;background:#95e1f0;aspect-ratio:1}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#model,#model>svg,.outfitPreview{width:100%;height:100%;max-width:100%;object-fit:contain;display:block}
+#model{position:absolute;inset:0}
+#model .pixelOutfit{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#model .skinSquare{position:absolute;width:21%;height:auto;aspect-ratio:1;bottom:4%;right:6%;border:4px solid #fff5cb;outline:2px solid #693e43;border-radius:6px}
+[hidden]{display:none!important}
+#pose button{font-size:.92em}
+.actions{gap:6px;margin-top:10px}
+.actions>*{flex:auto}
+.group>*,.pair>*{flex:1;min-width:0}
+#outfitName{text-align:center;overflow-wrap:anywhere;font-weight:900;font-size:21px}
+#angle{text-align:center;flex:1}
+#pattern{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border:3px solid var(--ink);border-radius:10px;overflow:hidden;touch-action:none;cursor:crosshair;margin:14px 0}
+#pattern button{min-height:0;border:none;box-shadow:inset 0 0 0 .7px #3925374f;border-radius:0;aspect-ratio:1;cursor:crosshair;padding:0;translate:none}
+#pattern button:focus-visible{outline:3px solid white;outline-offset:-5px;box-shadow:inset 0 0 0 6px #2e284d}
+#palette{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:10px}
+#palette button{height:36px;min-height:0;padding:0}
+#palette button[aria-pressed=true]{box-shadow:inset 0 0 0 3px white,0 0 0 2px var(--ink)}
+#brush{color:var(--sea);font-size:.9em;font-weight:800}
+#nameEn,#nameZh,input[type=number]{font-size:1.08em}
+label{display:block;font-size:.92em;font-weight:800;min-width:0;margin-top:12px}
+label input,label select{display:block;margin-top:4px;font-weight:600}
+input[type=color]{padding:3px 6px;cursor:pointer}
+.pigment{display:flex;gap:8px;align-items:center}
+.pigment i{display:block;flex:0 0 29px;height:29px;border:2px solid var(--line);border-radius:50%}
+hr{border:none;border-top:2px dashed #cfa170;margin:15px 0 7px}
+.export{margin-top:22px}
+.files{display:flex;gap:8px;flex-wrap:wrap}
+.files button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-size:.94em}
+.files svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fallback{border-top:2px dashed #cfa170;padding-top:11px;margin:12px 0}
+.fallback span{flex:1 1 220px}
+@media(max-width:490px){.files{width:100%}.files button{flex:1;padding:6px 4px}.fallback button{width:100%}}
+textarea{display:block;background:#24334a;color:#fff6d5;font:500 14px/1.45 ui-monospace,Menlo,monospace;resize:vertical;min-height:100px;padding:12px}
+#msg{color:var(--sea);font-size:.92em;overflow-wrap:anywhere}
+#msg:not(:empty){margin-top:10px}
+#msg.error{color:#a22f33}
+@media(max-width:990px){.desk{grid-template-columns:repeat(2,minmax(0,1fr))}.details{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.details h2{grid-column:1/-1}.details hr{display:none}main{max-width:810px;padding-inline:16px}}
+@media(max-width:670px){.desk{display:flex;flex-direction:column;align-items:stretch}.details{display:block}.details hr{display:block}section{padding:13px}main{max-width:460px;padding:15px 11px 36px}header{gap:6px;margin-bottom:12px}header svg{width:42px;height:48px}h1{font-size:22px}h2{font-size:20px}.stage{max-width:245px;margin:12px auto}.fitting .tip{display:none}header button{font-size:.88em}header span{font-size:.78em}.pair,.group{gap:4px}.actions button{padding-inline:6px}}
+@@CLOSET_STYLE@@
+</style></head>
+<body><main>
+<header>
+<svg aria-hidden="true" viewBox="0 0 80 80" stroke="#493145" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M5 21 53 3 73 43 41 55Z" fill="#ffce51"/>
+<path d="M40 55 53 3 5 21Z" fill="#fd7664"/><path d="M5 21 73 43M41 55 53 3" fill="none"/>
+<path d="M41 55Q44 72 19 64Q7 60 6 72" fill="none"/><path d="M15 53 24 63 37 60 31 75 24 66 10 67Z" fill="#55dbb8"/>
+<path d="M40 18 44 27 53 30 44 34 40 43 36 34 27 30 36 27Z" fill="white" stroke-width="2"/></svg>
+<div><span data-en="Kitepost Bay" data-zh="風箏灣"></span><h1 data-en="Outfit designer" data-zh="服飾配搭室"></h1></div>
+<button id="lang" type="button">繁中</button>
+</header>
+<div id="collectionDesk"></div>
+<h2 class="studioHeading" data-en="Pattern studio" data-zh="圖案設計室"></h2>
+<div class="desk">
+<section class="fitting">
+<div class="line"><h2 data-en="Fitting room" data-zh="試身室"></h2><span id="mode" class="tag"></span></div>
+<div class="stage">
+<svg viewBox="0 0 320 320" aria-hidden="true">
+<path fill="#fffbe3" d="M-7 115q12-21 34-16a32 32 0 0 1 60 2q21-3 32 14ZM228 78q6-21 30-15a27 27 0 0 1 52-2l13 17Z"/>
+<path fill="#61c5b0" d="M0 212Q19 131 103 202T233 192Q287 109 320 162V271H0Z"/>
+<path fill="#44bcca" d="M0 217H320V316H0Z"/>
+<path d="M9 230h47m230 5h22m-298 9h23m227 4h39M12 265h64m173-5h11" fill="none" stroke="#d2fcf2" stroke-linecap="round" stroke-width="4"/>
+<path fill="#ffbf67" stroke="#874e35" stroke-width="3" d="M0 291Q150 251 320 291V322H0Z"/>
+<path d="M20 320l25-33m32 33 5-39m143 39-9-43m62 43-13-38" fill="none" stroke="#cd7542" stroke-width="2"/>
+<path d="M55 282Q55 266 160 266T265 282V299Q260 315 160 315T55 299Z" fill="#ef7157" stroke="#643947" stroke-width="3"/>
+<ellipse cx="160" cy="282" rx="105" ry="17" fill="#fff1ac" stroke="#643947" stroke-width="3"/>
+<path d="M87 304l17 3m114-1 17-3" fill="none" stroke="#ffe690" stroke-width="3" stroke-linecap="round"/>
+</svg>
+<div id="model"></div>
+</div>
+<div id="outfitName"></div>
+<div class="line" id="turn">
+<button id="left" data-en="Turn left" data-zh="向左轉"></button><span id="angle"></span><button id="right" data-en="Turn right" data-zh="向右轉"></button>
+</div>
+<div id="pose" class="actions">
+<button data-pose="still" data-en="Still" data-zh="靜止"></button>
+<button data-pose="walk" data-en="Walk" data-zh="步行"></button>
+<button data-pose="sit" data-en="Sit" data-zh="坐下"></button>
+<button data-pose="wave" data-en="Wave" data-zh="揮手"></button>
+<button data-pose="spin" data-en="Spin" data-zh="旋轉"></button>
+</div>
+<label><span data-en="Start from" data-zh="選擇底稿"></span><select id="sample"></select></label>
+<p class="tip" data-en="Edit a copy. The original stays in the wardrobe." data-zh="修改副本，原作會留在衣櫃中。"></p>
+</section>
+<section>
+<div class="line"><h2 data-en="Patch" data-zh="布章"></h2><span id="brush"></span></div>
+<div id="pattern" role="group" data-label="8 × 8 patch|8 × 8 布章"></div>
+<div id="palette" role="group" data-label="Ink colours|畫筆顏色"></div>
+<div class="actions">
+<button id="erase" data-en="Base" data-zh="底色"></button>
+<button id="mirror" data-en="Mirror" data-zh="鏡像"></button>
+<button id="undo" data-en="Undo" data-zh="復原"></button>
+<button id="reset" data-en="Clear" data-zh="清除"></button>
+</div>
+<p class="tip" data-en="Tap or drag to paint. Use arrow keys to move and Enter to paint. Base follows the coat colour." data-zh="點一下或拖動畫畫。按方向鍵移動，按 Enter 填色。底色會跟隨外套顏色。"></p>
+</section>
+<section class="details">
+<h2 data-en="Outfit" data-zh="服飾"></h2>
+<div>
+<label><span data-en="English name" data-zh="英文名稱"></span><input id="nameEn" autocomplete="off" maxlength="48"></label>
+<label><span data-en="Traditional Chinese name" data-zh="繁體中文名稱"></span><input id="nameZh" autocomplete="off" maxlength="32" lang="zh-Hant"></label>
+<div class="pair">
+<label><span data-en="Shell price" data-zh="貝幣價格"></span><input id="price" type="number" step="1" min="1" inputmode="numeric"></label>
+<label><span data-en="Ear shape" data-zh="耳朵形狀"></span><select id="ears">
+<option value="long" data-en="Bunny" data-zh="兔耳"></option><option value="round" data-en="Panda" data-zh="熊貓耳"></option><option value="point" data-en="Fox" data-zh="狐耳"></option><option value="fin" data-en="Gills" data-zh="外鰓"></option>
+</select></label></div>
+<label><span data-en="Cut" data-zh="款式"></span><select id="cut">
+<option value="0" data-en="Jacket" data-zh="短外套"></option><option value="1" data-en="Long coat" data-zh="長大衣"></option><option value="2" data-en="Apron" data-zh="圍裙"></option>
+</select></label></div>
+<hr>
+<div>
+<label><span data-en="Coat" data-zh="外套"></span><span class="pigment"><select id="base"></select><i></i></span></label>
+<label><span data-en="Hat" data-zh="帽子"></span><span class="pigment"><select id="hat"></select><i></i></span></label>
+<label><span data-en="Trousers" data-zh="長褲"></span><span class="pigment"><select id="pants"></select><i></i></span></label>
+<div class="pair"><label><span data-en="Trim" data-zh="飾邊"></span><input type="color" id="trim"></label>
+<label><span data-en="Shoes" data-zh="鞋子"></span><input type="color" id="sole"></label></div>
+</div>
+</section>
+</div>
+<section class="export">
+<div class="line"><h2><span data-en="New skin" data-zh="新造型"></span> <code id="newID"></code></h2>
+<div class="files">
+<input id="skinFile" type="file" accept=".json,application/json" hidden>
+<button id="openSkin" aria-describedby="msg"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 19V6Q2 4 4 4H9L12 7H19Q21 7 21 9V11M2 20L5 11H23L20 20Z"/></svg><span data-en="Open skin" data-zh="開啟造型"></span></button>
+<button id="saveSkin" aria-describedby="msg" class="primary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3V15M7 10L12 15L17 10M3 15V18Q3 21 6 21H18Q21 21 21 18V15"/></svg><span data-en="Save skin" data-zh="儲存造型"></span></button>
+</div></div>
+<p id="msg" role="status" aria-atomic="true"></p>
+<p class="note" data-en="Save a JSON file before closing this tab. Open a saved skin to edit a copy. Undo restores your previous draft." data-zh="關閉分頁前，請把造型存成 JSON 檔。開啟檔案便可修改副本。按「復原」可取回上一份草稿。"></p>
+<p class="note" data-en="To add the skin to the game, put the file in outfits/ beside build.py. Run python3 build.py and reopen this designer to get the next ID." data-zh="要在遊戲中加入造型，請把檔案放入與 build.py 同層的 outfits/ 資料夾。執行 python3 build.py 後，重新開啟工房即可取得下一個編號。"></p>
+<div class="line fallback"><span class="note" data-en="If you prefer to edit skins.js, append this entry with its leading comma to skinCatalog and rebuild. Use one method per skin." data-zh="你也可以把以下程式碼連同開首的逗號加到 skins.js 的 skinCatalog 末尾，再重新建置遊戲。每個造型只需使用一種方法。"></span>
+<button id="select" data-en="Select code" data-zh="選取程式碼"></button></div>
+<textarea id="code" rows="6" readonly spellcheck="false" data-label="New entry for skins.js|加入 skins.js 的新造型"></textarea>
+</section>
+</main>
+<!-- @@LICENSE@@ -->
+<script>@@VENDOR@@</script>
+<script>
+@@SKINS@@
+;
+@@LOOKBOOK@@
+;
+@@EMBROIDERY@@
+;
+@@LOOK-HATS@@
+;
+@@LOOK-PIXELS@@
+;
+@@LOOK-SCENES@@
+;
+@@LOOK-ICONS@@
+;
+@@CLOTHES@@
+;
+@@TAILORING@@
+;
+@@CLOSET@@
+;
+@@SALON@@
+@@RIG@@
+;
+@@WORLD@@
+;
+// The fitting room instantiates only the local preview renderer. It has no
+// profile, wallet, game launch routine or browser storage.
+const S={calm:true},$=id=>document.getElementById(id)
+let zh=false
+const t=(en,tc)=>zh?tc:en
+@@FLAT@@
+;
+const pixelDesk=flatWorld(document.createElement('canvas'),true)
+let world
+try{
+ const canvas=document.createElement('canvas')
+ world=canvas.getContext('webgl2',{alpha:false,antialias:true})?makeWorld(canvas):null
+}catch{world=null}
+const colors=studioPalette
+const labels=()=>t('Coral Orange Lemon Lime Pine Sky Ocean Violet Rose Cocoa Cream Ink','珊瑚 橙子 檸檬 青檸 松柏 天空 海洋 紫羅蘭 玫瑰 可可 奶油 墨水').split(' ')
+const draftID=skinCatalog.length
+const starter={names:['Pear blossom','梨花小兔'],price:16,f:1,base:4,hat:4,pants:11,ears:'long',sole:'#e88e36',trim:'#ffcf68',ink:{w:10,y:2,g:3},
+ rows:['...ww...','...ww...','.wwyyww.','.wwyyww.','...ww...','.ggwg...','...gggg.','...g....']}
+const collection=[starter,...skinCatalog.slice(1)]
+const fields=['nameEn','nameZh','price','cut','ears','base','hat','pants','sole','trim']
+const paints=['base','hat','pants'],historyStack=[]
+let pixels=[],brush=10,mirror=false,pose='still',turn=0,active=0,drag=null,refresh=0,sample=0
+const cells=Array.from({length:64},(_,i)=>{
+ const b=document.createElement('button')
+ b.tabIndex=i?-1:0
+ b.onclick=e=>{if(!e.detail){remember();dab(i);update()}}
+ b.onkeydown=e=>{
+  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key]
+  if(!step)return
+  e.preventDefault();const j=i+step
+  if(cells[j]&&Math.abs(i%8-j%8)<=1)focusCell(j)
+ }
+ $('pattern').append(b);return b
+})
+const swatches=colors.map((value,i)=>{
+ const b=document.createElement('button')
+ b.style.background=value;b.onclick=()=>{brush=i;showBrush()}
+ $('palette').append(b);return b
+})
+function focusCell(i){
+ cells[active].tabIndex=-1;active=i;cells[i].tabIndex=0;cells[i].focus({preventScroll:true})
+}
+function remember(){
+ historyStack.push({values:fields.map(k=>$(k).value),pixels:pixels.slice(),sample})
+ if(historyStack.length>60)historyStack.shift()
+}
+function load(n,s=collection[n]){
+ sample=n;$('sample').value=sample
+ pixels=skinPixels(s)
+ const names=s.names.map((name,i)=>{
+  const copy=name+(i?'二號':' II')
+  return n&&copy.length<=$(fields[i]).maxLength?copy:name
+ })
+ const values=[...names,s.price,s.f,s.ears,s.base,s.hat,s.pants,s.sole,s.trim]
+ fields.forEach((k,i)=>$(k).value=values[i]);update()
+}
+function showBrush(){
+ $('brush').textContent=brush===-1?t('Coat colour','外套底色'):labels()[brush]
+ swatches.forEach((b,i)=>b.setAttribute('aria-pressed',brush===i))
+ $('erase').setAttribute('aria-pressed',brush===-1);$('mirror').setAttribute('aria-pressed',mirror)
+}
+function dab(i){
+ pixels[i]=brush
+ if(mirror)pixels[i+7-2*(i%8)]=brush
+}
+function stroke(e){
+ if(!drag||drag.id!==e.pointerId)return
+ const box=$('pattern').getBoundingClientRect()
+ const x=Math.floor((e.clientX-box.left)*8/box.width),y=Math.floor((e.clientY-box.top)*8/box.height)
+ if(x<0||x>7||y<0||y>7)return
+ const dx=x-(drag.x??x),dy=y-(drag.y??y),n=Math.max(1,Math.abs(dx),Math.abs(dy))
+ for(let j=0;j<n;j++)dab(Math.round(x-dx*j/n)+8*Math.round(y-dy*j/n))
+ Object.assign(drag,{x,y});update()
+}
+$('pattern').onpointerdown=e=>{
+ if(drag||e.button!==0)return
+ const i=cells.indexOf(e.target)
+ if(i<0)return
+ e.preventDefault();focusCell(i);remember();drag={id:e.pointerId};$('pattern').setPointerCapture(e.pointerId);stroke(e)
+}
+$('pattern').onpointermove=stroke
+$('pattern').onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
+$('mirror').onclick=()=>{mirror=!mirror;showBrush()}
+$('erase').onclick=()=>{brush=-1;showBrush()}
+$('reset').onclick=()=>{remember();pixels.fill(-1);update()}
+$('undo').onclick=()=>{
+ const old=historyStack.pop()
+ if(!old)return
+ sample=old.sample;$('sample').value=sample;pixels=old.pixels
+ fields.forEach((k,i)=>$(k).value=old.values[i]);update()
+}
+$('sample').onchange=()=>{remember();load(+$('sample').value)}
+for(const key of fields){
+ $(key).onfocus=remember
+ $(key).oninput=()=>update()
+}
+function draft(){
+ const ink={}
+ const marks=pixels.map(i=>{
+  if(i===-1)return '.'
+  const letter='abcdefghijkl'[i];ink[letter]=i;return letter
+ }).join('')
+ return {id:draftID,names:[$('nameEn').value.trim(),$('nameZh').value.trim()],price:+$('price').value,
+  f:+$('cut').value,base:+$('base').value,hat:+$('hat').value,pants:+$('pants').value,
+  ears:$('ears').value,sole:$('sole').value,trim:$('trim').value,ink,rows:marks.match(/.{8}/g)}
+}
+// A file is one catalogue record. Validate before touching the draft or its undo
+// stack. An imported ID never determines which catalogue slot can be changed.
+const skinFilename=String(draftID).padStart(3,'0')+'-skin.json'
+const notices={
+ file:['Choose a JSON file made with Save skin.','請選擇用「儲存造型」建立的 JSON 檔。'],
+ names:['Check both names. Use up to 48 and 32 characters and leave out <, > and &.','請檢查中英文名稱。英文限 48 個字元，中文限 32 個字元，請避開 <、> 和 &。'],
+ price:['Set a whole Shell price above zero.','請輸入大於零的整數價格。'],
+ shape:['Choose a listed cut and ear shape.','請選擇清單內的款式和耳朵形狀。'],
+ colours:['Check the coat, hat and trouser colours against the palette.','請檢查外套、帽子和長褲是否使用調色板內的顏色。'],
+ trim:['Use six-digit hex colours such as #ffcc66 for trim and shoes.','飾邊和鞋子請使用六位數的十六進位色碼，例如 #ffcc66。'],
+ ink:['Match each ink letter to a palette colour.','每個墨色字母都要配上調色板內的顏色。'],
+ rows:['Use eight rows of eight dots or ink letters.','布章需要八行，每行八個點或墨色字母。'],
+ opened:['Opened a copy as #'+draftID+'. Undo restores your draft.','已開啟副本，編號為 #'+draftID+'。按「復原」可取回草稿。'],
+ saved:['Check your downloads for '+skinFilename+'.','請在下載項目中查看 '+skinFilename+'。'],
+ code:['Copy the selected code with ⌘C or Ctrl+C.','按 ⌘C 或 Ctrl+C 複製程式碼。']
+}
+let statusKey=''
+function notice(key){
+ statusKey=key
+ $('msg').className=key&&!['opened','saved','code'].includes(key)?'error':''
+ $('msg').textContent=key?t(...notices[key]):''
+}
+function checkSkin(d){
+ const keys=['id','names','price','f','base','hat','pants','ears','sole','trim','ink','rows']
+ const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
+ const colour=v=>Number.isInteger(v)&&v>=0&&v<colors.length
+ if(!object(d)||Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k))||
+    !Number.isSafeInteger(d.id)||d.id<1)return 'file'
+ if(!Array.isArray(d.names)||d.names.length!==2||d.names.some((v,i)=>
+    typeof v!=='string'||!v.trim()||v.length>$(fields[i]).maxLength||/[<>&\u0000-\u001f\u007f\ud800-\udfff]/u.test(v)))return 'names'
+ if(!Number.isSafeInteger(d.price)||d.price<1)return 'price'
+ if(![0,1,2].includes(d.f)||![...$('ears').options].some(o=>o.value===d.ears))return 'shape'
+ if(!paints.every(k=>colour(d[k])))return 'colours'
+ if(![d.sole,d.trim].every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)))return 'trim'
+ if(!object(d.ink)||!Object.entries(d.ink).every(([k,v])=>/^[a-z]$/i.test(k)&&colour(v)))return 'ink'
+ if(!Array.isArray(d.rows)||d.rows.length!==8||!d.rows.every(row=>
+    typeof row==='string'&&row.length===8&&[...row].every(mark=>mark==='.'||Object.hasOwn(d.ink,mark))))return 'rows'
+ return ''
+}
+$('openSkin').onclick=()=>$('skinFile').click()
+$('skinFile').onchange=async e=>{
+ const [file]=e.target.files
+ e.target.value=''
+ if(!file)return
+ notice('')
+ let skin
+ try{skin=JSON.parse(await file.text())}
+ catch{return notice('file')}
+ const warning=checkSkin(skin)
+ if(warning)return notice(warning)
+ remember()
+ load('',skin)
+ notice('opened')
+}
+$('saveSkin').onclick=()=>{
+ const d=draft(),warning=checkSkin(d)
+ if(warning)return notice(warning)
+ const file=new Blob([JSON.stringify(d,null,2)+'\n'],{type:'application/json;charset=utf-8'})
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(file)
+ link.download=skinFilename
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+ notice('saved')
+}
+function update(keepNotice=false){
+ const d=draft()
+ skinCatalog[draftID]=d
+ $('outfitName').textContent=d.names[zh?1:0]||t('New outfit','新造型')
+ $('undo').disabled=!historyStack.length
+ for(const k of paints)$(k).nextElementSibling.style.background=colors[d[k]]
+ const names=labels()
+ cells.forEach((b,i)=>{
+  const n=pixels[i]>=0?pixels[i]:d.base
+  b.style.background=colors[n]
+  b.setAttribute('aria-label','ABCDEFGH'[i%8]+(1+(i>>3))+' · '+(pixels[i]<0?t('Base ','底色 '):'')+names[n])
+ })
+ showBrush()
+ const warning=checkSkin(d)
+ notice(keepNotice?statusKey:warning)
+ $('saveSkin').disabled=$('select').disabled=!!warning
+ const quote=value=>JSON.stringify(value).replaceAll('@','\\u0040')
+ $('code').value=warning?'':',\n {\n  id:'+d.id+',names:'+quote(d.names)+',price:'+d.price+',\n  f:'+d.f+',base:'+d.base+',hat:'+d.hat+',pants:'+d.pants+
+  ',ears:'+quote(d.ears)+',\n  sole:'+quote(d.sole)+',trim:'+quote(d.trim)+',\n  ink:'+quote(d.ink)+',\n  rows:'+quote(d.rows)+'\n }'
+ cancelAnimationFrame(refresh);refresh=requestAnimationFrame(paintMirror)
+}
+$('select').onclick=()=>{
+ $('code').focus();$('code').select()
+ notice('code')
+}
+function patchView(d,patch){
+ const coat=colors[d.base],hat=colors[d.hat],ink='#382a42',skin='#ffcb94'
+ let art='<svg role="img" aria-label="'+t('Front view','正面')+'" viewBox="0 0 64 64" shape-rendering="crispEdges">'
+ const box=(x,y,w,h,c)=>art+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>'
+ const dot=(x,y,r,c)=>art+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+ for(const x of [23,35]){
+  box(x,46,7,10,colors[d.pants]);box(x-1,54,9,4,d.sole);box(x-1,57,9,1,'#fff')
+ }
+ for(const x of [14,44]){box(x,35,6,10,coat);box(x,42,6,2,d.trim);dot(x+3,46,3,skin)}
+ box(20,32,24,d.f===1?21:18,ink);box(21,32,22,d.f===1?20:17,coat)
+ if(d.f===2)for(const x of [22,39])box(x,35,3,10,'#fff3dd')
+ box(20,d.f===1?51:48,24,2,d.trim)
+ patch.forEach((c,i)=>box(26+i%8*1.5,35+(i>>3)*1.5,1.5,1.5,c))
+ box(16,18,32,14,ink);box(18,15,28,19,ink);box(18,22,28,9,skin);box(20,29,24,4,skin)
+ for(const x of [23,38]){box(x,24,3,4,ink);box(x,24,1,1,'#fff');box(x-1,29,5,1,'#f98074')}
+ box(30,30,4,1,ink)
+ for(const x of [22,42]){
+  if(d.ears==='long'){box(x-3,2,7,14,ink);box(x-2,3,5,13,hat);box(x-1,4,3,10,'#fff6dc')}
+  if(d.ears==='round'){dot(x,10,6,ink);dot(x,10,3,'#965f71')}
+  if(d.ears==='point')for(let j=0;j<12;j++)box(x-Math.floor(j/2),3+j,1+2*Math.floor(j/2),1,j<4?ink:hat)
+  if(d.ears==='fin')for(let j=-1;j<=1;j++)dot(x+(x<32?-9:9),16+j*6,3,d.trim)
+ }
+ box(16,15,32,7,ink);box(20,11,24,6,ink);box(21,12,22,6,hat);box(17,16,30,5,hat)
+ box(14,20,36,2,hat);box(30,14,4,4,d.trim)
+ return art+'</svg>'
+}
+function paintMirror(){
+ const d=skinCatalog[draftID],el=$('model'),color=colors[d.base]
+ const patch=skinPixels(d).map(i=>colors[i]||color)
+ const look={avatar:{costume:draftID,skin:'#ffcb94',hair:'#713923',pants:colors[d.pants],hat:colors[d.hat],hatStyle:0},
+  jacket:color,wear:{f:d.f,deco:-1,color,patch}}
+ el.replaceChildren()
+ S.calm=pose==='still'
+ if(world)world.preview(el,look,turn,pose)
+ const lit=!!el.querySelector('canvas')
+ if(!lit){
+  look.avatar.studioTurn=turn
+  pixelDesk.pixelPreview(el,look,pose)
+ }
+ const ready=!!el.querySelector('canvas')
+ if(!ready)el.innerHTML=patchView(d,patch)
+ else el.insertAdjacentHTML('beforeend','<svg class="skinSquare" viewBox="0 0 8 8" role="img" aria-label="'+t('Original patch','布章原圖')+'" shape-rendering="crispEdges">'+patch.map((color,i)=>'<rect fill="'+color+'" x="'+i%8+'" y="'+(i>>3)+'" width="1" height="1"/>').join('')+'</svg>')
+ $('mode').textContent=lit?'3D':t('Pixel sketch','像素草圖')
+ $('angle').textContent=t(['Front','Right','Back','Left'],['正面','右側','背面','左側'])[turn]
+ $('pose').hidden=$('turn').hidden=!ready
+ for(const b of $('pose').children)b.setAttribute('aria-pressed',b.dataset.pose===pose)
+}
+function rotate(delta){
+ turn=(turn+delta+4)%4
+ if(pose==='spin')pose='still'
+ paintMirror()
+}
+$('left').onclick=()=>rotate(-1)
+$('right').onclick=()=>rotate(1)
+for(const b of $('pose').children)b.onclick=()=>{pose=b.dataset.pose;paintMirror()}
+function language(){
+ document.documentElement.lang=t('en','zh-Hant');$('lang').textContent=t('繁中','EN')
+ for(const el of document.querySelectorAll('[data-en]'))el.textContent=t(el.dataset.en,el.dataset.zh)
+ for(const el of document.querySelectorAll('[data-label]'))el.setAttribute('aria-label',t(...el.dataset.label.split('|')))
+ for(const k of paints){
+  const value=$(k).value
+  $(k).replaceChildren(...labels().map((v,i)=>new Option(v,String(i))))
+  $(k).value=value||'0'
+ }
+ swatches.forEach((b,i)=>{b.title=labels()[i];b.setAttribute('aria-label',b.title)})
+ $('sample').replaceChildren(...collection.map((s,i)=>new Option(s.names[zh?1:0],String(i))))
+ const opened=new Option(t('Opened file','已開啟的檔案'),'')
+ opened.hidden=opened.disabled=true
+ $('sample').append(opened)
+ $('sample').value=sample
+}
+$('lang').onclick=()=>{zh=!zh;language();update(true);redrawOutfit()}
+$('newID').textContent='#'+draftID
+language();load(0)
+const redrawOutfit=clothes('sail',$('collectionDesk'))
+</script>
+</body></html>

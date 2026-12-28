@@ -1,0 +1,46 @@
+// Compare water either side of the pixel surface boundary. The lens
+// reaches beyond it on tall phones. Only the live painter is sampled.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async page=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await page.evaluate(()=>world.is3d?'3d':'pix')
+ await page.setViewportSize({width:360,height:912})
+ const data=await page.evaluate(()=>{
+  stop();Object.assign(S,{detail:true,calm:true,audio:false,transitions:false,zoom:1,lang:'zh',stroll:false})
+  const out=document.createElement('canvas')
+  out.width=390;out.height=844
+  const brush=out.getContext('2d',{willReadFrequently:true})
+  const glitches=[],tones=new Set()
+  function colour(mid){
+   const frequencies=new Map(),data=brush.getImageData(10,Math.round(mid),370,14).data
+   for(let i=0;i<data.length;i+=4){
+    const k=[data[i],data[i+1],data[i+2]].join('/')
+    frequencies.set(k,(frequencies.get(k)||0)+1)
+   }
+   return [...frequencies].sort((a,b)=>b[1]-a[1])[0]
+  }
+  let n=0,night=0,wide=0
+  for(const w of farLands){
+   for(const r of ['',w.rooms[1].id,hideaways[w.d-6].id])for(const islandSky of [0,1,2]){
+    Object.assign(S,{x:20,z:r?19.8:19,d:w.d,room:r,zoom:1.14,islandSky,stamps:w.rooms.map(b=>b.id)})
+    refresh();world.resize();world.draw(3.6,false)
+    brush.drawImage($('world'),0,0,out.width,out.height)
+    const edge=world.project(20,0,36.4)[1]
+    if(edge>887||edge<15)continue
+    const a=colour(edge-19),b=colour(edge+5)
+    if(a[1]>1740&&b[1]>1740&&a[0]!==b[0])glitches.push([w.d,r,islandSky,a,b])
+    if(!r)wide++
+    tones.add(b[0]);n++
+    if(islandSky===2)night++
+   }
+  }
+  return {glitches,scenes:n,night,wide,tones:tones.size}
+ })
+ console.log(data)
+ if(tag==='pix'){
+  assert.equal(data.glitches.length,0)
+  assert.ok(data.night>=20&&data.wide>=30&&data.tones>=12)
+ }
+ return tag
+}

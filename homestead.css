@@ -1,0 +1,47 @@
+/* Hand-painted workshop and the cottage preview in the room planner. */
+.wh-art{display:block;width:100%;height:auto;border-radius:17px;border:2px solid #664233;background:#85dbff}
+.wh-stock,.wh-tabs,.wh-options,.wh-needed,.wh-choices{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.wh-stock{justify-content:center;margin:10px 0 12px;font-size:.9em}
+.wh-stock span,.wh-needed span{display:inline-flex;align-items:center;gap:4px}
+.wh-stock span+span{padding-left:6px;border-left:1px solid #d1a867}
+.wh-tabs,.wh-options{align-items:stretch;justify-content:center}
+.wh-tabs button,.wh-options button{flex:1;min-height:42px;padding:6px;min-width:min(4.8em,45%);font-size:.9em}
+.wh-tabs button.selected,.wh-options button.selected{background:#ffdf72;box-shadow:0 2px 0 #865239,inset 0 -4px #f7b641,inset 0 3px #fff4a5}
+.wh-options button{margin:8px 0 3px}
+.wh-blurb{margin:12px 0 0;font-size:.93em;color:#5e4034}
+.wh-needed{justify-content:center;background:#ffedc6;border:2px dashed #d5a15d;border-radius:13px;padding:10px;margin-top:10px}
+.wh-needed span{font-size:.9em}
+.wh-missing{color:#a02c22}
+.wh-mirror+.wh-options button{min-width:min(5.8em,42%)}
+.wh-buy{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 0;border-top:2px dashed #d39d61}
+.wh-buy span{flex:1;min-width:min(100%,7em)}
+.wh-buy small{display:block}
+.wh-script{background:#d1f4ef;border-radius:14px;padding:10px 14px;margin:9px 0 13px;color:#1f5257;font-size:.92em}
+.wh-script button{margin:10px 0 3px}
+.wh-slip{text-align:center;background:#fff3c6;padding:12px;margin:11px 0 0;border:2px dashed #c8934a;border-radius:14px}
+.wh-slip strong{display:block;font-size:1.15em;color:#195852}
+.kpl .wh-choices>button{flex:auto;min-height:41px}
+.kpl .wh-choices{margin:8px 0}
+@media(max-width:410px){
+ .wh-options{gap:5px}
+ .wh-options button{margin-top:4px;font-size:.85em}
+ .wh-stock{gap:2px 5px}
+ .wh-stock span+span{border:0;padding-left:0}
+ .wh-tabs button{min-width:42%}
+}
+.wh-mirror{position:relative}
+.wh-mirror [data-skin-preview]{position:absolute;left:32%;width:36%;top:7%;height:84%;display:grid;place-items:center}
+.wh-mirror [data-skin-preview]>svg,.wh-mirror [data-skin-preview]>canvas{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+.supplyNote{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 16px;padding:10px 3px}
+.supplyNote+.supplyNote{border-top:2px dashed #d59751}
+.supplyNote b{flex:1 0 100%;text-align:center;color:#265052}
+.supplyNote span{display:inline-flex;align-items:center;gap:6px}
+.receipt{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
+.receipt [data-slip]{display:block;margin-top:7px;min-height:42px;font:inherit;padding:4px 10px}
+.receipt .receiptTotal{display:grid;gap:5px;text-align:right;font-size:.94em}
+.receipt .receiptTotal span{display:flex;align-items:center;gap:5px}
+.receipt .spend{color:#ac442d}
+@media(max-width:470px){
+ .receipt{display:block}
+ .receipt .receiptTotal{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;justify-content:space-between}
+}

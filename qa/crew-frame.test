@@ -1,0 +1,74 @@
+// Walk a valid south-west route while a friend stays on the other quay.
+// Project a fixed landmark at each frame to measure camera discontinuities.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const data=[]
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ for(const [width,height] of [[568,320],[320,568],[844,390]]){
+  await p.setViewportSize({width,height})
+  const rows=await p.evaluate(()=>{
+   const records=[]
+   stop()
+   if(!crew.on)crew.join('k')
+   S.n=12;S.found=finds.map(f=>f.i)
+   Object.assign(S,{transitions:false,dotRest:true,walkIn:false,labels:true,lang:'en',audio:false,zoom:1,pier:false,room:'',calm:false})
+   let tm=109
+   for(const [d,x,z,u,v,X,Z] of [[0,22,15,35.5,14.5,2,26],[6,20,19,34,16,4,27]]){
+    Object.assign(S,{d,x,z,stroll:false})
+    refresh()
+    const stand=path(u,v).at(-1)
+    if(!stand||Math.hypot(stand[0]-u,stand[1]-v)>3.7)throw Error('bad start '+stand)
+    const route=path(X,Z),over=[]
+    for(const stroll of [false,true]){
+     S.x=x;S.z=z;S.stroll=stroll
+     ;[crew.x,crew.z]=stand;crew.theta=0
+     world.resize()
+     let previous,jump=0,drift=0,frames=0,worst=[],names=0,shifts=0
+     function advance(dx,dz){
+      const last=[S.x,S.z]
+      S.x+=dx;S.z+=dz
+      if(!clearStep(...last,S.x,S.z))throw Error('invalid '+[d,S.x,S.z])
+      if(dx||dz)S.theta=Math.atan2(dx,dz)
+      tm+=1/40;moveCourier(tm*1000,1/40,Math.hypot(dx,dz));world.draw(tm,dx||dz);updateMarkers(true)
+      const s=world.project(crew.x,1.79,crew.z)
+      const r=$('avatar2').getBoundingClientRect(),k=[r.x,r.y]
+      if(previous){
+       const distance=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1])
+       const delta=distance(previous.s,s)
+       if(delta>jump){jump=delta;worst=[S.x,S.z]}
+       const move=distance(previous.k,k)
+       if(move>Math.max(26,delta+22)){shifts++;names=Math.max(names,move)}
+       drift=Math.max(drift,distance(previous.m,world.project(S.x,1.79,S.z)))
+      }
+      frames++
+      previous={s,k,m:world.project(S.x,1.79,S.z)}
+     }
+     advance(0,0)
+     for(const [x,z] of route){
+      const dx=x-S.x,dz=z-S.z,n=Math.ceil(Math.hypot(dx,dz)/.137)
+      for(let j=0;j<n;j++)advance(dx/n,dz/n)
+     }
+     records.push({d,stroll,jump,drift,names,shifts,worst,frames,from:[x,z],to:[S.x,S.z]})
+    }
+   }
+   return records
+  })
+  data.push(...rows.map(r=>({width,...r})))
+  for(const [key,d,x,z,u,v,room] of [['apart',0,3,4,38,22.5,''],['full',0,20,30.5,23,3,''],['orchard',1,20,30.5,20,3,''],['near',0,32.5,14.2,34.352,14.31,''],['two',6,29.46,24.3,31.312,24.41,'glade'],['visit',0,17.003,12.813,18.864,12.926,'jobs']]){
+   await p.evaluate(({d,x,z,u,v,room})=>{
+    Object.assign(S,{d,x,z,room,calm:true,theta:0,stroll:false})
+    refresh();crew.x=u;crew.z=v;crew.theta=0;world.resize()
+   },{d,x,z,u,v,room})
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+   await p.screenshot({path:dir+'/group-'+tag+'-'+width+'-'+key+'.png'})
+  }
+ }
+ fs.writeFileSync(dir+'/moving-'+tag+'.json',JSON.stringify(data))
+ console.log(tag,data.reduce((a,row)=>a+row.frames,0),Math.max(...data.map(r=>r.jump)))
+ for(let r of data){
+  assert.ok(r.jump<12,JSON.stringify(r))
+  assert.ok(r.drift<15,JSON.stringify(r))
+ }
+}

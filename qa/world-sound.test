@@ -1,0 +1,55 @@
+const assert=require('node:assert/strict')
+const {changeLanguage,toggleSound}=require('./preferences.cjs')
+module.exports=async p=>{
+ const cue=(name,playing=true)=>p.waitForFunction(([name,playing])=>{
+  const a=$('tune')
+  return a.dataset.track===name&&a.paused!==playing&&(!playing||a.currentTime>0&&!a.muted&&a.readyState>=2)
+ },[name,playing],{timeout:8500})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const ids=await p.evaluate(()=>{
+  S.transitions=false
+  if(!music.paused||hasInput)throw Error('autoplay')
+  if(Object.keys(trackList()).length!==15)throw Error('track picker')
+  return farLands.map(w=>[w.d,w.song])
+ })
+ const visit=d=>p.evaluate(d=>{travel(d);$('skip')?.click()},d)
+ await p.keyboard.press('x');await cue('Harbor')
+ const decoded=new Set()
+ for(const [d,id] of ids){
+  await visit(d);await cue(id)
+  const detail=await p.evaluate(()=>{
+   const track=music.dataset.track,time=music.currentTime,url=music.currentSrc
+   for(const r of [...dayTrip().rooms,hideaways[S.d-6],fieldPaths[S.d-6],festivalPlans[S.d-6]]){
+    enterRoom(r.id)
+    if(S.room!==r.id)throw Error('missing room '+r.id)
+    if(music.dataset.track!==track||music.currentTime<time-.03||url!==music.currentSrc)throw Error('restarted '+r.id)
+   }
+   return [document.querySelectorAll('audio[loop]').length,music.loop,music.duration,music.currentSrc.startsWith('data:audio/mpeg;base64,'),S.d]
+  })
+  assert.equal(detail[0],1)
+  assert.ok(detail[1]&&detail[2]>28&&detail[3]&&detail[4]===d)
+  decoded.add(id)
+ }
+ assert.equal(decoded.size,10)
+ await p.evaluate(()=>musicBox())
+ await p.locator('[data-song="Frost"]').click()
+ await changeLanguage(p,'dialog')
+ await cue('Frost')
+ assert.equal(await p.locator('#listen .selected').innerText(),'♫ 雪鈴')
+ await p.locator('#close').click()
+ await visit(9);await cue('Frost')
+ await toggleSound(p,'town');await cue('Frost',false)
+ await visit(7);await cue('Frost',false)
+ await p.reload()
+ await cue('Frost',false)
+ assert.deepEqual(await p.evaluate(()=>[S.audio,S.score,S.lang,S.d]),[false,'Frost','zh',7])
+ await toggleSound(p,'town');await cue('Frost')
+ await p.locator('#help').click()
+ await p.locator('#score').selectOption('auto')
+ await p.locator('#musicLevel').press('Home');await cue('Frost',false)
+ await p.locator('#musicLevel').press('End');await cue('Frost')
+ await p.locator('#close').click()
+ await visit(2);await cue('Promenade')
+ await visit(0);await cue('Harbor')
+ return [mode,'ten island themes decoded, 40 interiors, ten trails and ten parade workshops, master mute, language, override, volume and return']
+}

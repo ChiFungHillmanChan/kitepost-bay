@@ -1,0 +1,112 @@
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=q=>p.locator(q).tap({timeout:5600})
+ const press=k=>p.keyboard.press(k)
+ const shot=id=>p.screenshot({path:'output/playwright/picnic-'+mode+'-'+id+'.png'})
+ const sizes=[[1350,850,100],[1280,720,100],[320,568,150],[568,320,150],[652,394,150],[844,390,100],[1024,768,125]]
+ const checked=[]
+ const fit=async key=>{
+  const result=await p.evaluate(()=>{
+   const all=[modal,$('body'),$('actions'),...modal.querySelectorAll('button,#planner,#teaStage,.teaControl,.teaOrder,.teaTip,.teaNames,#teaControls,.dayLetter,.pocketChoice')]
+   return all.filter(b=>b&&b.clientWidth&&b.scrollWidth>b.clientWidth+2).map(b=>[b.id||b.className||b.innerText,b.clientWidth,b.scrollWidth])
+  })
+  if(result.length)checked.push([key,result])
+ }
+ await p.evaluate(()=>{S.calm=true;S.transitions=false;S.audio=false})
+ await press('1')
+ await tap('#dayNext')
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await p.locator('#dayPick').inputValue(),'1')
+ await tap('#actions .primary')
+ await p.evaluate(()=>$('skip')?.click())
+ await p.waitForSelector('#teaStage')
+ assert.equal(await p.evaluate(()=>S.d),7)
+ await tap('[data-offer="0"]')
+ assert.match(await p.locator('#teaLine').innerText(),/1\/1/)
+ await shot('empty')
+ await tap('[data-plate="4"]')
+ assert.equal(await p.locator('#dayPick').inputValue(),'1')
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.teaStop),'3')
+ await press('Escape')
+ await tap('#gobag');await tap('#teaBook')
+ await tap('#actions .primary')
+ await tap('#actions button:nth-child(2)')
+ assert.ok(await p.evaluate(()=>crew.on))
+ await tap('[data-offer="1"]')
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await p.locator('[data-offer="1"]').getAttribute('aria-pressed'),'true')
+ await press('e')
+ assert.match(await p.locator('#teaLine').innerText(),/1\/1/)
+ await press('Escape')
+ await press('x')
+ await tap('#actions button:nth-child(2)')
+ await tap('#actions button:first-child')
+ await tap('#dayCard')
+ assert.equal(await p.locator('#dayPick').inputValue(),'1')
+ const funds=await p.evaluate(()=>{
+  closePanel()
+  S.islandSky=2
+  S.islandWear=attireCode(islandRoles[12])
+  Object.assign(S,{stamps:Object.keys(venues),skyWords:Array(10).fill(1023),deliveries:Array(10).fill(3),floats:Array(10).fill('12121'),
+    nests:hideaways.map(a=>[...a.props.map(p=>p.wish),1]),sightings:fieldPaths.flatMap(p=>p.notes.map(n=>n.id))})
+  crew.join('@ward')
+  roomWishes(hideaways[1])
+  return JSON.stringify([S.money,S.n,S.found,S.life,S.tandems])
+ })
+ await tap('#dayLink')
+ await tap('#actions .primary')
+ await tap('[data-plate="2"]')
+ await press('e')
+ await tap('[data-plate="5"]')
+ await press('/')
+ assert.match(await p.locator('#teaLine').innerText(),/2\/6/)
+ await p.evaluate(()=>{
+  const pads=[0,1].map(index=>({index,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  Object.defineProperty(navigator,'getGamepads',{value:()=>pads})
+  for(const pad of pads)connectPad({gamepad:pad})
+  const press=(i,n)=>{pads[i].buttons[n].pressed=true;padInput();pads[i].buttons[n].pressed=false;padInput()}
+  // P1 from 2 to 1. P2 from 5 to 4. Both must press Share.
+  for(const i of [1,0]){press(i,14);press(i,0)}
+ })
+ assert.match(await p.locator('#teaLine').innerText(),/4\/6/)
+ await press('a');await press('e');await press('ArrowLeft');await press('/')
+ assert.match(await p.locator('#teaLine').innerText(),/6\/6/)
+ await shot('served')
+ const saved=p.waitForEvent('download')
+ await tap('#actions .primary')
+ const file=await saved
+ assert.match(file.suggestedFilename(),/Kitepost-Tea-ice\.png/)
+ await p.waitForFunction(()=>$('teaPrint').querySelector('img')?.complete)
+ assert.deepEqual(await p.evaluate(()=>{const im=$('teaPrint').querySelector('img');return [im.naturalWidth,im.naturalHeight]}),[1344,895])
+ await file.saveAs('output/playwright/picnic-'+mode+'-card.png')
+ assert.equal(await p.evaluate(()=>JSON.stringify([S.money,S.n,S.found,S.life,S.tandems])),funds)
+ await press('Escape')
+ for(const [width,height,textSize] of sizes){
+  await p.setViewportSize({width,height})
+  for(const lang of ['en','zh']){
+   await p.evaluate(([lang,textSize])=>{
+    Object.assign(S,{lang,textSize});hud();dayPlans.book(1)
+   },[lang,textSize])
+   await fit([width,lang,'book'])
+   if(lang==='en')await shot('book'+width)
+   await tap('#actions .primary')
+   await tap('[data-choose="0-"]')
+   await tap('[data-offer="0"]')
+   await tap('[data-choose="1+"]')
+   await tap('[data-offer="1"]')
+   await fit([width,lang,'stage'])
+   const cut=await p.evaluate(()=>{
+    const box=$('teaCanvas').getBoundingClientRect(),header=modal.querySelector('header').getBoundingClientRect()
+    const bar=$('teaControls').getBoundingClientRect(),y=modal.getBoundingClientRect().bottom
+    return box.y<header.bottom-2||box.bottom>y+1||bar.bottom>y+1?[box.y,box.bottom,header.bottom,bar.bottom,y]:[]
+   })
+   if(cut.length)checked.push([width,lang,'hidden table',cut])
+   if(lang==='en')await shot('stage'+width)
+   await press('Escape')
+  }
+ }
+ assert.deepEqual(checked,[])
+ return {mode,screens:sizes.length*2,controls:['touch','keyboard','two pads'],photo:true}
+}

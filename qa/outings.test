@@ -1,0 +1,91 @@
+// Navigate to the real entrance from a different district, with no Shells.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async page=>{
+ const mode=await page.evaluate(()=>world.is3d?'3d':'pixel')
+ const entries=await page.evaluate(()=>{
+  S.money=0;S.calm=true;save();goMap()
+  document.querySelector('.outingGuide').click()
+  return Array.from(document.querySelectorAll('[data-outing]'),b=>[+b.dataset.shore,b.dataset.outing])
+ })
+ assert.equal(entries.length,16)
+ assert.deepEqual(entries.filter(([d])=>d===2).map(([,id])=>id),['wheel','lantern','boat','coaster','ship'])
+ await page.screenshot({path:'output/playwright/guide-'+mode+'.png'})
+ for(const [d,id] of entries){
+  await page.evaluate(([d,id])=>{
+   if(modal.open)closePanel()
+   if(S.room)exitRoom()
+   stop();S.d=(d+2)%6;S.x=20;S.z=20;refresh()
+   goMap();document.querySelector('.outingGuide').click()
+   document.querySelector('[data-shore="'+d+'"][data-outing="'+id+'"]').click()
+   if(!travelTimer)throw Error('No trip '+id)
+   $('skip').click()
+   for(let i=0;i<550&&target;i++)advance(.075)
+   if(S.d!==d||S.money||target||!valid(S.x,S.z))throw Error('Bad route to '+id)
+   if(d===2){
+    if(!!S.pier!==['coaster','ship'].includes(id))throw Error('Wrong side of the bridge '+id)
+    if(modal.open||activeRide?.id!==id)throw Error('Did not board '+id)
+    $('rideHud').querySelector('[data-ac=leave]').click()
+    if(activeRide||!valid(S.x,S.z))throw Error('Bad exit from '+id)
+   }else if(d===0?S.room!==id:!modal.open)throw Error('No arrival at '+id)
+  },[d,id])
+ }
+ // Once on Glass Beach both parts of the park are reachable on foot. Test
+ // the actual buttons in the plan as well as the alternative text routes.
+ const click=sel=>page.locator(sel).click({timeout:5500})
+ const shot=name=>page.screenshot({path:'output/playwright/pier-atlas-'+name+'-'+mode+'.png'})
+ const flights=await page.evaluate(()=>{
+  travel(2);$('skip').click()
+  return S.flights
+ })
+ const walk=async(selector,pier,id=null)=>{
+  await click(selector)
+  assert.deepEqual(await page.evaluate(()=>{
+   for(let i=0;i<650&&target;i++)advance(.075)
+   const result=[S.d,!!S.pier,activeRide?.id||null,S.flights,S.money,valid(S.x,S.z),!!target,!!travelTimer,modal.open]
+   if(activeRide)$('rideHud').querySelector('[data-ac=leave]').click()
+   return result
+  }),[2,pier,id,flights,0,true,false,false,false],selector)
+ }
+ const plan=async name=>{
+  assert.deepEqual(await page.evaluate(()=>{
+   const r=$('chart').getBoundingClientRect()
+   const fits=[...$('chart').querySelectorAll('button')].every(b=>{
+    const a=b.getBoundingClientRect()
+    return a.width>=30&&a.height>=30&&a.left>=r.left&&a.right<=r.right&&a.top>=r.top&&a.bottom<=r.bottom
+   })
+   const player=$('atlasMe').getBoundingClientRect()
+   const unit=Math.min($('chart').clientWidth/600,$('chart').clientHeight/400)
+   const dx=player.left+player.width/2-(r.left+r.width/2+(S.x-20)*14*unit)
+   const dy=player.top+player.height/2-(r.top+r.height/2+(S.z-14)*12.5*unit)
+   return [document.querySelectorAll('[data-zone]').length,!!$('atlasInset').querySelector('svg.pierPlan'),
+    [...$('chart').querySelectorAll('button')].map(el=>el.dataset.walk),fits,Math.hypot(dx,dy)<1,modal.scrollWidth<=modal.clientWidth+1]
+  }),[6,true,['coaster','ship','backBeach'],true,true,true])
+  await shot(name)
+ }
+ await click('#gomap')
+ await walk('#chart [data-walk=pier]',true)
+ await click('#gomap');await plan('bay')
+ await click('#atlasZoom');await plan('detail')
+ await walk('#chart [data-walk=ship]',true,'ship')
+ await click('#gomap');await walk('#near [data-walk=coaster]',true,'coaster')
+ await click('#gomap');await walk('#near [data-walk=backBeach]',false)
+ await click('#gomap');await click('.outingGuide')
+ await walk('[data-outing=ship]',true,'ship')
+ await page.setViewportSize({width:320,height:568})
+ await page.evaluate(()=>{
+  S.textSize=150;hud();goMap()
+ })
+ await changeLanguage(page,'dialog')
+ assert.ok(await page.locator('.atlasHere').innerText().then(s=>s.includes('星光碼頭')))
+ await plan('small')
+ await walk('#chart [data-walk=coaster]',true,'coaster')
+ await click('#gomap');await walk('#chart [data-walk=backBeach]',false)
+ await click('#gomap');await walk('#near [data-walk=pier]',true)
+ await click('#gomap');await click('.outingGuide')
+ assert.ok(await page.evaluate(()=>modal.scrollWidth<=modal.clientWidth+1&&document.querySelectorAll('[data-outing]').length===16))
+ await page.locator('#pierOutings [data-outing=ship]').focus()
+ await page.screenshot({path:'output/playwright/guide-small-'+mode+'.png'})
+ await walk('[data-outing=wheel]',false,'wheel')
+ return mode+' · 16 free outings, Star Pier plan, walking both ways, 320px and Traditional Chinese passed'
+}

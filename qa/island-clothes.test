@@ -1,0 +1,82 @@
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=async id=>{
+  await p.screenshot({path:'output/playwright/island-clothes-'+mode+'-'+id+'.png'})
+  assert.ok(await p.evaluate(()=>modal.scrollWidth<=modal.clientWidth+1&&[...modal.querySelectorAll('button')].every(b=>!b.clientWidth||b.scrollWidth<=b.clientWidth+1)),id+' overflow')
+ }
+ const result=await p.evaluate(()=>{
+  const check=(v,e)=>{if(!v)throw Error(e)}
+  const appeared=new Set(),patches=new Set(),all=new Set(),suits=new Set()
+  const original=JSON.stringify(S.life)
+  for(const w of farLands){
+   const before=S.stamps,mail=S.deliveries
+   for(let step=0;step<7;step++){
+    S.stamps=w.rooms.slice(0,Math.min(3,step)).map(r=>r.id)
+    S.deliveries=farLands.map(v=>v.d===w.d?Math.max(0,step-3):0)
+    tourCast(w).forEach(v=>appeared.add(v.code))
+   }
+   if(before)S.stamps=before;else delete S.stamps
+   if(mail)S.deliveries=mail;else delete S.deliveries
+   localLooks(w.d)
+   const keys=[...$('localSets').children]
+   check(keys.length===w.sets.length,'local rack')
+   for(const [i,b] of keys.entries()){
+    const k=b.dataset.look,s=clothPixels(k)
+    check(k===w.sets[i]&&s.length===64&&s.every(c=>Number.isInteger(c)&&studioPalette[c]),'patch '+k)
+    check(islandThreads[k][0]&&islandThreads[k][1],'translation '+k)
+    check(islandThreads[k][2].split('/').every(row=>row.length===6&&/^[w.0-9]+$/.test(row)),'thread '+k)
+    const item=clothesById[k]
+    check(item.cost.every(c=>c===0)&&validClothes(k.repeat(5)),'cost '+k)
+    check(b.querySelector('canvas'),'mirror '+k)
+    suits.add(b.querySelector('canvas').toDataURL());patches.add(JSON.stringify(s));all.add(k)
+   }
+  }
+  check(original===JSON.stringify(S.life),'preview changed a draft')
+  closePanel()
+  return [appeared.size,patches.size,all.size,suits.size]
+ })
+ assert.deepEqual(result,[54,54,54,54])
+ const go=s=>p.locator(s).click({timeout:4250})
+ const data=()=>p.evaluate(()=>[S.life.drafts,S.life.closet,S.money,S.receipts])
+ const old=await data()
+ await go('#worldMap');await go('[data-port="7"]');await go('#wearLocal')
+ await go('[data-look=k]')
+ await shot('winter')
+ if(mode==='3d'){await go('#suitAngle');await shot('side')}
+ await go('#suitWave');await changeLanguage(p,'dialog')
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{S.textSize=150;hud();translatePanel()})
+ await shot('fox')
+ await changeLanguage(p,'dialog')
+ await go('#patchPreview')
+ await shot('desk')
+ await p.setViewportSize({width:1200,height:840})
+ await shot('art')
+ for(let f of [2,1,0]){
+  await go('[data-thread="'+f+'"]')
+  assert.deepEqual((await data())[0],old[0])
+  assert.equal(await p.locator('[data-thread="'+f+'"]').getAttribute('aria-pressed'),'true')
+  await go('#actions .primary')
+  const n=await p.evaluate(k=>[S.life.tab,JSON.stringify(S.life.drafts[k].p)===JSON.stringify(clothPixels('k'))],f)
+  assert.deepEqual(n,[f,true])
+  await p.getByRole('button',{name:'Undo',exact:true}).click()
+  assert.deepEqual(await data(),old)
+  if(f){
+   await go('.islandNeedle')
+   await p.selectOption('#threadHome','7')
+   await go('[data-patch=k]')
+  }
+ }
+ await go('#close')
+ await p.evaluate(()=>localLooks(7,'n'))
+ await go('#wearPreview')
+ await go('[data-fit=wear]')
+ let worn=await data()
+ assert.equal(worn[1].worn,'nnnnn')
+ assert.deepEqual(worn.slice(2),old.slice(2))
+ await p.reload()
+ assert.deepEqual(await data(),worn)
+ return {mode,visitors:54,distinctPatches:54,drafts:'3 with undo, costume worn and reloaded'}
+}

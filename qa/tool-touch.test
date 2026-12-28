@@ -1,0 +1,111 @@
+// Two independent actions on a single screen and a contact sheet of
+// synchronised game-model poses. Nothing outside the isolated page is changed.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const dest=id=>'output/playwright/use-'+mode+'-'+id+'.png'
+ const shot=id=>p.screenshot({path:dest(id)})
+ const tap=q=>p.locator(q).tap({timeout:6300})
+ const wait=f=>p.waitForFunction(f,null,{timeout:5200})
+ const press=k=>p.keyboard.press(k)
+ await p.evaluate(()=>{
+  S.audio=false;S.calm=false;S.transitions=false;S.stroll=true;S.d=12;S.room='';S.x=18.31;S.z=19.8;S.theta=0
+  S.islandWear=attireCode(islandRoles[31]);save();crew.join('!'+attireCode(islandRoles[44]));crew.x=21.72;crew.z=S.z
+  refresh()
+ })
+ await press('t');await press('y')
+ await wait(()=>courierMotion.feel?.tool&&crew.motion.feel?.tool)
+ assert.deepEqual(await p.evaluate(()=>[courierMotion.feel.tool.set.i,crew.motion.feel.tool.set.i]),[31,44])
+ await p.waitForTimeout(696)
+ await shot('both')
+ await p.keyboard.down('ArrowLeft')
+ await wait(()=>crew.motion.feel===null)
+ await p.keyboard.up('ArrowLeft')
+ await press('r')
+ await tap('[data-voice="2"]')
+ await changeLanguage(p,'dialog','tap')
+ await shot('menu')
+ assert.ok((await p.locator('#propAct').innerText()).includes('轉動小風車'))
+ await tap('#propAct')
+ await wait(()=>document.querySelectorAll('.toolPip').length===2)
+ await press('p')
+ await p.selectOption('#postPose','use')
+ await p.waitForTimeout(807)
+ await shot('together')
+ await tap('#close')
+ await press('u')
+ await changeLanguage(p,'dialog','tap')
+ await tap('#performRole')
+ assert.equal(await p.locator('#performRole').getAttribute('aria-pressed'),'true')
+ await p.waitForTimeout(735)
+ await shot('mirror')
+ await tap('#handOff')
+ assert.equal(await p.locator('#performRole').count(),0)
+ await tap('#close')
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{S.textSize=150;islandRack(8,4)})
+ const spill=()=>p.evaluate(()=>[modal,...modal.querySelectorAll('button')].filter(b=>b.clientWidth&&b.scrollWidth>b.clientWidth+2).map(b=>[b.id,b.scrollWidth,b.clientWidth]))
+ await tap('#performRole')
+ assert.deepEqual(await spill(),[])
+ await tap('#close')
+ await p.evaluate(()=>{S.calm=true;hud()})
+ await press('t')
+ await wait(()=>!!document.querySelector('.toolPip')&&courierMotion.calm)
+ assert.equal(await p.evaluate(()=>courierMotion.feel),null)
+ const plates=await p.evaluate(()=>{
+  S.calm=false
+  const count=50,size=181
+  const base=lifeStyle(),holder=document.createElement('div')
+  const pages=[.782,1.303].map(t=>{
+   const c=document.createElement('canvas')
+   c.width=10*size;c.height=5*size
+   const g=c.getContext('2d')
+   g.imageSmoothingEnabled=!!world.is3d
+   return {c,g,t}
+  })
+  holder.hidden=true;document.body.append(holder)
+  const before=window.requestAnimationFrame
+  const rim=[],keys=new Set()
+  // Run two deterministic paints in the same event turn, then restore
+  // the real frame scheduler. A final detached paint disposes each mirror.
+  try{
+   let after
+   window.requestAnimationFrame=cb=>{after=cb;return 1}
+   for(const set of islandRoles){
+    const look=roleStyle(base,attireCode(set))
+    const x=(set.i%10)*size,y=Math.floor(set.i/10)*size
+    castView(holder,look,0,.037,'use')
+    const canvas=holder.firstChild
+    const at=performance.now()
+    for(const {g,t} of pages){
+     after(at+1000*t)
+     const {width:w,height:h}=canvas
+     const ctx=canvas.getContext('2d',{willReadFrequently:true})
+     const data=ctx.getImageData(0,0,w,h).data
+     for(let j=3;j<data.length;j+=4){
+      const a=(j>>2)%w,b=Math.floor((j>>2)/w)
+      if(data[j]>85&&(a===0||b===0||a===w-1||b===h-1)){rim.push([set.i,t,a,b]);break}
+     }
+     keys.add(canvas.toDataURL())
+     g.fillStyle=(set.i+Math.floor(set.i/10))%2?'#fff3d7':'#d9f0eb'
+     g.fillRect(x,y,size,size)
+     g.drawImage(canvas,x,y,size,size)
+     g.fillStyle='#4c3545';g.font='bold 12px system-ui'
+     g.fillText(set.code,x+9,y+16)
+    }
+    holder.replaceChildren()
+    after(at+1500)
+   }
+  }finally{
+   holder.remove()
+   window.requestAnimationFrame=before
+  }
+  return {rim,views:keys.size,pictures:pages.map(({c})=>c.toDataURL().split(',')[1])}
+ })
+ plates.pictures.forEach((a,j)=>fs.writeFileSync(dest('actions'+j),Buffer.from(a,'base64')))
+ console.log('rendered',plates.views,'rim',JSON.stringify(plates.rim))
+ assert.deepEqual(plates.rim,[])
+ assert.ok(plates.views>=90)
+ return {mode,views:plates.views}
+}

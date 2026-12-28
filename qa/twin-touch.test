@@ -1,0 +1,45 @@
+// Chrome's touch input can send two real pointer streams to an isolated page.
+// Check both possible orders and a cancellation during a shared drag.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.setViewportSize({width:844,height:390})
+ const client=await p.context().newCDPSession(p)
+ const send=(type,...touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints})
+ try{
+  await p.evaluate(()=>{
+   S.transitions=false;S.calm=true;S.audio=false
+   crew.join('n')
+   travel(7);$('skip')?.click()
+  })
+  for(const order of ['p2','p1','cancel']){
+   await p.evaluate(()=>{
+    stop();crew.reset();S.x=19;S.z=19;crew.x=22;crew.z=19
+    refresh()
+   })
+   await p.waitForFunction(()=>prevTime>0&&!travelTimer&&$('landfall').hidden)
+   const [one,two]=await p.evaluate(()=>{
+    const r=document.querySelector('[data-second="right"]').getBoundingClientRect()
+    for(let y=129;y<240;y+=18)for(let x=153;x<337;x+=22){
+     if(document.elementFromPoint(x,y)===$('world'))return [{x,y,id:34},{x:r.left+r.width/2,y:r.top+r.height/2,id:71}]
+    }
+    throw Error('no ground')
+   })
+   await send('touchStart',order==='p1'?one:two)
+   await send('touchStart',one,two)
+   await send('touchMove',{...one,x:one.x-47},two)
+   await p.waitForTimeout(233)
+   const state=()=>p.evaluate(()=>[S.x,crew.x,steering.drag,!!document.querySelector('#duoTouch .down')])
+   const during=await state()
+   console.log(order,during)
+   await send(order==='cancel'?'touchCancel':'touchEnd')
+   await p.waitForTimeout(147)
+   assert.ok(during[0]<18.81&&during[1]>22.19&&during[2]&&during[3],order+' start '+during)
+   const after=await state()
+   assert.deepEqual(after.slice(2),[false,false])
+   await p.waitForTimeout(183)
+   assert.deepEqual(await state(),after)
+  }
+ }finally{await client.detach()}
+ return mode
+}

@@ -1,0 +1,158 @@
+// Browse the island rails as P1 and P2. Every in-world lead must offer
+// the correct set, across translations, without spending or unlocking items.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=q=>p.locator(q).tap({timeout:5500})
+ const go=q=>tap('#'+q)
+ const shot=async id=>{
+  await p.screenshot({path:'output/playwright/atelier-'+mode+'-'+id+'.png'})
+  assert.deepEqual(await p.evaluate(()=>[modal,$('body'),...modal.querySelectorAll('button')].filter(b=>b.clientWidth&&b.scrollWidth>b.clientWidth+2).map(b=>[b.id||b.textContent,b.scrollWidth,b.clientWidth])),[],id)
+ }
+ const save=()=>p.evaluate(()=>[S.money,S.receipts,S.life.closet,S.life.avatar,S.life.drafts,S.stamps])
+ const active=()=>p.evaluate(()=>[S.islandWear,crew.on,crew.code,lifeStyle().propSet?.code,crew.on&&crew.look().propSet?.code])
+ const qty=await p.evaluate(()=>{
+  S.audio=false;S.transitions=false;S.calm=true
+  S.life={...S.life,closet:{worn:'AAAAA',owned:[],saved:[null,null,null]}}
+  save()
+  const old=JSON.stringify(S),view=new Set()
+  const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+  for(const w of farLands){
+   const leads=[...w.rooms.map(r=>()=>meetKeeper(r)),()=>roomWishes(hideaways[w.d-6]),()=>fieldJournal(w.d)]
+   for(const [i,open] of leads.entries()){
+    open()
+    const v=roleOutfits(w.d)[i]
+    check($('roleSpot')?.textContent.includes(v.en),'role link '+v.en)
+    if(!i||w.d===6){
+     $('roleSpot').click()
+     check($('roleIsland').value==w.d&&$('roleNow').textContent.includes(v.en),'try '+v.en)
+     for(const b of $('roleHangers').children){
+      const c=b.querySelector('canvas')
+      check(c&&c.width,'empty mirror')
+      view.add(c.toDataURL())
+     }
+    }
+   }
+  }
+  closePanel()
+  check(JSON.stringify(S)===old,'preview mutated a profile')
+  const base={...newProfile(),islandWear:'010203040500',rolePins:[null,null,'505050505050']}
+  check(migrateProfile(base)!=null,'valid mix')
+  for(const bad of [{rolePins:[]},{rolePins:[1,2,3]},{islandWear:'000101030405'},{islandWear:42},{islandWear:['010101010101']},{islandWear:'515151515151'},{mascot:hideaways[0].id,nests:hideaways.map(a=>[...a.props.map(v=>v.wish),1])}]){
+   check(migrateProfile({...base,...bad})==null,'bad '+JSON.stringify(bad))
+  }
+  S.calm=false;save()
+  return view.size
+ })
+ assert.equal(qty,50)
+ const old=await save()
+ await p.keyboard.press('u')
+ await p.selectOption('#roleIsland','12')
+ await go('hook1');await go('poseRole')
+ await shot('panda')
+ await go('clasp1')
+ await p.selectOption('#roleIsland','15')
+ await go('hook2')
+ if(mode==='3d')await go('turnRole')
+ await go('clasp5')
+ await p.selectOption('#roleIsland','8');await go('hook2')
+ await go('clasp6')
+ await p.selectOption('#roleIsland','13');await go('hook4')
+ await shot('mix')
+ await go('handOff')
+ assert.equal(await p.locator('#roleNow b').innerText(),'Empty hand')
+ await go('handOff')
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await p.locator('#roleNow b').innerText(),'小結他')
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{S.textSize=150;hud();translatePanel()})
+ await shot('phone')
+ await go('roleBook');await shot('numbers')
+ assert.equal(await p.locator('#roleNumbers code').innerText(),'48 32 32 32 13 40')
+ await tap('[data-hang="0"]')
+ await p.fill('#roleDigits','<fish>')
+ await go('roleRead')
+ assert.equal(await p.locator('#islandAtelier [role=alert]').count(),1)
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await p.locator('#roleDigits').inputValue(),'<fish>')
+ await p.fill('#roleDigits','０５ 06 07 08-１０ 00')
+ await p.press('#roleDigits','Enter')
+ await shot('english')
+ await go('roleBook')
+ assert.equal(await p.locator('#roleNumbers code').innerText(),'05 06 07 08 10 00')
+ await tap('[data-use="0"]')
+ assert.deepEqual(await save(),old)
+ await tap('#actions .primary')
+ assert.equal((await active())[0],'483232321340')
+ await p.reload()
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ assert.equal((await active())[0],'483232321340')
+ assert.deepEqual(await save(),old)
+ await p.setViewportSize({width:1250,height:850})
+ await p.evaluate(()=>{S.textSize=100;hud();travel(12);$('skip')?.click()})
+ await p.keyboard.press('2')
+ assert.equal(await p.locator('#guestSet optgroup option').count(),50)
+ await p.selectOption('#guestSet','!323232323232')
+ await go('guestRoles')
+ await go('clasp6')
+ await p.selectOption('#roleIsland','9');await go('hook1')
+ await tap('#actions .primary')
+ assert.equal(await p.locator('#guestSet').inputValue(),'!323232323217')
+ await go('guestPaint')
+ await tap('#faceStamps button:nth-child(5)')
+ await tap('#actions .primary')
+ await shot('guest')
+ await tap('#actions .primary')
+ assert.deepEqual(await active(),['483232321340',true,'!323232323217','40','17'])
+ assert.equal(await p.evaluate(()=>crew.look().avatar.paint),4)
+ await p.evaluate(()=>{S.stroll=true;world.resize()})
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ await p.waitForTimeout(400)
+ await shot('walk')
+ await p.keyboard.press('p');await shot('photo');await go('close')
+ await p.keyboard.press('u');await go('handOff');await tap('#actions .primary')
+ assert.equal((await active())[0],'483232321300')
+ await p.keyboard.press('u')
+ await p.getByRole('button',{name:'Take off',exact:true}).tap()
+ assert.equal((await active())[0],undefined)
+ assert.equal(await p.evaluate(()=>lifeStyle().items[0].id),'A')
+ await p.keyboard.press('v');await tap('[data-fit=roles]');await go('roleBook')
+ await tap('[data-use="0"]');await tap('#actions .primary')
+ await p.evaluate(()=>{enterRoom('nursery');meetKeeper(venue('nursery'))})
+ await go('roleSpot')
+ assert.equal(await p.locator('#roleNow b').innerText(),'Panda carer')
+ await tap('#actions .primary')
+ await p.reload()
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ assert.deepEqual(await active(),['323232323232',false,'k','32',false])
+ await p.evaluate(()=>{S.calm=true;avatarEditor()})
+ await tap('#eyeShades button:nth-child(4)')
+ await p.getByRole('button',{name:'Face & hair only',exact:true}).tap()
+ assert.equal((await active())[0],'323232323232')
+ assert.equal(await p.evaluate(()=>lifeStyle().avatar.iris),3)
+ await p.keyboard.press('v');await tap('[data-fit=wear]')
+ assert.equal((await active())[0],undefined)
+ assert.deepEqual((await save()).slice(0,3),old.slice(0,3))
+ const faults=await p.evaluate(async()=>{
+  const original=Storage.prototype.setItem
+  for(const test of ['wear','pin']){
+   islandRack(7,0)
+   if(test==='pin')$('roleBook').click()
+   save()
+   const before=JSON.stringify(S)
+   Storage.prototype.setItem=function(k,v){
+    if(k.startsWith(keyname+slot+'-'))throw Error('quota')
+    return original.call(this,k,v)
+   }
+   try{
+    document.querySelector(test==='pin'?'[data-hang="1"]':'#actions .primary').click()
+    await Promise.resolve()
+   }finally{Storage.prototype.setItem=original}
+   if(JSON.stringify(S)!==before||$('saveNote').hidden||modal.open)throw Error('partial save '+test)
+   save()
+  }
+  return 'wear and favourite rolled back'
+ })
+ return {mode,distinct:qty,leads:50,guest:'mix, cheek, shared walk, reload',faults}
+}

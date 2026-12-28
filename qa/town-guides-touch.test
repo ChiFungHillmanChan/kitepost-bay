@@ -1,0 +1,107 @@
+// Bilingual volunteer guide and all six uniform mirrors. A preview must
+// never remove a pacifier, grant a badge or write into the wardrobe.
+const assert=require('node:assert/strict')
+const {ready}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(9200)
+ await ready(p)
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const shot=k=>p.screenshot({path:dir+'/guides-'+tag+'-'+k+'.png',animations:'disabled'})
+ const tap=s=>p.locator(s).tap()
+ const close=()=>tap('#close')
+ const change=()=>changeLanguage(p,'dialog','tap')
+ const stats=()=>p.evaluate(()=>[S.town.jobs,S.town.badges,S.town.worn,S.money,town.xp(),lifeStyle().work??null,!!lifeStyle().avatar.pacifier,S.life?.closet??null])
+ const start=await stats(),rows=[]
+ async function fit(name){
+  const layout=await p.evaluate(()=>{
+   const dlg=$('body').closest('dialog')
+   return [Math.round(dlg.scrollWidth-dlg.clientWidth),[...$('body').querySelectorAll('button')].filter(b=>b.offsetWidth>0&&(b.offsetHeight<42||b.scrollWidth>b.clientWidth+2)).map(b=>[b.textContent,b.clientWidth,b.scrollWidth,b.clientHeight])]
+  })
+  if(layout[0]>2||layout[1].length)await shot('overflow-'+name)
+  rows.push([name,layout[0],layout[1]])
+ }
+ await tap('#help')
+ if(await p.evaluate(()=>S.audio))await tap('#audio')
+ if(!await p.evaluate(()=>S.calm))await tap('#calm')
+ await tap('[data-language=zh]')
+ await p.getByRole('button',{name:'150%',exact:true}).tap()
+ await close()
+ const mentors=['小美','阿青','阿果','小白','阿寶','栗子']
+ const jobs=['警察','畫家','醫生','老師','建築師','發明家']
+ for(const [width,height] of [[320,568],[568,320],[1360,850]]){
+  await p.setViewportSize({width,height})
+  await tap('#myLevel')
+  await p.waitForFunction(()=>modal.hasAttribute('data-reading')||modal.offsetWidth-modal.clientWidth>13)
+  await shot('top-'+width)
+  if(width<=568){
+   for(let i=0;i<43&&!await p.evaluate(()=>document.activeElement?.matches('[data-uniform="5"]'));i++)await p.keyboard.press('Tab')
+   await p.waitForFunction(()=>document.activeElement?.matches('[data-uniform="5"]')&&modal.scrollTop>0)
+   await p.waitForFunction(()=>modal.offsetWidth-modal.clientWidth>13||parseFloat(getComputedStyle(modal.querySelector('header')).getPropertyValue('--read'))>0)
+   const rail=await p.evaluate(()=>{
+    const el=modal.querySelector('header'),b=document.activeElement.getBoundingClientRect()
+    const box=modal.getBoundingClientRect()
+    return [b.top>=el.getBoundingClientRect().bottom-2,b.bottom<=box.bottom+1,getComputedStyle(el,'::after').pointerEvents==='none'||modal.offsetWidth-modal.clientWidth>13]
+   })
+   assert.deepEqual(rail,[true,true,true])
+   await shot('lower-'+width)
+  }
+  for(const mode of ['zh','en']){
+   await fit(mode+'-'+width)
+   await change()
+  }
+  for(let s=0;s<3;s++){
+   await tap('[data-stat="'+s+'"]')
+   await fit('stat'+s+'-'+width)
+   const goal=[3,2,0][s]
+   await tap('[data-goal="'+goal+'"]')
+   assert.match(await p.locator('#title').innerText(),new RegExp(jobs[goal]))
+   await tap('#actions button:first-child')
+  }
+  await close()
+  await tap('#goQuest');await tap('[data-page="1"]')
+  await fit('book-'+width)
+  for(const i of (width===1360?[0,1,2,3,4,5]:[0,5])){
+   const card=p.locator('[data-career="'+i+'"]')
+   assert.ok((await card.innerText()).includes(mentors[i]))
+   await card.getByRole('button',{name:'步驟和制服'}).tap()
+   await p.waitForFunction(()=>document.querySelector('#kidView canvas,#kidView svg,#kidView img'))
+   assert.equal(await p.locator('.jobSteps li').count(),4)
+   assert.match(await p.locator('.jobPrize').innerText(),/10 XP.*10 貝幣/)
+   assert.equal(await p.getByRole('button',{name:'選擇這份職業'}).count(),0)
+   assert.match(await p.locator('#title').innerText(),new RegExp(jobs[i]))
+   await fit('desk'+i+'-'+width)
+   await shot('job'+i+'-'+width)
+   await change();await fit('en-desk'+i+'-'+width)
+   assert.match(await p.locator('#title').innerText(),/Uniform preview/)
+   await change()
+   await tap('#actions button:first-child')
+   assert.equal(await p.locator('[data-career]').count(),6)
+  }
+  await close()
+  assert.deepEqual(await stats(),start)
+ }
+ // The practice buttons must reach the corresponding desks even at level 1.
+ for(let i=0;i<6;i++){
+  await tap('#myLevel');await tap('[data-uniform="'+i+'"]')
+  await p.locator('#jobActions').getByRole('button',{name:'工作體驗'}).tap()
+  assert.match(await p.locator('#title').innerText(),new RegExp(jobs[i]))
+  // The doctor's desk has three cases and a separate hospital tea cart.
+  // Check the identity of every actual case, not only the number of rows.
+  if(i<3){
+   const keys=await p.locator('[data-ac]').evaluateAll(bs=>bs.map(b=>b.dataset.ac))
+   assert.deepEqual(keys,[['P1','P2','P3'],['A1','A2','A3'],['D01','D02','D03','teaCart']][i])
+  }else{
+   const stages=await p.locator('[data-club]').evaluateAll(bs=>bs.map(b=>Number(b.dataset.club)))
+   assert.deepEqual(stages,Array.from({length:5},(_,n)=>(i-3)*5+n))
+  }
+  await close()
+ }
+ await p.reload();await ready(p)
+ assert.deepEqual(await stats(),start)
+ const bad=rows.filter(row=>row[1]>2||row[2].length)
+ console.log('Layouts',rows.length,'issues',JSON.stringify(bad))
+ assert.deepEqual(bad,[])
+ return 'All 6 volunteer briefs, uniforms without unlock, 3 stat pages and direct desk access at 150%'
+}

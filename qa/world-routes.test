@@ -1,0 +1,120 @@
+// Shared outline, playable shore and complete reachability from each pier.
+// Run with qa/play.cjs in 3D and again with WebGL 2 suppressed.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ await p.setViewportSize({width:1240,height:800})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pixel')
+ const counts=[]
+ for(const d of Array.from({length:10},(_,i)=>i+6)){
+  const count=await p.evaluate(d=>{
+   const check=(v,n)=>{if(!v)throw Error(districtName(d)+' '+n)}
+   const edge=edgeZ(d)
+   stop();Object.assign(S,{x:20,z:edge-1,d,room:'',calm:true,audio:false})
+   refresh()
+   const points=coastline(d),N=points.length,cap=shoreCaps[d]
+   check(cap.length===(N-2)*3,'triangulation')
+   const area=points.reduce((sum,[x,z],i)=>{
+    const [u,v]=points[(i+1)%N]
+    return sum+x*v-u*z
+   },0)
+   let meshArea=0
+   for(let i=0;i<cap.length;i+=3){
+    const [x,z]=points[cap[i]],[u,v]=points[cap[i+1]],[s,t]=points[cap[i+2]]
+    const a=(v-z)*(s-x)-(u-x)*(t-z)
+    check(a>0,'inside out triangle')
+    meshArea+=a
+   }
+   check(area>0&&Math.abs(area-meshArea)<.0001,'mesh covers the coastline')
+   if(world.is3d){
+    const shape=coastGeometry(d)
+    const pos=shape.getAttribute('position'),normal=shape.getAttribute('normal')
+    for(const [i,[x,z]] of points.entries()){
+     check(Math.abs(40*pos.getX(i)+20-x)<.001&&Math.abs((pos.getZ(i)+.5)*edge-z)<.001,'atlas scale mismatch')
+     check(pos.getY(i)===.5&&normal.getY(i)>.999,'top normal')
+    }
+    shape.dispose()
+   }
+   // Check an independent point-in-polygon test against the fast collision
+   // strips. A half-metre walker's footprint must stay clear of the water.
+   const inside=(x,z)=>{
+    let n=0
+    for(let j=0;j<N;j++){
+     const [a,b]=points[j],[u,v]=points[(j+1)%N]
+     if((x<a)!==(x<u)&&z<b+(x-a)*(v-b)/(u-a))n++
+    }
+    return n%2===1
+   }
+   const nodes=new Set()
+   for(let i=0;i<=80;i++)for(let j=0;j<=64;j++){
+    const x=i/2,z=j/2
+    if(!valid(x,z))continue
+    if(!(Math.abs(x-20)<=2.48&&z>=edge-.97)){
+     for(const [dx,dz] of [[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]){
+      check(inside(x+dx,z+dz),'water at '+[x,z])
+     }
+    }
+    nodes.add(j*81+i)
+   }
+   for(const [x1,x2,z1,z2] of solids)if(z1<28)check(inside((x1+x2)/2,(z1+z2)/2),'submerged prop '+[x1,z1])
+   const entry=40+81*2*(edge-1)
+   check(nodes.has(entry),'spawn')
+   const reached=new Set([entry])
+   for(const n of reached)for(const dir of [-81,-1,1,81])if(nodes.has(n+dir))reached.add(n+dir)
+   check(reached.size===nodes.size,'stranded cells '+[...nodes].filter(i=>!reached.has(i)).slice(0,8))
+   for(const [x,z] of [[20,29.2],[d%2?3.17:36.83,17],[d%2?3.45:36.55,17]]){
+    const end=path(x,z).at(-1)
+    check(valid(x,z)&&end?.[0]===x&&end[1]===z,'pier or trail '+[x,z])
+   }
+   function reach(){
+    for(const m of markers){
+     const [x,z]=approach(m.o)
+     const route=path(x,z),end=route.at(-1)
+     const tag=S.room+' '+m.o.id+' '+[x,z]
+     check(valid(x,z)&&end?.[0]===x&&end[1]===z,'target unreachable '+tag)
+     let last=[S.x,S.z]
+     for(const hop of route){
+      check(clearStep(...last,...hop),'clipped '+tag)
+      last=hop
+     }
+     const spot=threshold(m.o)
+     if(spot){
+      const [u,v,nx,nz]=spot
+      check(valid(u,v)&&valid(u-nx*.3,v-nz*.3),'threshold '+tag)
+     }
+    }
+   }
+   reach()
+   for(const [x,z] of crew.twins(dayTrip())){
+    const end=path(x,z).at(-1)
+    check(valid(x,z)&&end?.[0]===x&&end[1]===z,'star '+[x,z])
+   }
+   for(const r of dayTrip().rooms){
+    enterRoom(r.id)
+    check(S.room===r.id&&reachableFromDoor(),'entry '+r.id)
+    reach()
+    const cells=roomObjects().flatMap(o=>o.cells)
+    check(new Set(cells).size===cells.length,'overlap '+r.id)
+    for(const id of ['host','service','game','parcel']){
+     walkTo(id)
+     for(let i=0;i<200&&target;i++)advance(.067)
+     check(modal.open&&$('body').innerText.trim().length>0,'inactive '+r.id+' '+id)
+     closePanel()
+    }
+    walkTo('passage')
+    for(let i=0;i<200&&target;i++)advance(.067)
+    const next=dayTrip().rooms[(r.j+1)%3]
+    check(S.room===next.id,'passage '+r.id)
+    walkTo('exit')
+    for(let i=0;i<200&&target;i++)advance(.067)
+    check(!S.room&&S.x===next.x&&S.z===next.z+1.1&&valid(S.x,S.z),'return '+r.id)
+   }
+   return nodes.size
+  },d)
+  counts.push(count)
+  await p.waitForFunction(()=>prevTime>0&&$('daybreak').hidden&&$('landfall').hidden)
+  await p.screenshot({path:'output/playwright/far-coast-'+mode+'-'+d+'.png'})
+ }
+ assert.ok(new Set(counts).size>=6)
+ assert.ok(Math.min(...counts)>1900)
+ return {mode,reachable:counts}
+}

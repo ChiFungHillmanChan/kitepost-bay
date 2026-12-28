@@ -1,0 +1,164 @@
+// Real page inputs first, then exercise every route with the game's own path
+// follower. No production save or network is used by qa/play.cjs.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const hit=key=>p.locator('[data-club="'+key+'"]').tap({timeout:9000})
+ const engine=process.env.KITEPOST_FIREFOX?'ff-':process.env.KITEPOST_WEBKIT?'wk-':''
+ const snap=async id=>p.screenshot({path:'output/playwright/club-'+engine+id+(await p.evaluate(()=>world.is3d)?'':'-pixel')+'.png'})
+ const tap=s=>p.locator(s).tap({timeout:9000})
+ const wait=fn=>p.waitForFunction(fn,null,{timeout:15000})
+ await wait(()=>$('daybreak').hidden)
+ await tap('#bayLife');await snap('book')
+ await hit('tab3');await hit('2');await hit('adopt')
+ await tap('#close')
+ await wait(()=>document.querySelector('.clubBuddy'))
+ await snap('town')
+ await p.keyboard.press('l');await hit('tab2')
+ await hit('plot0');await hit('plot0');await hit('seed1');await hit('plot1');await hit('seed2');await hit('plot2')
+ await snap('garden')
+ await hit('word');await hit('lens')
+ await snap('walk')
+ await tap('[data-pin="I01"]')
+ await wait(()=>modal.open&&$('clubMsg'))
+ await snap('mailbox')
+ await p.locator('.guessRow button').filter({hasNotText:'mailbox'}).first().tap()
+ assert.ok(await p.locator('#clubMsg').innerText())
+ await changeLanguage(p,'dialog','tap')
+ await p.getByRole('button',{name:'mailbox',exact:true}).tap()
+ await tap('#close')
+ assert.deepEqual(await p.evaluate(()=>[S.money,S.club.beds,S.club.words,S.found]),[31,[3,5,8],[0],[]])
+ await tap('#bayLife');await hit('stopLens')
+ await wait(()=>document.querySelector('[data-pin=I01].goal'))
+ await snap('town-zh')
+ await tap('#bayLife');await hit('tab2')
+ await hit('plot0');await hit('stall');await hit('0')
+ const initial=await p.evaluate(()=>[S.club.food.slice(),S.money])
+ await p.evaluate(()=>{
+  const el=document.querySelector('[data-club=sell]')
+  el.click();el.click()
+ })
+ assert.deepEqual(initial,[[1,0,0],31])
+ assert.deepEqual(await p.evaluate(()=>[S.money,S.club.food,S.receipts.at(-1).source]),[34,[0,0,0],'harvest'])
+ await tap('#close');await tap('#gojobs')
+ await p.getByRole('button',{name:'海灣會職業',exact:true}).tap()
+ await hit('0');await hit('0')
+ await wait(()=>modal.open&&document.querySelector('.clubBoard'))
+ await hit(2)
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await p.evaluate(()=>S.club.moves[0]),1)
+ await p.reload();await wait(()=>$('daybreak').hidden)
+ assert.deepEqual(await p.evaluate(()=>[S.club.moves[0],S.club.pet,S.money]),[1,2,34])
+ const count=await p.evaluate(()=>{
+  const hit=k=>{
+   const el=document.querySelector('[data-club="'+k+'"]')
+   if(!el||el.disabled||!modal.open)throw Error('Button '+k+' at '+$('title').textContent+' '+$('body').innerText.slice(0,250))
+   el.click()
+  }
+  const walkNow=()=>{
+   if(travelTimer)$('skip').click()
+   for(let i=0;target&&i<800;i++)advance(.08)
+   if(target||!modal.open||!valid(S.x,S.z))throw Error('Walk failed '+JSON.stringify([S.d,S.x,S.z,target?.o.id]))
+  }
+  S.audio=false;townLife.garden();hit("plot0");hit("plot0")
+  const expected='mailbox|awning|bench|mint|menu|blanket|bell|flag|rope|fence|waterwheel|pump|pear|basket|cloth|stone|mist|ruler|arch|gate|hut|pool|sand|shade|ticket|railing|path|map|deck|wall|slope|hill|porch|album|telescope|spool|rabbit|fox|bear|otter|turtle|paw print|builder|traveller|post office|bakery|cottage|job centre|wheel|carousel|boat|blossom|star'.split('|')
+  for(let zone=0;zone<6;zone++){
+   townLife.words(zone)
+   const ids=[...document.querySelectorAll('[data-club^="learn"]')].map(b=>+b.dataset.club.slice(5))
+   for(const id of ids){
+    townLife.words(zone);hit('learn'+id);walkNow()
+    if(S.d!==zone)throw Error('Wrong zone')
+    if(!document.querySelector('.clubScene svg')||wordArt(id).includes('undefined'))throw Error('Missing art '+id)
+    // Match visible English to the word chosen in the book. Orders are shuffled.
+    const option=[...document.querySelectorAll('.guessRow button')].find(b=>b.innerText.trim()===expected[id])
+    if(!option)throw Error('Missing word '+expected[id])
+    option.click()
+   }
+  }
+  const c=S.club
+  if(c.words.length!==53||S.money!==86||!c.bumper)throw Error('Word book '+JSON.stringify(c))
+  for(let h=0;h<8;h++){
+   townLife.trails();hit(h)
+   const ids=[...document.querySelectorAll('.bayBook .clubGrid button')].map(el=>+el.dataset.club)
+   for(const id of ids){
+    if(!Number.isInteger(id))throw Error('Not a challenge')
+    townLife.trails();hit(h);hit(id);walkNow()
+    if(document.querySelector('[data-club=hide]'))hit('hide')
+    for(let s=c.moves[id]||0;s<clubGames.count(id);s++){
+     const r=clubGames.round(id,s)
+     if(!Number.isInteger(r.key)||r.key<0||r.key>=r.choices.length)throw Error('Missing answer '+[id,s])
+     if(id===40&&r.key!==[0,2,0][s])throw Error('Ribbon repeat')
+     if(s===0)hit((r.key+1)%r.choices.length)
+     if(s===1&&id%2===0)switchLanguage()
+     hit(r.key)
+    }
+    if(!c.wins.includes(id)||c.moves[id])throw Error('No result '+id)
+   }
+  }
+  if(c.wins.length!==50||S.money!==336)throw Error('Wrong wallet '+S.money)
+  // Replays grow plants without earning duplicate first-clear pay.
+  function play(){
+   townLife.trails();hit(0);hit(0);walkNow()
+   for(let i=0;i<3;i++)hit(clubGames.round(0,i).key)
+  }
+  play()
+  if(S.money!==336)throw Error('Replay paid')
+  function harvest(){
+   townLife.garden()
+   for(let i=0;i<3;i++){
+    if(c.beds[i])hit('plot'+i)
+    hit('seed'+i);hit('plot'+i);hit('plot'+i)
+   }
+   play()
+  }
+  for(let i=0;i<11;i++)harvest()
+  townLife.pet()
+  for(let i=0;i<9;i++)hit('feed'+i%3)
+  hit('bow2');hit('rest');hit('rest')
+  for(let i=0;i<8;i++){
+   townLife.post();hit(i);hit('go');walkNow()
+   const el=document.querySelector('[data-club=give]')
+   el.click();el.click()
+  }
+  townLife.open();hit('tab7')
+  for(let i=0;i<12;i++)hit(i%3)
+  townLife.passport()
+  return [c.words.length,c.wins.length,c.mail.length,c.full,c.donated,S.money,c.style,document.querySelectorAll('.bayBook .mint').length,S.receipts.length]
+ })
+ assert.deepEqual(count,[53,50,8,9,12,368,2,8,112])
+ await snap('passport')
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.money,S.club.words.length,S.club.wins.length,S.club.mail.length,S.club.donated]),[368,53,50,8,12])
+ await p.setViewportSize({width:320,height:568})
+ for(const lang of ['en','zh']){
+  await p.evaluate(lang=>{S.textSize=150;S.lang=lang;refresh();townLife.open()},lang)
+  for(let i=0;i<8;i++){
+   await p.evaluate(i=>{townLife.open();document.querySelector('[data-club="tab'+i+'"]').click()},i)
+   assert.ok(await p.evaluate(()=>modal.scrollWidth<=modal.clientWidth+1),'Overflow '+lang+' '+i)
+   if(i===2)await snap('phone-'+lang)
+  }
+  await p.evaluate(()=>{
+   townLife.trails()
+   const click=k=>document.querySelector('[data-club="'+k+'"]').click()
+   click(2);click(5)
+   if(travelTimer)$('skip').click()
+   for(let j=0;target&&j<800;j++)advance(.08)
+  })
+  assert.ok(await p.evaluate(()=>document.querySelector('.clubTiles')&&modal.scrollWidth<=modal.clientWidth+1),'Mirror board '+lang)
+  await snap('tiles-'+lang)
+ }
+ await p.evaluate(()=>{
+  S.lang='en';S.textSize=100;save()
+  profiles();$('profiles').children[1].click()
+  townLife.open()
+ })
+ assert.deepEqual(await p.evaluate(()=>[slot,S.money,S.club.words.length,S.club.pet]),[2,30,0,0])
+ await p.evaluate(()=>{
+  townLife.garden();save()
+  const set=Storage.prototype.setItem
+  Storage.prototype.setItem=()=>{throw Error('Synthetic write failure')}
+  document.querySelector('[data-club=plot0]').click();Storage.prototype.setItem=set
+ })
+ assert.deepEqual(await p.evaluate(()=>[S.club.beds,canSave]),[[0,0,0],false])
+ return count
+}

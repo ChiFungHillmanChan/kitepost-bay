@@ -1,0 +1,88 @@
+// Real touch targets and two separate simulated controllers. Pair formation
+// is temporary. Switching renderers must preserve the quiz, wave and camera.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=k=>p.screenshot({path:dir+'/partners-'+tag+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap({timeout:6500})
+ const ac=k=>tap('#rideHud [data-ac="'+k+'"]')
+ const button=(n,k,down)=>p.evaluate(([n,k,v])=>window.press(n,k,v),[n,k,down])
+ const wait=fn=>p.waitForFunction(fn,null,{timeout:9500})
+ const task=()=>p.evaluate(()=>[activeRide.id,activeRide.seat,activeRide.p.stage,activeRide.p.errors,activeRide.pair.point,S.money,S.receipts.length])
+ await p.setViewportSize({width:1250,height:824})
+ await p.evaluate(()=>{
+  stop()
+  Object.assign(S,{n:9,d:2,x:16,z:16.6,found:finds.slice(0,27).map(f=>f.i),audio:false,calm:false,transitions:false,
+   textSize:150,nests:hideaways.map(h=>[...h.props.map(v=>v.wish),1])})
+  if(!save())throw Error('fixture failed')
+  refresh()
+  crew.join('@'+hideaways[1].id)
+  Object.assign(crew,{x:26,z:11.5,theta:Math.PI})
+  const devices=Array.from({length:2},(_,index)=>({index,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  Object.defineProperty(navigator,'getGamepads',{value:()=>devices})
+  for(const device of devices)connectPad({gamepad:device})
+  window.press=(i,k,v)=>{
+   const b=devices[i].buttons[k]
+   b.pressed=v!==false;padInput()
+   if(v==null){b.pressed=false;padInput()}
+  }
+ })
+ try{
+  await button(1,0)
+  await wait(()=>activeRide?.id==='wheel'&&activeRide.time>.2&&activeRide.guest)
+  for(const i of [1,0]){
+   const [x,y,button]=await p.evaluate(i=>{
+    const point=i?activeRide.guest:activeRide.rider
+    const [x,y]=world.is3d?world.project(point.x,point.y,point.z):[point.x,point.y]
+    return [x,y,document.elementFromPoint(x,y).closest('button')?.dataset.ac]
+   },i)
+   assert.ok(!button)
+   await p.touchscreen.tap(x,y)
+   if(i){await wait(()=>activeRide.pair.wave>.46);assert.equal(await p.evaluate(()=>activeRide.wave),0)}
+   else await wait(()=>activeRide.wave>.46)
+  }
+  await shot('wave')
+  await button(0,9)
+  assert.ok(await p.evaluate(()=>activeRide.paused))
+  await button(1,14)
+  assert.equal(await p.locator('.visitorPick').getAttribute('data-ac'),'seat2')
+  await ac('settings')
+  await button(1,0,true)
+  await tap('#preferencesClose')
+  await p.evaluate(()=>padInput())
+  assert.ok(await p.evaluate(()=>!activeRide.p.seat))
+  await button(1,0,false);await button(1,0)
+  assert.deepEqual(await task(),['wheel',2,0,0,'spot0',30,0])
+  await button(1,15);await button(1,0)
+  const before=await task()
+  assert.deepEqual(before,['wheel',2,1,0,'spot1',30,0])
+  await p.setViewportSize({width:390,height:844})
+  await shot('first')
+  if(tag==='3d'){
+   await p.evaluate(()=>$('world').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+   await wait(()=>!world.is3d&&activeRide.guest&&Number.isFinite(activeRide.guest.x)&&activeRide.guest.z==null)
+   assert.deepEqual(await task(),before)
+   await shot('fallback')
+  }
+  // P1's cursor was already at the left answer. P2 never takes its focus.
+  assert.equal(await p.evaluate(()=>document.activeElement?.dataset.ac),'spot0')
+  await button(0,0);await button(1,15);await button(1,0)
+  assert.ok(await p.evaluate(()=>activeRide.done&&S.rides.cards.wheel))
+  await ac('print')
+  await p.locator('#rideLayout').selectOption('1')
+  await p.locator('#ridePostage').selectOption('1')
+  await shot('print')
+  await tap('#actions button:first-child')
+  await button(0,1)
+  await wait(()=>!activeRide&&valid(S.x,S.z)&&valid(crew.x,crew.z))
+  await p.reload()
+  await wait(()=>!activeRide&&!crew.on)
+  assert.deepEqual(await p.evaluate(()=>[S.money,S.receipts.length,S.rides.wheelPhoto,S.rides.cards]),[30,0,{sky:0,seat:2},{wheel:1}])
+  return {tag,handshake:before}
+ }catch(e){
+  await shot('failure')
+  console.log(await p.evaluate(()=>[target?.o.id,crew.code,S.x,S.z,crew.x,crew.z,activeRide?.id,activeRide?.pair,activeRide?.p,document.activeElement?.dataset?.ac]))
+  throw e
+ }
+}

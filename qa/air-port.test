@@ -1,0 +1,38 @@
+// Longest possible passes. Check first-view actions and all destinations.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ await p.evaluate(()=>{
+  Object.assign(S,{n:3,found:[0,1,2,3,4,5,6,7,8],d:13,audio:false,calm:false,transitions:false,
+   club:{words:[],wins:[],moves:{},beds:[0,0,0],food:[0,0,0],pet:2,full:2,rest:false,mail:[],style:2,donated:0},
+   nests:hideaways.map(a=>[...a.props.map(p=>p.wish),1]),pal:hideaways[0].id})
+  crew.join('A');refresh();gateDesk(7,true)
+ })
+ let failures=[],cases=0
+ for(const [width,height] of [[568,320],[844,390],[320,568],[390,844],[768,1024],[1350,850]]){
+  await p.setViewportSize({width,height})
+  for(const lang of ['en','zh']){
+   const fail=await p.evaluate(lang=>{
+    const failures=[]
+    for(const size of [100,125,150]){
+     S.lang=lang;S.textSize=size;hud();gateDesk(7,true)
+     const box=modal.getBoundingClientRect(),b=$('actions').querySelector('.primary')
+     if(modal.scrollWidth>modal.clientWidth+2||$('actions').scrollWidth>$('actions').clientWidth+2)failures.push([size,'side'])
+     const clip=b.getBoundingClientRect().bottom-box.bottom
+     if(clip> -1)failures.push([size,'bottom',Math.ceil(clip)])
+     if(!modal.querySelector('.mailLink')||$('tripDest').options.length!==14||$('tripDest').value!=='7')failures.push([size,'missing'])
+     if(!Array.from(modal.querySelectorAll('.portWindow')).every(el=>el.getBoundingClientRect().width>=25))failures.push([size,'faces'])
+    }
+    return failures
+   },lang)
+   cases+=3;if(fail.length)failures.push([width,lang,...fail])
+   await p.screenshot({path:dir+'/gate-'+mode+'-'+width+'-'+lang+'.png'})
+  }
+ }
+ console.log(JSON.stringify({mode,cases,failures}))
+ assert.deepEqual(failures,[])
+ return {mode,cases}
+}
+

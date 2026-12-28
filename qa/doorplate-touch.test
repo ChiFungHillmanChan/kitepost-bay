@@ -1,0 +1,95 @@
+// At each doorway and each furniture height, press the actual painted
+// object. The ordinary touch route below separately enters rooms and leaves.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ await p.setViewportSize({width:1336,height:844})
+ const walk=await p.evaluate(()=>{
+  stop()
+  Object.assign(S,{stroll:false,zoom:1,lang:'zh',textSize:150,audio:false,calm:false,detail:true,transitions:false,dotRest:true})
+  S.nests=hideaways.map(a=>[...a.props.map(p=>p.wish),1])
+  const c=document.createElement('canvas');c.width=6*153;c.height=10*162
+  const pen=c.getContext('2d')
+  const bases=[[1.29,3.17,2.6],[1.29,4.117,1.857],[1.778,2.171,2.282],[1,2.017,3.326],[1.79,3.576,1.791],[3.623,3.112,2.448],[3.85,2.061,1.29],[2.261,2.42,1.731],[3.439,2.786,2.235],[2.255,2.375,2.3]]
+  const errors=[],cover=[],stats={frames:0,presses:0}
+  let tick=41.25
+  const tap=(m,y,offset)=>{
+   const [u,v]=world.project(m.o.x,y,m.o.z+offset)
+   tapTown({clientX:u,clientY:v})
+   stats.presses++
+   if(!target||target.o.id!==m.o.id||!target.fn||modal.open)errors.push([S.room,m.o.id,y,target?.o.id,modal.open&&$('title').innerText])
+   stop()
+   if(modal.open)closePanel()
+  }
+  const capture=(o,i,j)=>{
+   const w=153,h=162,s=$('world'),px=s.width/innerWidth
+   const [u,v]=world.project(o.x,1.743,o.z+.395)
+   pen.drawImage(s,px*(u-w*.5),px*(v-h*.5),px*w,px*h,j*w,i*h,w,h)
+  }
+  for(const a of hideaways){
+   const i=a.index
+   Object.assign(S,{d:a.d,room:a.parent,x:20,z:19.8,theta:0})
+   refresh();world.resize();world.draw(tick,false)
+   const door=markers.find(m=>m.o.id==='inside')
+   tap(door,2.622,.955);tap(door,1.67,.615);tap(door,.97,.58)
+   const o=door.o,s=o.x<20?1:-1
+   if(!door.b.title.includes(residentName(a)))cover.push([a.id,door.b.title])
+   for(let q=0;q<=50;q++){
+    const u=Math.min(1,q/30)
+    S.x=o.x+s*(1-u)*2.842;S.z=o.z+2.07
+    if(!valid(S.x,S.z))throw Error('unreachable '+[o.x,o.z,S.x,S.z])
+    world.draw(tick+=1/30,true);stats.frames++
+    if(q%10===0)capture(o,i,q/10)
+   }
+   Object.assign(S,{room:a.id,x:20,z:20.6})
+   refresh();world.resize();world.draw(tick,false)
+   for(const m of markers.filter(m=>m.o.kind?.startsWith('decor'))){
+    const j=+m.o.kind[5]
+    tap(m,bases[i][j],.214)
+    tap(m,.486,.715)
+   }
+   tap(markers.find(m=>m.o.kind==='host'),1.813,.227)
+  }
+  return {image:c.toDataURL().split(',')[1],errors,cover,...stats}
+ })
+ fs.writeFileSync(dir+'/bells-'+tag+'-doors.png',Buffer.from(walk.image,'base64'));delete walk.image
+ console.log(walk)
+ assert.deepEqual(walk.cover,[])
+ assert.deepEqual(walk.errors,[])
+ // A pair of real touch routes at two sizes.
+ const tap=s=>p.locator(s).tap({timeout:8000})
+ for(const [i,width,height] of [[0,1320,875],[1,390,844]]){
+  await p.setViewportSize({width,height})
+  await p.evaluate(i=>{
+   stop()
+   const a=hideaways[i]
+   Object.assign(S,{d:a.d,room:a.parent,x:20,z:18,lang:i?'en':'zh',textSize:i?100:150})
+   refresh();world.resize()
+  },i)
+  await p.waitForFunction(()=>!target&&!travelTimer&&!modal.open&&$('daybreak').hidden&&$('landfall').hidden)
+  const at=async(id,h,d)=>{
+   const q=await p.evaluate(([id,h,d])=>{
+    const o=markers.find(m=>m.o.id===id).o
+    const [x,y]=world.project(o.x,h,o.z+d)
+    return [x,y,document.elementFromPoint(x,y)?.id]
+   },[id,h,d])
+   assert.equal(q[2],'world',id+' occluded '+q)
+   await p.touchscreen.tap(q[0],q[1])
+  }
+  await at('inside',2.54,.94)
+  await p.waitForFunction(i=>!target&&S.room===hideaways[i].id,i,{timeout:7500})
+  await at('host',1.616,.179)
+  await p.waitForFunction(()=>$('animalMirror')&&modal.open)
+  await tap('#close')
+  await at('decor2',1.41,.728)
+  await p.waitForFunction(()=>!!document.querySelector('.pickDecor'))
+  await tap('#close')
+  await tap('[data-pin="exit"]')
+  await p.waitForFunction(i=>!target&&S.room===hideaways[i].parent,i)
+  await p.screenshot({path:dir+'/bells-'+tag+'-return'+i+'.png'})
+ }
+ return {tag,...walk}
+}

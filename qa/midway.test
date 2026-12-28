@@ -1,0 +1,48 @@
+// Regression for the fairground framing. In portrait the wheel used to
+// remain offscreen even when the courier stood at the boarding marker.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pixel')
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ for(const [width,height] of [[390,844],[1440,900]]){
+  await p.setViewportSize({width,height})
+  for(const [id,landmark] of [['wheel',[29,5.6,8.5]],['lantern',[10,3.5,9]],['boat',[22,.4,21.89]]]){
+   const result=await p.evaluate(({id,landmark})=>{
+    stop()
+    Object.assign(S,{d:2,x:20,z:17,room:'',calm:true,audio:false})
+    refresh()
+    const entrance=markers.find(m=>m.o.id===id).o.front
+    const route=path(...entrance)
+    if(!route.length)throw Error('No route to '+id)
+    ;[S.x,S.z]=route.at(-1)
+    world.resize();world.draw(performance.now()/1000,false);updateMarkers(false)
+    const [x,y]=world.project(...landmark)
+    const [cx,cy]=world.project(S.x,0,S.z)
+    const [tx,tz]=world.pick(cx,cy)
+    const gate=markers.find(m=>m.o.id==='gate').b.getBoundingClientRect()
+    const [fx,fy]=world.project(S.x,1.43,S.z)
+    const covered=gate.left<fx+10&&gate.right>fx-10&&gate.top<fy+9&&gate.bottom>fy-9
+    return {covered,ride:x/innerWidth,top:y/innerHeight,player:cx/innerWidth,
+     error:Math.hypot(tx-S.x,tz-S.z),queue:Math.hypot(S.x-entrance[0],S.z-entrance[1])}
+   },{id,landmark})
+   assert.ok(!result.covered,id+' queue hidden behind the flight sign')
+   assert.ok(result.ride>.09&&result.ride<.91&&result.top>.125&&result.top<.87,id+' landmark clipped')
+   assert.ok(result.player>.07&&result.player<.93&&result.error<.01&&result.queue<.01,id+' approach')
+   if(width===390){
+    await p.waitForFunction(()=>$('landfall').hidden)
+    await p.screenshot({path:'output/playwright/midway-'+mode+'-'+id+'.png'})
+   }
+  }
+ }
+ const taps=await p.evaluate(()=>{
+  const found=[]
+  for(const xyz of [[29,9.68,8.5],[10,6.06,9],[23.75,.55,21.89]]){
+   const [clientX,clientY]=world.project(...xyz)
+   tapTown({clientX,clientY})
+   found.push(target?.o.id);stop()
+  }
+  return found
+ })
+ assert.deepEqual(taps,['wheel','lantern','boat'])
+ return 'Wheel, carousel and boats in frame from all three queues, '+mode
+}

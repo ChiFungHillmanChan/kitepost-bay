@@ -1,0 +1,85 @@
+const assert=require('node:assert/strict'),fs=require('node:fs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const prefix='output/playwright/identity-'+mode+'-'
+ const shot=id=>p.screenshot({path:prefix+id+'.png'})
+ const tap=q=>p.locator(q).tap({timeout:5500})
+ const get=()=>p.evaluate(()=>JSON.stringify([S.life.avatar,S.money,S.life.closet,S.islandWear,S.receipts]))
+ const checks=await p.evaluate(()=>{
+  Object.assign(S,{calm:true,transitions:false,audio:false,islandWear:attireCode(islandRoles[42])})
+  save()
+  const {code,parse,guest,gallery}=facePass
+  const bad=[]
+  for(const k of [...lookSets.map(v=>v.id),...islandRoles.map(v=>'!'+attireCode(v))]){
+   if(!parse(code(guest(k))))bad.push(k)
+  }
+  let combos=0
+  for(let n=0;n<12;n++)for(let m=0;m<12;m++)for(let j=0;j<8;j++)for(let d=0;d<12;d++){
+   const o={skin:d%6,hair:m,hairStyle:n,eyes:j,iris:m%6,pin:n%6,mouth:d%6,paint:d,glasses:!!(j%3),rims:j%3?n%6:0}
+   const input=code(o)
+   const result=parse(input.toLowerCase().replaceAll(' ','-'))
+   if(!result||Object.keys(o).some(k=>result[k]!==o[k]))bad.push(o)
+   combos++
+  }
+  for(const v of ['','123','123456789','123 111 118','999 999 999','AAA BBB CCC','XYZABCDEF','111 111 110','000000000','111-111-111-1',{},42,'<b>x</b>','1111111!1'])if(parse(v))bad.push(v)
+  avatarEditor()
+  return [combos,bad.length,new Set(gallery.map(code)).size]
+ })
+ assert.deepEqual(checks,[13824,0,12])
+ const start=await get()
+ await tap('#mirrorCard')
+ await shot('start')
+ const field=p.locator('#faceInput')
+ await field.fill('xxx 111 111')
+ await tap('#actions .primary')
+ assert.equal(await field.getAttribute('aria-invalid'),'true')
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await field.inputValue(),'xxx 111 111')
+ assert.match(await p.locator('#faceAlert').innerText(),/每組/)
+ await tap('#faceSamples button:nth-child(7)')
+ const code=await field.inputValue()
+ assert.equal(await p.locator('#faceAlert').innerText(),'')
+ await field.press('Enter')
+ assert.equal(await p.locator('#mirrorCard code').textContent(),code)
+ assert.equal(await get(),start)
+ await tap('#mirrorCard')
+ const download=p.waitForEvent('download')
+ await tap('#faceExport')
+ const file=await download
+ await file.saveAs(prefix+'face.png')
+ assert.match(file.suggestedFilename(),/^Kitepost-Face-[1-9A-C]{3}-[1-9A-C]{3}-[1-9A-C]{3}\.png$/)
+ const png=fs.readFileSync(prefix+'face.png')
+ assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,795])
+ await shot('sheet')
+ for(const [width,height] of [[320,568],[568,320],[1270,720]]){
+  await p.setViewportSize({width,height})
+  for(const lang of ['en','zh']){
+   if(lang!==await p.evaluate(()=>S.lang))await changeLanguage(p,'dialog','tap')
+   await p.evaluate(()=>{S.textSize=150;hud()})
+   const over=await p.evaluate(()=>[modal,$('body'),$('actions'),$('faceCard'),$('faceDigits'),...$('faceSamples').children].filter(el=>el.clientWidth+2<el.scrollWidth).map(b=>[b.id||b.innerText,b.scrollWidth,b.clientWidth]))
+   assert.deepEqual(over,[])
+   if(lang==='en')await shot('width'+width)
+  }
+ }
+ await tap('#actions button:first-child')
+ await tap('#actions button:first-child')
+ assert.equal(await p.evaluate(()=>facePass.code(S.life.avatar)),code)
+ assert.equal(await p.evaluate(()=>S.islandWear===attireCode(islandRoles[42])),true)
+ const committed=await get()
+ await p.reload()
+ await p.waitForFunction(()=>prevTime&&$('daybreak').hidden)
+ await p.keyboard.press('2')
+ await tap('#guestPaint')
+ await tap('#mirrorCard')
+ await p.locator('#faceInput').fill(code.toLowerCase())
+ await tap('#actions .primary')
+ await tap('#actions .primary')
+ await tap('#actions .primary')
+ assert.equal(await p.evaluate(()=>facePass.code(crew.custom())),code)
+ assert.equal(await get(),committed)
+ await p.reload()
+ await p.waitForFunction(()=>prevTime&&$('daybreak').hidden)
+ assert.deepEqual(await p.evaluate(()=>[facePass.code(S.life.avatar),crew.custom(),crew.on]),[code,null,false])
+ return {mode,roundTrips:checks[0],sameFace:code,guests:104,layouts:6}
+}

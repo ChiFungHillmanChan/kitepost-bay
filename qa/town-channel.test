@@ -1,0 +1,74 @@
+// The street must look the same however badly a connection behaves.
+const assert=require('node:assert/strict')
+module.exports=async page=>{
+ const result=await page.evaluate(()=>{
+  const card=n=>({name:[n,n],code:'11111',level:3,job:-1}),out=[]
+  let k=0;const e=(from,type,seq,more={})=>({v:1,id:'t'+(++k),from,type,seq,scene:'d0',...more})
+  const script=[
+   e('a','join',1,{card:card('A'),at:[20,20]}),e('b','join',1,{card:card('B'),at:[22,20]}),
+   e('a','move',2,{route:[[21,20]]}),e('a','move',3,{route:[[25,21]]}),e('a','look',4,{code:'33333'}),
+   e('b','ask',0,{ask:'q1',trouble:2}),e('b','done',0,{ask:'q1'}),e('a','say',0,{line:3}),
+   e('b','leave',2)
+  ]
+  const read=()=>players.all().map(p=>[p.id,p.code,p.route,p.ask,p.line?.line]).sort()
+  const run=list=>{players.use({});for(const v of list)players.receive(JSON.parse(JSON.stringify(v)));return JSON.stringify(read())}
+  const clean=run(script)
+  // Duplicates, a stale walk after a newer one, and an answer before its question.
+  const [ja,jb,m1,m2,look,ask,done,say,leave]=script
+  out.push(run([ja,ja,jb,m2,m1,look,m1,done,ask,say,say,leave,jb])===clean)
+  out.push(run([jb,ja,ja,m1,m2,m2,look,say,ask,ask,done,done,leave,leave])===clean)
+  out.push(run([m1,m2,m1,look,ja,jb,say,ask,done,leave])===clean)
+  const evil='<img src=x onerror=alert(1)>',at={at:[20,20]}
+  const junk=[e('c','join',1,{...at,card:{...card('C'),level:evil}}),e('c','join',2,{...at,card:{level:3,job:0}}),e('c','join',3,{...at,card:{...card('C'),job:44}}),e('a','say',0,{line:999}),e('a','ask',0,{ask:'x'.repeat(70),trouble:1}),e('a','ask',0,{ask:'q9',trouble:99}),e('a','emote',0,{tag:evil}),e('a','look',9,{code:evil}),null,{},{v:2,id:'x',from:'a',type:'join'},{v:1,id:'y',from:'a',type:'explode'},{v:1,id:'z',from:'ghost',type:'say',line:1},{v:1,id:'w',from:'me',type:'leave',seq:9},
+   {v:1,id:'q',from:'a',type:'move',seq:99,route:[['x',NaN]]},{v:1,id:'r',from:'a',type:'say',line:'<b>hi</b>'}]
+  players.use({});players.receive(ja)
+  out.push(junk.every(v=>players.receive(v)===false)&&players.all().length===1)
+  const heard=[];players.use({hear:v=>heard.push(v)});players.send({type:'emote',tag:'wave'});players.send({type:'emote',tag:'wave'})
+  out.push(heard.length===2&&heard[0].id!==heard[1].id&&heard[0].from==='me'&&heard[0].scene==='d0')
+  // A late outfit cannot swallow the walk just before it. Stale sources,
+  // a late goodbye, a missing parent and transport retries are all handled.
+  const walking=e('a','move',12,{route:[[13,14]]}),wear=e('a','look',13,{code:'22222'})
+  const greet=e('a','say',14,{line:25}),trouble=e('a','ask',15,{ask:'ab-1',trouble:1})
+  const ordered=run([ja,walking,wear,greet,trouble])
+  out.push(ordered===run([trouble,greet,wear,ja,walking,wear])&&players.get('a').route[0][0]===13&&players.get('a').ask.id==='ab-1')
+  let old,stopped=0
+  players.use({start:fn=>{old=fn},stop:()=>stopped++})
+  players.use({});out.push(!old(ja)&&!players.get('a')&&stopped===1)
+  players.receive(ja)
+  const west=e('a','join',20,{...at,scene:'d3',card:card('A')})
+  const late=e('a','leave',21),walkWest=e('a','move',22,{route:[[24.4,19]],scene:'d3'})
+  players.receive(walkWest);players.receive(west)
+  out.push(!players.receive(late)&&players.list('d3')[0].route[0][0]===24.4&&!players.here().length&&!players.send({type:'say',line:1,to:'a'}))
+  // Join and leave on another street can cross on the way here. Compare
+  // every permutation even if a newer route was applied to the older body.
+  const permute=a=>a.length?a.flatMap((v,i)=>permute(a.filter((_,j)=>i!==j)).map(tail=>[v,...tail])):[[]]
+  const westExit=e('a','leave',23,{scene:'d3'})
+  const goHome=e('a','leave',2),again=e('a','join',3,{card:card('A'),at:[14,16]})
+  for(const events of [[ja,west,westExit],[ja,goHome,again,walking],[ja,goHome,again,walking,wear],[ja,west,walkWest,westExit]]){
+   const clean=run(events)
+   out.push(permute(events).every(messages=>run(messages.flatMap(v=>[v,v]))===clean))
+  }
+  players.use({})
+  let notices=0
+  const forget=players.on('move',()=>notices++)
+  for(const v of [ja,walking,goHome,again,walking])players.receive(v)
+  forget()
+  out.push(notices===1&&players.get('a').route[0][0]===13)
+  players.use({})
+  const custom=Array(64).fill('#22ccff')
+  out.push(players.receive(e('a','join',1,{...at,card:{...card('Ada'),outfit:{kind:'wardrobe',code:'11111',patch:custom}}})))
+  custom[1]='changed'
+  const a=players.get('a')
+  out.push(!a.name.includes('Ada')&&players.style(a).wearPatch[1]==='#22ccff'&&players.style(a).avatar.pacifier)
+  out.push(!players.receive(e('a','look',2,{outfit:{kind:'job',code:2}}))&&!players.send({type:'say',line:999})&&!players.send({type:'say',line:null})&&!players.send({type:'emote',tag:evil}))
+  players.receive(e('a','look',3,{outfit:{kind:'island',code:attireCode(islandRoles[0])}}))
+  out.push(players.style(a).propSet===islandRoles[0])
+  players.receive(e('a','look',4,{outfit:{kind:'animal',code:3}}))
+  out.push(players.style(a).little===3)
+  players.receive(e('a','done',6,{ask:'x'}))
+  out.push(!players.receive(e('a','ask',5,{ask:'x',trouble:0}))&&!a.ask)
+  return out
+ })
+ assert.deepEqual(result,Array(19).fill(true))
+ return 'ok'
+}

@@ -1,0 +1,46 @@
+// A browser may revoke the canvas while the player switches apps.
+// Exercise the live fallback without ever opening the user's stored game.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const wait=fn=>p.waitForFunction(fn,null,{timeout:12500})
+ const ride=id=>p.locator('#rideHud [data-ac="'+id+'"]').click({timeout:6000})
+ await wait(()=>$('daybreak').hidden)
+ const before=await p.evaluate(()=>{
+  Object.assign(S,{calm:false,audio:false})
+  return [S.money,localStorage.getItem(keyname+'render')]
+ })
+ await p.locator('#gopark').click()
+ await p.locator('#skip').click()
+ await p.locator('#parkBar [data-ac=wheel]').click()
+ await wait(()=>activeRide?.time>.16)
+ await ride('seat1');await ride('sky2');await ride('spot1')
+ await p.keyboard.press('p')
+ const state=()=>p.evaluate(()=>[activeRide.time,S.x,S.z,activeRide.seat,activeRide.sky,activeRide.p.stage,S.money,localStorage.getItem(keyname+'render')])
+ const mounted=await state()
+ assert.deepEqual(mounted.slice(3),[1,2,1,...before])
+ const test=await p.evaluate(()=>{
+  if(!world.is3d)return 'pixel at launch'
+  const gl=$('world').getContext('webgl2')
+  const ext=gl.getExtension('WEBGL_lose_context')
+  if(!ext)throw Error('Missing loss simulation')
+  ext.loseContext()
+  return 'lost WebGL'
+ })
+ await wait(()=>!world.is3d&&activeRide?.rider&&Number.isFinite(activeRide.rider.y)&&$('world').getContext('2d'))
+ assert.deepEqual(await state(),mounted)
+ await p.keyboard.press('p')
+ await wait(()=>!activeRide.paused&&activeRide.time>.6)
+ await p.keyboard.press('z');await p.keyboard.press('f')
+ await p.locator('#world').click()
+ await wait(()=>activeRide.wide&&activeRide.folded&&activeRide.wave>.2)
+ await p.keyboard.press('f')
+ await ride('spot0');await ride('spot2')
+ await wait(()=>activeRide.done&&S.rides.cards.wheel===1)
+ await p.keyboard.press('Escape')
+ await wait(()=>!activeRide&&!modal.open&&valid(S.x,S.z))
+ assert.deepEqual(await p.evaluate(()=>[S.x,S.z,S.money,localStorage.getItem(keyname+'render')]),[...mounted.slice(1,3),...before])
+ await p.reload()
+ await wait(()=>$('daybreak').hidden)
+ assert.deepEqual(await p.evaluate(()=>[S.d,S.rides.cards.wheel,!!activeRide,S.money,valid(S.x,S.z),!!world.is3d]),[2,1,false,before[0],true,test==='lost WebGL'])
+ return test+' → pixel ride, gesture, completion and reload'
+}

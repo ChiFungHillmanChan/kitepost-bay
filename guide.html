@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:">
+<title>Kitepost Bay · Island guide</title>
+<style>
+*{box-sizing:border-box}
+html{background:#fff8e7;color:#203547;font:100%/1.48 ui-rounded,"Avenir Next","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+body{margin:0;background-image:radial-gradient(#b570421a 1px,transparent 1px);background-size:9px 9px}
+button,a,select{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button,a{display:inline-flex;justify-content:center;align-items:center;font-weight:800;text-decoration:none;gap:8px;background:transparent;border:0;border-radius:15px;padding:9px 13px}
+button:hover,a:hover{background:#ffedb1}
+button:active{translate:0 1px}
+:focus-visible{outline:4px solid #0065ab;outline-offset:3px}
+p,h1,h2,h3{margin:0}
+h1,h2,h3,b,button,strong{line-height:1.18;text-wrap:pretty}
+p{font-weight:550;text-wrap:pretty}
+svg,img{display:block;max-width:100%;height:auto}
+.wrap{width:min(1410px,95%);margin:0 auto}
+header{background:#173b53;color:#fff8da;border-bottom:4px solid #cd673a}
+header .wrap{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:10px 0}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:58px;flex:none;transform:rotate(-9deg)}
+h1{font-size:clamp(21px,2.2vw,31px);font-weight:950;letter-spacing:-.045em;color:white}
+.kicker{font-size:.76rem;line-height:1.25;font-weight:900;letter-spacing:.108em;text-transform:uppercase}
+header .kicker{color:#ffce65}
+header nav{display:flex;align-items:center;gap:13px}
+header button{border:1px solid #76a3b9;color:white}
+header a,header button:hover{background:#ffda76;color:#173b53}
+header a:hover{background:#fffae3}
+#ports{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:15px 0 19px}
+#ports button{position:relative;min-width:0;flex-direction:column;padding:3px 2px 9px;justify-content:flex-start;gap:2px;border-radius:18px;font-size:clamp(.78rem,1.03vw,.96rem);border:2px solid transparent;overflow-wrap:anywhere}
+#ports button[aria-current=true]{background:#c7f1f3;border-color:#216c80;box-shadow:0 3px #1c4659}
+#ports button img{width:100%;height:auto;max-width:107px;filter:drop-shadow(0 4px 0 #23687836)}
+#ports button span{align-content:center;flex:1}
+#ports button[aria-current=true]:after{content:"";position:absolute;left:calc(50% - 8px);bottom:-10px;width:14px;height:14px;background:#c7f1f3;transform:rotate(45deg);box-shadow:3px 3px #1c4659}
+main{padding-bottom:22px}
+#trip{border:2px solid #1b465b;background:#fffefa;border-radius:26px;overflow:clip;box-shadow:0 6px #31546728}
+#ribbon{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 20px;background:linear-gradient(117deg,var(--sand),#ffffed);border-bottom:2px solid #1b465b}
+#ribbon .heading{display:flex;align-items:center;gap:16px}
+.num{width:58px;height:58px;border-radius:50%;background:#1e465e;color:white;display:grid;place-content:center;font-size:1.4rem;font-weight:900;flex:none;box-shadow:inset 0 0 0 3px #fffff2,0 0 0 1px #587285;outline:1px dashed white;outline-offset:-7px}
+#ribbon h2{font-size:clamp(1.55rem,2.43vw,2.32rem);font-weight:900;letter-spacing:-.04em}
+#ribbon p{margin-top:3px;max-width:65ch}
+#listen{border-radius:50px;background:#fffef8;color:#1b4057;border:1.6px solid #254d65;box-shadow:0 3px #254d65;white-space:normal;flex-shrink:0;font-size:.92rem}
+#listen i{font-style:normal;color:white;background:#2f777a;width:29px;height:29px;display:grid;place-content:center;border-radius:50%;flex:none}
+#listen:hover,#listen[aria-pressed=true]{background:#ffdb70}
+#listen[aria-pressed=true] i{background:#9e3524}
+#pages{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr)}
+#visuals{padding:17px 19px 21px;background:#fbf2dc;border-right:2px dashed #d9bfa1}
+#picture{padding:0;display:block;position:relative;width:100%;border:2px solid #20566b;overflow:hidden;background:#cff3f1}
+#picture img{width:100%;aspect-ratio:1089/710}
+#picture span{position:absolute;bottom:10px;right:10px;color:white;background:#17354ad9;padding:7px 10px;border-radius:12px;font-size:.85rem}
+#picture:hover span{background:#1a3751}
+#almanac{display:flex;align-items:center;margin:10px 0 0;gap:6px;flex-wrap:wrap}
+#almanac>span{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:.91rem;flex:1;color:#4f4854}
+#almanac nav{display:flex;align-items:stretch;gap:1px;border-radius:13px;background:#fffdf2;border:1.5px solid #d9be9d;padding:2px;flex:auto}
+#almanac button{gap:5px;line-height:1.2;flex:auto;font-weight:800;padding:8px 7px;border-radius:10px;font-size:.89rem;min-height:41px}
+#almanac button b{width:14px;height:14px;border-radius:50%;display:inline-block;background:linear-gradient(#5be1ff 0%,#fffec4 74%);box-shadow:inset 0 0 0 1.5px #49234b55;flex:none}
+#almanac [data-sky="1"] b{background:linear-gradient(#f17986 16%,#ffe259)}
+#almanac [data-sky="2"] b{background:radial-gradient(circle at 40% 30%,#fff 0 13%,transparent 17%),linear-gradient(#253464,#9e71c0)}
+#almanac [aria-pressed=true]{color:#fffdf4;background:#1f526e;box-shadow:0 1px #12374d}
+#almanac img{width:41px;height:41px;image-rendering:pixelated}
+#tailors .prop span{display:grid;gap:1px}
+#tailors .prop em{font-size:.84rem;color:#98513e;font-style:normal;font-weight:800}
+@media(max-width:580px){#almanac{margin-top:4px}#almanac>span{flex-basis:100%;justify-content:center}#almanac button{padding:6px 3px;font-size:.8rem}}
+#scenes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin-top:13px}
+#scenes button{display:flex;min-width:0;flex-direction:column;justify-content:flex-start;padding:4px 4px 7px;gap:6px;font-size:clamp(.78rem,1.02vw,.96rem);border:2px solid transparent;border-radius:10px;overflow-wrap:anywhere}
+#scenes button[aria-current=true]{background:white;box-shadow:0 2px #1e5162;border-color:#256579}
+#scenes img{width:100%;border-radius:6px;aspect-ratio:1089/710}
+#scenes span{flex:1;align-content:center}
+#notes{display:flex;flex-direction:column;gap:17px;padding:clamp(16px,1.68vw,27px);min-width:0}
+#notes h3,.shelf h2{font-size:clamp(1.36rem,1.94vw,2rem);line-height:1.1;letter-spacing:-.035em;text-wrap:balance}
+#notes .kicker,.shelf .kicker{color:#954724;margin-bottom:6px}
+#notes .venue{display:flex;gap:16px;align-items:center}
+#notes .venue svg{flex:none}
+#notes .item{display:flex;gap:14px;align-items:center}
+#notes .item svg{flex:none}
+#notes p{line-height:1.41}
+#notes strong{display:block;font-size:1.09rem;font-weight:850;margin-bottom:3px}
+.member{display:grid;grid-template-columns:minmax(0,.36fr) 1fr;align-items:center;gap:7px;border-radius:18px;background:linear-gradient(140deg,var(--sand),#fffff2);padding:7px 15px 6px 1px}
+.member img{width:100%;max-width:163px;margin:auto}
+.member small{font-weight:750}
+.member p{font-size:.98rem}
+.tag{padding:4px 9px;background:#205b69;color:white;border-radius:20px;font-size:.79rem;letter-spacing:.02em;white-space:nowrap}
+#notes .quote{background:#f5efe5;padding:12px 16px;border-radius:3px 14px 14px 3px;border-left:4px solid #b6543b}
+#links{margin-top:auto;display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+#links button,.step{background:#ddf2ec;border:1.5px solid #35616b;box-shadow:0 2px #35616b;line-height:1.28}
+#links button:hover,.step:hover{background:#ffdb74}
+#storyWindow{border:2px solid #dbc4a1;border-radius:19px;background:#fcf4df;padding:12px;display:grid;gap:10px}
+#storyWindow strong{color:#643759}
+#storyWindow #storyPicture{display:block;width:100%;padding:0;overflow:hidden;border-radius:12px;background:#653569}
+#storyPicture img{width:100%;aspect-ratio:16/9;display:block}
+#storyWindow .whatChanged{display:grid;grid-template-columns:min(36%,117px) 1fr;gap:9px;align-items:center}
+#storyWindow .whatChanged button{padding:0;overflow:hidden;border-radius:16px;background:#ffd992}
+#storyWindow .whatChanged img{width:100%;aspect-ratio:1;display:block}
+#storyWindow nav{display:flex;gap:6px;flex-wrap:wrap;margin:6px auto}
+#storyWindow nav button{padding:6px 9px;background:#fffefe;border:1px solid #735275;flex:1 1 38%;min-height:44px}
+#storyWindow nav button[aria-pressed="true"]{background:#66366d;color:white}
+#storyWindow .whatChanged p{font-size:.86rem}
+#storyWindow .whatChanged b{display:block;font-size:.95rem}
+#notes .waypoints{padding:10px 0;display:grid;gap:8px}
+#notes .waypoints button{display:grid;text-align:left;grid-template-columns:auto 1fr auto;justify-content:stretch;gap:11px;padding:6px 10px 6px 6px;background:#f6f2e5}
+#notes .waypoints button:hover{background:#ffedb1}
+.waypoints small{display:block;margin-top:3px;opacity:.8;font-size:.88rem}
+#notes details{font-size:.93rem}
+#notes details p{padding:5px 10px}
+summary{font-weight:800;cursor:pointer}
+.shelf{margin-top:22px;border:1.6px solid #23556b;border-radius:22px;background:#fffef9;padding:21px;box-shadow:0 4px #3050641c}
+.shelf .intro{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.shelf .intro>p{max-width:54ch;font-size:.96rem}
+#patches{margin-top:26px;border-top:1px solid #d5dddb;padding-top:20px}
+#tailors{--n:5}
+#tailors .prop{display:flex;gap:8px;min-height:42px;align-items:center;justify-content:center;margin:4px auto 9px}
+#tailors .prop img{width:42px;height:42px;border:0;border-radius:0;box-shadow:none;margin:0;background:transparent}
+#tailors button{background:#f6eed0;border:1px solid #e9cc90;max-width:100%;line-height:1.23;font-size:.84rem;overflow-wrap:anywhere}
+#tailors button:hover{background:#ffe375}
+#tailors code{display:block;letter-spacing:.045em;font-size:.86rem;background:#e0f2f1;color:#184951;padding:.42em .8em;border-radius:12px;width:fit-content;margin:auto}
+#tailors,#threads,#cast{display:grid;grid-template-columns:repeat(var(--n,7),minmax(0,1fr));gap:12px;margin-top:18px}
+figure{margin:0;min-width:0;text-align:center;font-size:.92rem}
+figure img{width:100%;max-width:208px;margin:0 auto;border-radius:22px;background:linear-gradient(to bottom,#dcf0f4 70%,#fbedd2 70%);border:2px solid #fff;box-shadow:0 0 0 1px #b9b59e}
+figure b{display:block;margin:10px 0 4px}
+figcaption small{display:block;line-height:1.25;color:#385962;font-weight:650}
+#cast figure img{background:linear-gradient(#fff2c5 71%,#ffc996 71%)}
+#tips{display:grid;grid-template-columns:repeat(3,1fr);gap:17px;margin-top:22px}
+#tips section{border-top:4px solid #27747a;background:#fff6da;border-radius:5px 5px 16px 16px;padding:13px 17px}
+#tips h3{margin-bottom:7px}
+#tips p{font-size:.95rem}
+footer{padding:8px 0 22px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}
+footer a{background:#1b435a;color:white}footer a:hover{color:#1b435a}
+dialog{border:0;border-radius:18px;padding:6px;background:#fff9e4;max-width:97vw;max-height:95vh;overflow:clip}
+dialog::backdrop{background:#10263edc}
+dialog img{max-height:calc(95vh - 14px);object-fit:contain}
+dialog button{position:absolute;right:14px;top:14px;background:#173b53;color:white;border:2px solid white}
+dialog button:hover{background:#7f3229}
+[hidden]{display:none}
+#viewClothes{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+#viewClothes button{font-size:.89rem;background:#e2f4f4;border:1px solid #67929d}
+#viewClothes [aria-pressed=true],#viewClothes button:hover{background:#173b53;color:white}
+#threads figure>div{position:relative;width:min(100%,208px);margin:auto}
+#threads figure svg{position:absolute;bottom:6px;right:6px;transform:rotate(8deg)}
+figure img.pixel{image-rendering:pixelated}
+#vignettes{display:grid;grid-template-columns:minmax(0,.97fr) minmax(0,1.03fr);gap:20px;align-items:stretch}
+#vignettes .shelf{padding:20px 23px;display:flex;flex-direction:column}
+#vignettes h3{margin-bottom:7px}
+#vignettes p,#pets p{font-size:.93rem}
+#turntable{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;margin:14px auto 10px;border-radius:17px;width:100%;padding:6px 13px;text-align:center;background:linear-gradient(0deg,#226769 21%,var(--sand) 21%)}
+#turntable img{width:min(100%,242px);margin:auto}
+#turntable button{background:#fffbe9;box-shadow:0 3px #355f68;border:2px solid #355f68;border-radius:50%;font-size:2rem;width:44px;height:44px;padding:0 2px 8px}
+#turntable button:hover{background:#ffcd56}
+#toyLabels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:11px}
+#toyLabels button{font-size:.85rem;line-height:1.26;flex-direction:column;gap:4px;overflow-wrap:anywhere;border:1.5px solid #ccc6a8;background:#faf4e1;padding:8px 4px}
+#toyLabels button[aria-current=true]{background:#ffdc7e;border-color:#355f68;box-shadow:0 2px #355f68}
+#toyLabels svg{width:38px;height:38px}
+#toyName{text-align:center}
+#toyName p{margin:5px 0 2px}
+#floatPlans{display:grid;grid-template-columns:minmax(0,1.11fr) minmax(0,1.18fr) minmax(290px,1.45fr);gap:24px;align-items:center}
+#floatPlans h3{line-height:1.13;font-size:1.8rem;margin:6px 0}
+#floatPlans p{margin:9px 0}
+#floatPlans .floatStory button{background:#ffda64;border:1.5px solid #75513d;margin-top:5px}
+#modelFloat{border-radius:27px;padding:5px;background:linear-gradient(147deg,#fff8cf,var(--tint));border:1px solid #955a4e;box-shadow:0 3px #855241;display:grid;justify-items:center}
+#modelFloat img{width:100%;height:auto;max-width:396px}
+#modelFloat output{background:#243e52;color:white;border-radius:18px;font-weight:900;line-height:1;padding:.56em .9em;margin:3px 0 10px}
+#buildFloat{display:grid;gap:9px}
+#buildFloat>div{display:grid;align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 6px}
+#buildFloat b{grid-column:1/-1;display:flex;align-items:center;gap:4px;line-height:1.16;font-size:.98rem}
+#buildFloat b img{image-rendering:pixelated;flex-shrink:0}
+#buildFloat button{font-size:.91rem;padding:7px 5px;min-height:38px;line-height:1.16;border:1.5px solid #c04e2b;color:#9e3620}
+#buildFloat button[data-pick="1"]{border-color:#155a96;color:#125691}
+#buildFloat button[aria-pressed=true]{background:#ae3425;color:white;border-color:#ae3425}
+#buildFloat button[data-pick="1"][aria-pressed=true]{background:#125691;color:white}
+@media(max-width:940px){
+ #floatPlans{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px}
+ #buildFloat{grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1/-1;gap:12px 23px}
+}
+@media(max-width:600px){
+ #floatPlans,#buildFloat{grid-template-columns:minmax(0,1fr)}
+ #modelFloat{width:min(100%,245px);justify-self:center}
+ #floatPlans #modelFloat img{width:87%}
+ #buildFloat b img{width:28px;height:28px}
+}
+#workshop{display:grid;gap:27px;align-items:center;grid-template-columns:minmax(144px,.92fr) 1.54fr minmax(332px,1.83fr)}
+#workshop h3{font-size:1.7rem;line-height:1.15;margin-bottom:10px}
+#workshop p{margin:6px 0 0}
+#clipPicture{width:100%;max-width:228px;aspect-ratio:1;margin:auto;border-radius:50%;display:grid;background:radial-gradient(circle at 36% 38%,#fffaf1,var(--tone));place-items:center}
+#clipPicture img{width:92%;height:auto}
+#clipOptions{display:grid;gap:11px}
+#clipOptions>div{display:grid;gap:3px 6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#clipOptions button{line-height:1.25;font-size:.93rem;color:#28495e;padding:6px 9px;border:1.5px solid #5a7b82}
+#clipOptions button[aria-pressed=true]{background:#155f66;color:#f9f7e2}
+#clipOptions button[data-to]{grid-column:1/-1;font-size:.88rem;text-align:left;justify-content:flex-start;background:none;border:none;padding:4px 0}
+#clipOptions button[data-to]:hover{text-decoration:underline;color:#b64134}
+@media(max-width:900px){
+ #workshop{grid-template-columns:minmax(105px,.8fr) 2fr;gap:15px}
+ #clipOptions{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #clipOptions>div{grid-template-columns:1fr}
+}
+@media(max-width:596px){
+ #workshop,#clipOptions{grid-template-columns:minmax(0,1fr)}
+ #clipOptions>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #clipPicture{max-width:147px}
+}
+#voyage{display:grid;grid-template-columns:176px minmax(0,1fr) minmax(170px,.4fr);align-items:center;gap:20px;padding:17px 24px}
+#voyage .photo{border:1.5px solid #78574c;border-radius:15px;aspect-ratio:1.54;background:linear-gradient(#aaf1f8,#fffbd4 72%,#5fdbd0 72%,#42c2cd);display:grid;align-items:center;overflow:hidden}
+#voyage .photo img{image-rendering:pixelated;margin:-17% 0;width:100%;height:auto}
+#voyage h3{margin:3px 0 5px;font-size:1.39rem}
+#voyage p{margin:4px 0 0}
+#voyage button{background:#ffdb74;line-height:1.3;border:1px solid #684440;box-shadow:0 2px #684440}
+@media(max-width:800px){
+ #voyage{grid-template-columns:116px minmax(0,1fr);gap:12px;padding:17px}
+ #voyage button{grid-column:1/-1}
+}
+@media(max-width:520px){
+ #voyage{grid-template-columns:1fr}
+ #voyage .photo{max-width:198px;justify-self:center}
+}
+#stages{display:grid;gap:14px;margin-top:18px;margin-bottom:20px}
+#stages section{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);gap:12px;align-items:center}
+#stages section img{border-radius:14px;border:1.5px solid #407c80}
+#stages b{display:block;margin:4px 0}
+#stages p{font-size:.89rem}
+#pets{margin-top:auto;display:grid;align-items:center;grid-template-columns:minmax(0,.74fr) minmax(0,1fr);gap:14px;background:#f8f3dd;border-radius:14px;padding:11px}
+#pets>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#pets figure{font-size:.8rem;font-weight:800}
+#pets figure img{background:#fff6e4;border-radius:16px;margin-bottom:6px}
+@media(max-width:1100px){
+ #vignettes{gap:12px;grid-template-columns:minmax(0,.8fr) minmax(0,1fr)}
+ #vignettes .shelf{padding:15px}
+ #pets{grid-template-columns:minmax(0,1fr)}
+ #pets>div{max-width:267px;margin:auto}
+ #turntable{margin:auto 0}
+ #toyLabels{margin-top:13px}
+ #threads figure svg{width:28px}
+}
+@media(max-width:800px){
+ #vignettes{display:block}
+ #turntable{margin-top:12px}
+ #viewClothes{justify-content:flex-start}
+}
+@media(max-width:500px){
+ #stages section,#toyLabels{grid-template-columns:minmax(0,1fr)}
+ #toyLabels button{flex-direction:row;justify-content:flex-start;padding:4px 10px;gap:9px}
+ #toyLabels svg{flex:none}
+ #turntable{padding:5px 9px}
+ #turntable button{width:35px;height:35px}
+ #threads figure svg{width:23px;bottom:2px;right:2px}
+}
+
+@media(max-width:1020px){
+ #ports{display:flex;overflow:auto;overscroll-behavior-inline:contain;padding-bottom:11px;margin-bottom:8px}
+ #ports button{flex:none;width:112px;font-size:.86rem}
+ #ports button svg{width:86px}
+ #pages{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}
+ #scenes{grid-template-columns:repeat(3,1fr)}
+ #scenes button{font-size:.9rem}
+ #visuals{padding:12px}
+ #ribbon .num{display:none}
+ #ribbon{padding:13px}
+ #tips{grid-template-columns:1fr}
+ #tailors,#threads,#cast{grid-template-columns:repeat(4,1fr)}
+ #notes{font-size:.94rem;gap:12px}
+ #notes .venue svg{width:40px}
+ .member{grid-template-columns:.43fr 1fr}
+ #notes .member p{font-size:.95rem}
+ .shelf .intro{display:grid;gap:7px}
+}
+@media(max-width:750px){
+ header .wrap{flex-wrap:wrap}
+ header nav{flex:1;min-width:fit-content;justify-content:flex-end}
+ header nav button,header nav a{font-size:.9rem;padding:8px 10px}
+ #pages{display:block}
+ #visuals{border-right:0;border-bottom:2px dashed #d9bfa1}
+ #ribbon{flex-wrap:wrap;gap:7px}
+ #listen{padding:6px 12px;font-size:.87rem;flex-shrink:1}
+ #listen i{width:24px;height:24px}
+ #ports button{width:98px}
+ #ports button svg{width:75px}
+ #scenes{margin-top:8px}
+ #scenes button{padding:3px;gap:4px}
+ #notes .waypoints{padding:0}
+ #tailors,#threads,#cast{grid-template-columns:repeat(3,1fr)}
+ .shelf{padding:15px}
+ footer .wrap{flex-wrap:wrap}
+ #ports{margin-top:7px;margin-bottom:3px}
+}
+@media(max-width:460px){
+ header .wrap{gap:7px}
+ header .brand svg{width:44px}
+ header nav{justify-content:space-between}
+ header nav button,header nav a{flex:1}
+ #tailors,#threads,#cast{grid-template-columns:repeat(2,1fr)}
+ #notes{padding:15px}
+ #ribbon h2{font-size:1.37rem}
+ #ribbon p{font-size:.89rem}
+ #scenes button{font-size:.8rem}
+ #visuals{padding:8px}
+ #ports button{width:85px;font-size:.79rem}
+ #ports button svg{width:67px}
+ .member{grid-template-columns:.45fr minmax(0,1fr)}
+ .member div{padding:7px 0}
+ #notes .member p{font-size:.9rem}
+ #notes .item{gap:10px}
+ #notes .quote{padding:9px 12px}
+ #notes .venue{gap:9px}
+ #notes h3{font-size:1.28rem}
+ .step{padding:7px 9px}
+}
+@media(prefers-reduced-motion:reduce){button:active{translate:none}}
+#rescue{display:grid;grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);gap:24px;align-items:center}
+#rescue h3{font-size:1.6rem;margin:6px 0}
+#rescued{border:2px solid #234961;border-radius:19px;width:100%;padding:0;overflow:hidden;display:block;background:#244061}
+#rescued img{width:100%;aspect-ratio:1320/488}
+#rescued span{display:block;color:#fff6df;padding:9px 6px}
+#rescued:hover span{color:#ffdc7d}
+#highSky{display:grid;gap:10px}
+#highSky .quote{font-size:1rem;margin:0}
+#highSky .quote p{margin-top:4px}
+#pocketSet{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:16px 0 7px}
+#pocketSet button{display:flex;flex-direction:column;gap:3px;padding:1px 4px 8px;border:1.5px solid #e8d8b6;min-width:0;background:#fff3d4;font-size:.9rem}
+#pocketSet button:hover{background:#ffe996}
+#pocketSet [aria-pressed=true]{background:#caf0e9;border-color:#2e676d;box-shadow:0 3px #2e676d}
+#pocketSet img{image-rendering:pixelated;width:86%;max-width:85px}
+#pocketText p{margin-bottom:6px}
+#pocketText button{min-height:39px;padding:7px 12px;color:#fff;background:#235167}
+#pocketText h4{display:flex;margin:16px 0 11px;align-items:center;gap:4px;flex-wrap:wrap;font-size:1.12rem}
+#pocketText h4 b{display:flex;flex-direction:column;text-align:center;line-height:1;padding:4px 5px 6px;min-width:26px;background:#ffd69f;border-radius:10px;color:#713536}
+#pocketText h4 b.captain{background:#bbe9fe;color:#254693}
+#pocketText h4 i{font-size:.65em;font-style:normal;margin-bottom:3px}
+#pocketText h4 strong{margin-left:7px}
+@media(max-width:880px){#rescue{grid-template-columns:minmax(0,1fr);gap:16px}}
+@media(max-width:427px){#rescue{padding:12px}#pocketSet{gap:4px}#pocketSet button{font-size:.75rem;padding-inline:1px}#pocketSet img{width:100%}#pocketText h4 strong{margin-left:0}}
+#cookBook{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:18px}
+#cookBook p{margin:12px 0 4px}
+#tableShot{display:block;width:100%;padding:0;border:0;background:#e5fffc;border-radius:22px;overflow:hidden;cursor:zoom-in}
+#tableShot img,#dishTiles img{display:block;width:100%;height:auto}
+#dishTiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#dishTiles button{padding:2px;min-width:0;background:#fff4cf;border:2px solid #f1d59b;border-radius:18px 18px 9px 9px}
+#dishTiles button[aria-pressed=true]{background:#c6ebd0;border-color:#12806d;box-shadow:0 3px #205461}
+#tableNote{margin-top:17px}
+#tableNote b{font-size:1.18rem}
+#tableNote p{margin:7px 0 12px}
+#tableNote button{background:#21546b;color:#fff5dc;line-height:1.18;padding:7px 12px;min-height:42px}
+.littleReply{border-radius:14px 14px 14px 4px;background:#ffedc5;color:#723435;padding:14px;margin-top:15px;font-weight:700}
+#cookBook .bookNote{color:#264c5a;font-size:.92rem}
+@media(max-width:797px){#cookBook{grid-template-columns:minmax(0,1fr);gap:12px}#dishTiles button{border-radius:11px}}
+#faceIdeas{margin-top:20px}
+#faceIdeas summary{cursor:pointer;color:#125766;font-size:1.05rem;font-weight:800;padding:12px 16px;border:2px solid #9fcac2;background:#e0f4ec;border-radius:16px}
+#faceShelf{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+#faceShelf code{display:block;background:#225568;color:#fff5c1;padding:5px 3px;font-size:clamp(.92rem,1.9vw,1rem);border-radius:8px;line-height:1.28;margin:4px auto}
+#faceShelf figure{margin-bottom:10px}
+#faceShelf img{height:auto}
+#faceIdeas p{margin-bottom:15px}
+@media(max-width:961px){#faceShelf{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:615px){#faceShelf{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:438px){#faceShelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* The town handbook folds away while the ten travel pages are in use. */
+#firstTour{background:#fffdf6;border:2px solid #315168;border-radius:20px;box-shadow:0 4px #d8c39d;margin:15px 0 19px;overflow-wrap:anywhere}
+#firstTour summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:13px;padding:4px 19px 4px 9px;border-radius:18px;background:linear-gradient(108deg,#ffebad,#fff6d1 46%,#c8f2ee)}
+#firstTour summary::-webkit-details-marker{display:none}
+#firstTour summary::after{content:"";width:12px;height:12px;border-right:3px solid #245369;border-bottom:3px solid #245369;transform:rotate(45deg);margin:-7px 5px 0 auto;flex:none}
+#firstTour[open] summary{border-bottom:2px dashed #b88f62;border-radius:18px 18px 0 0}
+#firstTour[open] summary::after{transform:rotate(225deg);margin-top:7px}
+#firstTour summary img{width:62px;height:62px;flex:none}
+#firstTour summary b{font-size:1.21em}
+#firstTour summary small{margin-left:16px;font-size:.94rem;font-weight:650;color:#365064}
+#firstTour button{border:1.8px solid #7e9c9b;border-radius:12px;background:#fffef9;padding:10px 12px;min-height:44px}
+#firstTour button:hover{background:#fff0b0;color:#33365a}
+#firstTour button[aria-pressed=true]{background:#184d64;color:#fffced;border-color:#103a52}
+#townIndex,#turnHat{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#townIndex{padding:17px 10px}
+#townSheet{padding:0 clamp(10px,2vw,24px) 20px;--slate:#315463;--sun:#ffda76;--mint:#d6f3ed}
+#townSheet h3{font-size:clamp(1.13rem,1.7vw,1.5rem)}
+.firstRoute,#kitList,#townJobs,#townLevels,#askPick{display:grid;gap:12px}
+.firstRoute{grid-template-columns:repeat(4,minmax(0,1fr))}
+.firstRoute article{padding:14px 16px 16px;border-radius:18px;background:#ecf6f6}
+.firstRoute article:nth-child(even){background:#fff1cb}
+.firstRoute span{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:#1b536d;color:#fffaf4;font-size:1.3em;font-weight:900}
+.firstRoute h3{margin:12px auto 7px}
+#townSheet .townHint{margin-top:17px;padding:13px 16px;border-top:2px dashed #ae8757;color:#364a4c;background:#fff6d8;border-radius:5px 5px 15px 15px}
+#townJobs{grid-template-columns:repeat(6,minmax(0,1fr))}
+#townJobs button{flex-direction:column;min-width:0;gap:4px;padding:6px 2px 10px}
+#townJobs img{width:min(100%,100px);height:auto}
+.badgeMirror,.requestWalk{display:grid;align-items:center;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,2.5fr)}
+.badgeMirror{background:#e1f4ef;margin-top:14px;border-radius:22px;padding:15px 24px 20px}
+.badgeMirror img{width:min(100%,172px);margin:0 auto 8px}
+.manualPhoto.pixel{image-rendering:pixelated}
+#homeStreets,#friendPicks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#friendPicks{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px auto}
+#friendPicks button{padding:4px 6px 7px;display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+#friendPicks .manualPhoto{width:min(100%,95px);height:auto}
+.friendNote{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center}
+.friendNote>div{display:flex;align-items:center;justify-content:center;gap:15px;padding:16px;background:#e5f3ed;border-radius:18px}
+.friendNote>div+div{background:#fff3cd}
+.friendNote .kicker{color:#8d472b}
+.friendNote>div:first-child .kicker,#askMail .kicker{text-transform:none;letter-spacing:.025em;font-size:.92rem}
+.friendNote h3{margin:5px 0}
+.friendNote svg{flex:none;width:clamp(36px,6vw,66px)}
+@media(max-width:760px){
+ #homeStreets{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .friendNote{grid-template-columns:minmax(0,1fr);gap:10px}
+ .friendNote>div{padding:11px;gap:10px;justify-content:flex-start}
+ #friendPicks{gap:6px}
+ #friendPicks button{flex-direction:column;font-size:.89rem;overflow-wrap:anywhere}
+}
+#turnHat button{font-size:.92em;padding:7px 10px}
+#jobMemo{display:grid;gap:11px}
+#jobMemo [data-moth-case]{float:left;margin:0 10px 0 0}
+#jobMemo .kicker,#askMail .kicker{color:#775127}
+#townLevels{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:16px;gap:8px}
+#townLevels>div{display:grid;justify-items:center;gap:5px;text-align:center;background:var(--sun);border-radius:15px;padding:13px 6px}
+#townLevels span,#townLevels small{font-size:.94rem;font-weight:700}
+#townLevels>div:last-child{background:var(--mint)}
+.requestWalk{grid-template-columns:1fr 1fr}
+#askPick{grid-template-columns:repeat(2,minmax(0,1fr))}
+#askPick button{justify-content:start;text-align:left}
+#askPick small{background:var(--sun);color:#253c4b;padding:4px 6px;border-radius:10px;white-space:nowrap}
+#askMail{display:grid;gap:14px;align-content:center;background:#fff6d5;padding:clamp(16px,3vw,36px);border:3px dashed #b87347;border-radius:16px;box-shadow:inset 0 0 0 6px #fffdf4}
+#askMail>div:not(.kicker),#askMail span,#kitList>div{display:flex;align-items:center;gap:9px}
+#askMail>div:not(.kicker){flex-wrap:wrap}
+#askMail span{font-weight:750}
+#askMail svg{width:40px;height:40px}
+#askMail .kicker{display:flex;gap:12px;align-items:center}
+#askMail .requestStamp{width:clamp(42px,8vw,74px);height:auto;flex:none}
+#kitList{grid-template-columns:repeat(3,minmax(0,1fr))}
+#kitList>div{background:#e4f5f1;padding:16px;border-radius:17px;gap:14px}
+#kitList svg{flex:none}
+#kitList p{margin-top:6px}
+@media(max-width:980px){
+ .firstRoute,#kitList{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .requestWalk{grid-template-columns:minmax(0,1fr)}
+ #townJobs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #firstTour summary small{display:block;margin:3px 0 0}
+}
+@media(max-width:635px){
+ #firstTour summary{gap:9px;padding-inline:6px 12px}
+ #firstTour summary b{font-size:1.07rem}
+ #firstTour summary span{line-height:1.29}
+ #firstTour summary img{width:51px;height:51px}
+ #firstTour summary small{font-size:.83rem}
+ #townIndex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #townIndex button:last-child:nth-child(odd){grid-column:1/-1}
+ #firstTour button{padding:7px 6px}
+ #townJobs,#askPick{gap:6px}
+ #townJobs button{font-size:.9rem}
+ #askPick button{flex-direction:column;text-align:center;gap:4px}
+ .badgeMirror{padding:10px 12px 17px;gap:15px}
+ #townLevels{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #townLevels>div:last-child{grid-column:1/-1}
+ .firstRoute,.badgeMirror,#kitList{grid-template-columns:minmax(0,1fr)}
+ #kitList>div{padding:12px;gap:8px}
+ #kitList svg{width:44px}
+ .firstRoute article span{float:left;width:30px;height:30px;font-size:1.04rem;margin:0 8px 6px 0}
+ .firstRoute h3{margin:5px 0 12px}
+}
+</style>
+<header><div class="wrap"><div class="brand">
+<svg aria-hidden="true" viewBox="0 0 72 72"><g stroke="#fff5c8" stroke-width="3" stroke-linejoin="round"><path d="M12 22 54 4l7 42-41 13Z" fill="#f15d43"/><path d="m12 22 42-18-18 28Zm24 10 25 14-41 13Z" fill="#ffcd49"/><path d="M20 59Q32 73 50 56M36 32 20 59" fill="none"/></g><path d="m47 57-8-5 4 12 9 3Z" fill="#f77751"/></svg>
+<div><span class="kicker" id="edition"></span><h1 id="brand"></h1></div></div>
+<nav><button id="language"></button><a class="launch" href="Kitepost-Bay-Next.html"></a></nav></div></header>
+<main class="wrap">
+<details id="firstTour">
+ <summary></summary>
+ <nav id="townIndex"></nav>
+ <div id="townSheet"></div>
+</details>
+<nav id="ports"></nav>
+<section id="trip" aria-labelledby="title">
+<div id="ribbon"><div class="heading"><b class="num"></b><div><h2 id="title"></h2><p id="story"></p></div></div>
+<button id="listen" aria-pressed="false"><i aria-hidden="true">▶</i><span></span></button></div>
+<div id="pages">
+<div id="visuals"><button id="picture"><img alt="" width="1089" height="710"><span></span></button><div id="almanac"><span></span><nav></nav></div><nav id="scenes"></nav></div>
+<aside id="notes" aria-live="polite"></aside>
+</div></section>
+<section class="shelf"><div class="intro" id="looks"></div><div id="tailors"></div><div class="intro" id="patches"></div><div id="threads"></div><details id="faceIdeas"><summary></summary><p></p><div id="faceShelf"></div></details></section>
+<section id="teaShelf" class="shelf"></section>
+<section id="rescue" class="shelf"></section>
+<section id="voyage" class="shelf"></section>
+<section id="workshop" class="shelf"></section>
+<section id="floatPlans" class="shelf"></section>
+<section id="vignettes">
+ <div class="shelf"><div id="toyTitle"></div>
+  <div id="turntable"><button id="ccw">‹</button><img width="294" height="294" alt=""><button id="cw">›</button></div>
+  <div id="toyLabels"></div><div id="toyName" aria-live="polite"></div>
+ </div>
+ <div class="shelf"><div id="playTitle"></div><div id="stages"></div><div id="pets"></div></div>
+</section>
+<section class="shelf"><div class="intro" id="start"></div><div id="cast"></div><div id="tips"></div></section>
+</main>
+<footer><div class="wrap"><button id="prior" class="step"></button><a id="top" href="#ports"></a><button id="next" class="step"></button></div></footer>
+<dialog><img alt=""><button></button></dialog>
+<audio loop preload="none"></audio>
+<script>
+'use strict'
+const $=s=>document.querySelector(s),data=@@TRIPS@@
+const t=(en,zh)=>cn?zh:en
+const text=pair=>pair[+cn]
+let cn=false,i=0,s=0,sky=0,outfitView='pic',toy=0,angle=0
+const player=$('audio')
+player.volume=.5
+const islands=data.all
+const title=(a,b)=>'<div><div class="kicker">'+a+'</div><h3>'+b+'</h3></div>'
+const item=(art,head,note)=>'<div class="item">'+art+'<div><strong>'+head+'</strong><p>'+note+'</p></div></div>'
+const quote=(title,body)=>'<div class="quote"><strong>'+title+'</strong><p>'+body+'</p></div>'
+const visit=(n,cap)=>'<button data-scene="'+n+'">'+cap+' <span aria-hidden="true">→</span></button>'
+const person=(src,name,note)=>'<div class="member"><img src="'+src+'" alt=""><div><strong>'+name+'</strong><p>'+note+'</p></div></div>'
+const route=(w,j)=>j===0?t('Plaza','廣場'):text(j===6?w.fair.title:j===5?w.trail.title:j===4?w.home.title:w.rooms[j-1].title)
+const photo=(w,j)=>(j===0?w.plaza:j===6?w.fair.image:j===5?w.trail.image:j===4?w.home.image:w.rooms[j-1].image)[sky]
+const go=(n,label)=>'<button data-to="'+n+'">'+label+' <span aria-hidden="true">↗</span></button>'
+const box=(head,body)=>'<section><h3>'+head+'</h3><p>'+body+'</p></section>'
+// The field guide offers a preview. The actual two-player controls and
+// bookmark live in the island room in the playable file.
+const pagesSeen=Array(10).fill(0)
+function popPreview(h){
+ const b=h.book
+ return '<div id="storyWindow">'+title(t('Bedtime pop-ups','枕邊立體書'),text(b.title))+
+  '<p>'+t('After all three wishes, tap the open book by the door. Solve two pages and pick an ending together.','實現三個心願之後，點一下門邊的立體書。解開兩頁謎題，再一起選擇結局。')+'</p>'+
+  '<button id="storyPicture"><img alt=""></button><p id="storyQuote"></p>'+
+  '<div class="whatChanged"><button id="peekToy"><img alt=""></button><div><b>'+text(h.title)+' · '+text(b.prop)+'</b><p>'+t('See what changes when you return.','重訪時，看看哪些地方變了。')+'</p></div></div>'+
+  '<details id="seeOutcomes" '+(pagesSeen[i]?'open':'')+'><summary>'+t('Preview the four endings','預覽四個結局')+'</summary><nav>'+
+  b.endings.map((_,n)=>'<button data-outcome="'+(n+1)+'">'+text(b.choices[0][n%2])+' · '+text(b.choices[1][n>>1])+'</button>').join('')+
+  '<button data-outcome="0">'+t('First page','第一頁')+'</button></nav><p>'+
+  t('In the game, slide each tab or tap + / −. P1 uses A D and E. P2 uses ← → and /. On a beat page, press E for the left side and / for the right. Your latest ending stays on the shelf. Save a bookmark to keep the picture too.',
+    '遊戲內可拉動把手或按加減號。玩家一用 A D 和 E，玩家二用 ← → 和 /。跟節拍時 E 敲左邊，/ 敲右邊。書架會保留最新結局，也可儲存書籤留念。')+'</p></details></div>'
+}
+function showPage(){
+ const b=islands[i].home.book,n=pagesSeen[i],v=b.snaps[n]
+ for(const el of document.querySelectorAll('[data-outcome]'))el.setAttribute('aria-pressed',String(+el.dataset.outcome===n))
+ $('#storyQuote').textContent=text(n?b.endings[n-1]:b.first)
+ for(const [selector,pic,who] of [['#storyPicture',v.art,b.title],['#peekToy',v.detail,b.prop]]){
+  const el=$(selector+' img')
+  el.alt=text(who)+' · '+(n?t('Ending ','結局 ')+n:t('First page','第一頁'))
+  el.src=pic
+  $(selector).setAttribute('aria-label',t('Enlarge ','放大')+el.alt)
+ }
+}
+function album(w){
+ const h=w.home,p=w.trail,ferry=islands[i^1]
+ if(!s)return title(t('At the landing','登岸後'),t('Three doors, one delivery','走過三扇門，送一份心意'))+
+  '<div class="waypoints">'+w.rooms.map((r,j)=>'<button data-scene="'+(j+1)+'">'+r.mark+'<span>'+text(r.title)+'<small>'+text(r.game)+' · '+text(r.service)+'</small></span><span aria-hidden="true">›</span></button>').join('')+'</div>'+
+  item(w.patch,text(w.delivery),t('Open a letter in each room, from left to right. Carry the '+text(w.kite)+' kite in your bag after delivery.','由左至右，在三個房間裏各打開一封信。完成後，背包就多了「'+text(w.kite)+'」小風箏。'))+
+  person(h.pic,text(h.host)+' · '+text(h.species),t('My door is inside the '+text(h.parent)+'. Come help me with three wishes.','我的房門在'+text(h.parent)+'裏面。來幫我實現三個心願吧。'))+
+  '<div id="links">'+visit(4,text(h.title))+visit(5,text(p.title))+visit(6,text(w.fair.title))+go(i^1,t('Bridge to ','過橋到')+text(ferry.name))+'</div>'
+ if(s<4){
+  const r=w.rooms[s-1]
+  return '<div class="venue">'+r.mark+title(t('Door ','門牌 ')+s+' / 3',text(r.title))+'</div>'+
+   person(r.host.pic,text(r.host.name),text(r.host.welcome))+
+   '<div><strong>'+text(r.game)+(r.duo?' <span class="tag">'+t('2 players','雙人')+'</span>':'')+'</strong><p>'+text(r.hint)+'</p>'+
+    (r.duo?'<p>'+t('Practise alone or play with a partner to earn the stamp.','可單人練習，兩人合作可獲得印章。')+'</p>':'')+'</div>'+
+    quote(t('Delivery ','送遞 ')+s+' / 3 · '+text(w.delivery),text(r.letter))+
+    '<p><b>'+t('Second counter','另一個櫃台')+'</b>　'+text(r.service)+'</p>'+
+    '<div id="links">'+visit(s%3+1,t('Passage','通道')+' · '+text(r.pass))+(r.extra?visit(4,text(h.title)):'')+visit(0,t('Outside','門外'))+'</div>'
+ }
+ if(s===4)return title(t('Through ','經過')+text(h.parent),text(h.title))+
+  person(h.pic,text(h.host)+' · '+text(h.species),text(h.story))+
+  '<div><strong>'+t('Three wishes','三個心願')+'</strong>'+h.tasks.map(a=>'<details><summary>'+text(a.name)+'</summary><p>'+text(a.hint)+'</p></details>').join('')+'</div>'+
+  quote(t('A new friend','新朋友'),t('Fulfil all three wishes to invite this friend to the photo booth and unlock a costume for either player. You can redecorate after that.','實現三個心願，朋友就會來合照館，兩位玩家也可換上這個造型。之後仍能重新佈置房間。'))+
+  popPreview(h)+'<div id="links">'+visit(h.inside,text(h.parent))+visit(0,t('Outside','門外'))+'</div>'
+ if(s===6)return title(t('From ','從')+text(p.title),text(w.fair.title))+
+  person(h.pic,text(h.host)+' · '+text(w.fair.float),text(w.fair.task))+
+  quote(t('Five tools','五件工具'),t('Tap a numbered table to borrow an outfit and tool. Carry it to the circle or diamond. Work alone or take different jobs with a friend.','輕點有數字的工作檯借用服飾和工具。拿到圓形或菱形上。可以自己做，或跟朋友分工。'))+
+  '<p>'+t('The five finishes become lantern signals. Match them with A and D. P2 follows the other set with ← and →. Keep a parade picture at the end.','五種款式會變成燈籠信號。按 A 和 D 配對，玩家二用 ← 和 → 跟着另一組。巡遊後可儲存相片。')+'</p>'+
+  '<div id="links">'+visit(5,text(p.title))+'<button id="toFloat">'+t('Try all 32 designs','試試 32 款造型')+' ↓</button></div>'
+ return title(t('Field journal','野外手記'),text(p.title))+'<p>'+text(p.task)+'</p>'+
+  p.notes.map(n=>item(n.art,text(n.name),text(n.hint))).join('')+
+  quote(t('Look closer','仔細看看'),t('Tap the camera sign or press F. Match each animal to its sketch, then use that stamp in the 8 × 8 Studio.','點選相機路牌或按 F。配對小動物和圖案後，可在 8 × 8 設計室用牠們當印章。'))+
+  '<details><summary>'+t('What changes after all three?','找齊三隻會有甚麼變化？')+'</summary><p>'+text(p.finish)+'</p></details><div id="links">'+visit(6,text(w.fair.title))+visit(0,t('Back to the plaza','返回廣場'))+'</div>'
+}
+function sound(){
+ const w=islands[i],play=!player.paused
+ $('#listen span').textContent=text(w.sound)
+ $('#listen').setAttribute('aria-label',(play?t('Pause ','暫停 '):t('Listen to ','試聽 '))+text(w.sound))
+ $('#listen i').textContent=play?'Ⅱ':'▶'
+ $('#listen').setAttribute('aria-pressed',''+play)
+}
+function scene(){
+ const w=islands[i]
+ const skyText=n=>t(['Day','Sunset','Lantern night'][n],['日間','黃昏','花燈夜'][n])
+ $('#almanac>span').innerHTML=w.lantern+'N · '+text(w.light)+t(' light','燈')
+ $('#almanac nav').setAttribute('aria-label',t('Choose the island sky','選擇海島天色'))
+ if(!$('#almanac button'))$('#almanac nav').innerHTML=[0,1,2].map(n=>'<button data-sky="'+n+'"><b aria-hidden="true"></b><span></span></button>').join('')
+ for(const el of document.querySelectorAll('[data-sky]')){
+  el.setAttribute('aria-pressed',+el.dataset.sky===sky)
+  el.querySelector('span').textContent=skyText(+el.dataset.sky)
+ }
+ $('#picture img').src=photo(w,s)
+ $('#picture img').alt=text(w.name)+' · '+route(w,s)+' · '+skyText(sky)
+ $('#picture span').textContent='⤢　'+t('Enlarge','放大')
+ $('#scenes').setAttribute('aria-label',t('Seven scenes','七個場景'))
+ $('#scenes').innerHTML=Array.from({length:7},(_,n)=>'<button data-scene="'+n+'" aria-current="'+(s===n)+'"><img alt="" src="'+photo(w,n)+'" width="162" height="106"><span>'+route(w,n)+'</span></button>').join('')
+ $('#notes').innerHTML=album(w)
+ if(s===4)showPage()
+}
+function showToy(){
+ const w=islands[i],model=w.rooms[toy].toy
+ $('#turntable img').src=model.views[angle]
+ $('#turntable img').alt=text(model.title)+' · '+angle*45+'°'
+ $('#ccw').setAttribute('aria-label',t('Turn left','向左轉'))
+ $('#cw').setAttribute('aria-label',t('Turn right','向右轉'))
+ $('#toyName').innerHTML='<b>'+text(model.title)+' · '+angle*45+'°</b><p>'+text(model.line)+'</p>'
+ for(const b of document.querySelectorAll('[data-toy]'))b.setAttribute('aria-current',String(+b.dataset.toy===toy))
+}
+$('#ccw').onclick=()=>{angle=(angle+7)%8;showToy()}
+$('#cw').onclick=()=>{angle=(angle+1)%8;showToy()}
+function outfits(){
+ const v=outfitView
+ const portrait=(item,width)=>'<img alt="" src="'+item[v]+'" class="'+v+'" width="'+width+'" height="'+width+'">'
+ for(const b of document.querySelectorAll('[data-look]'))b.setAttribute('aria-pressed',String(b.dataset.look===v))
+ $('#tailors').innerHTML=data.roles.slice(i*5,i*5+5).map((a,j)=>{
+  const pair=a.code.repeat(6)
+  return '<figure>'+portrait(a,210)+'<figcaption><b>'+text(a.name)+'</b><code>'+pair.slice(0,6)+' '+pair.slice(6)+'</code><small class="prop"><img src="'+a.prop+'" width="42" height="42" alt=""><span>'+text(a.tool)+'<em>'+text(a.act)+'</em></span></small>'+visit(j+1,route(islands[i],j+1))+'</figcaption></figure>'
+ }).join('')
+ $('#threads').innerHTML=Array.from(islands[i].sets,key=>data.looks.find(a=>a.id===key)).map(v=>'<figure><div>'+portrait(v,210)+v.patch+'</div><figcaption><b>'+text(v.name)+'</b><small>'+text(v.thread)+'</small></figcaption></figure>').join('')
+ $('#faceIdeas summary').textContent=t('Face codes · 12 ideas for the mirror','外貌碼 · 十二種髮型配搭')
+ $('#faceIdeas p').textContent=t('Open Studio → My look → Face code. Try a code in the mirror. Choose Face & hair only to keep your clothes. Guests can use the same codes in P2 face & hair. Save a picture of your favourite code for next time.','選「設計室 → 我的造型 → 外貌碼」，輸入外貌碼在鏡前試試。選「只換外貌」可保留衣服。訪客在「玩家二外貌」也可用這些外貌碼。儲存一張圖，下次再用。')
+ $('#faceShelf').innerHTML=data.mirrors.map(a=>'<figure>'+portrait(a,188)+'<figcaption><b>'+text(a.name)+'</b><small>'+text(a.color)+'</small><code>'+a.code+'</code></figcaption></figure>').join('')
+ $('#cast').innerHTML=data.cast.map(v=>'<figure>'+portrait(v,244)+'<figcaption><b>'+text(v.name)+'</b></figcaption></figure>').join('')
+ $('#pets').innerHTML='<p><b>'+t('Flying foxes','小飛狐')+'</b><br>'+t('Open Bay Club with L. Adopt one pet, share fruit and learn a trick.','按 L 到海灣會。領養一隻小飛狐，分享水果，學習翻筋斗。')+'</p><div>'+
+ data.pets.map(v=>'<figure>'+portrait(v,164)+'<figcaption>'+text(v.name)+'</figcaption></figure>').join('')+'</div>'
+}
+const picked=Array(10).fill(0)
+function charm(){
+ const plan=islands[i].home.ornament,k=picked[i]
+ $('#clipPicture img').src=plan.pictures[k]
+ $('#clipPicture img').alt=text(plan.title)+' · '+plan.calls.map((r,j)=>text(r.parts[k>>j&1])).join(' · ')
+ for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',String((k>>b.dataset.part&1)===+b.dataset.bit))
+}
+function workshop(w){
+ const plan=w.home.ornament
+ $('#workshop').innerHTML='<div id="clipPicture" style="--tone:'+w.colors[4]+'"><img width="376" height="376" alt=""></div><div><div class="kicker">'+
+  t('K · Friend walks','K · 好友散步')+'　'+text(w.home.host)+'</div><h3>'+text(plan.title)+'</h3><p>'+text(plan.idea)+'</p><p>'+
+  t('Try the pieces here. In the game, help me with three wishes, then choose Friend walks in the bag. Wear our charm on your pack!','先試試配件吧。進入遊戲，幫我實現三個心願，從背包選「好友散步」，就能把我們的吊飾掛在身上！')+
+  '</p></div><div id="clipOptions">'+plan.calls.map((r,j)=>'<div><button data-to="'+r.island+'" data-visit="'+r.page+'">'+(j+1)+'　'+text(r.title)+' · '+text(islands[r.island].name)+' ↗</button>'+
+   r.parts.map((q,v)=>'<button data-part="'+j+'" data-bit="'+v+'">'+text(q)+'</button>').join('')+'</div>').join('')+'</div>'
+ charm()
+}
+const floats=Array(10).fill(10)
+function fitFloat(){
+ const f=islands[i].fair,v=floats[i]
+ const img=$('#modelFloat img')
+ img.src=f.models[v]
+ const labels=f.jobs.map((job,j)=>text(job.choices[v>>j&1]))
+ img.alt=text(f.float)+' · '+labels.join(' · ')
+ $('#modelFloat output').textContent=f.jobs.map((a,j)=>v>>j&1?'◆':'●').join('　')
+ for(const b of document.querySelectorAll('[data-job]'))b.setAttribute('aria-pressed',String((v>>b.dataset.job&1)===+b.dataset.pick))
+}
+function workyard(w){
+ const f=w.fair
+ $('#floatPlans').innerHTML='<div class="floatStory">'+title(t('Q · Festival floats','Q · 節日花車')+'　'+text(f.title),text(f.float))+
+  '<p>'+text(f.task)+'</p><p>'+t('Choose a circle or a diamond for each part. Follow the same five signs at the workshop in the game to build your float.','每個部分選圓形或菱形。在遊戲的工場裏，依照這五個圖案組裝花車。')+'</p>'+
+  visit(6,t('Where to build','花車工場在哪裏？'))+'</div>'+
+  '<div id="modelFloat" style="--tint:'+w.colors[4]+'"><img width="396" height="396" alt=""><output aria-live="polite"></output></div>'+
+  '<div id="buildFloat">'+f.jobs.map((job,j)=>{
+   const tool=data.roles[5*i+j]
+   return '<div><b><img src="'+tool.prop+'" width="37" height="37" alt="'+text(tool.tool)+'">'+(j+1)+'　'+text(job.action)+'</b>'+
+    job.choices.map((pair,n)=>'<button data-job="'+j+'" data-pick="'+n+'">'+(n?'◆':'●')+' '+text(pair)+'</button>').join('')+'</div>'
+  }).join('')+'</div>'
+ fitFloat()
+}
+const studied=Array(10).fill(0),flown=Array(10).fill(0)
+function showFlight(){
+ const g=islands[i].rescue,home=flown[i],n=studied[i]
+ const w=g.examples[n]
+ const art=$('#rescued')
+ art.setAttribute('aria-pressed',!!home)
+ art.querySelector('img').src=g.flights[home]
+ art.querySelector('img').alt=text(g.name)+' · '+text(g.species)
+ art.querySelector('span').textContent=home?t('See the ink spell','看看墨魔咒語'):t('See who’s under the mask','看看面具下的朋友')
+ $('#storyBelow').innerHTML=quote(text(g.name)+' · '+text(g.species),text(g.speech[home]))
+ const letters=Array.from(w.word,(ch,j)=>'<b class="'+(w.team[j]?'captain':'first')+'"><i>'+(w.team[j]?'◆':'●')+'</i>'+ch+'</b>').join('')
+ $('#pocketText').innerHTML='<h4 aria-label="'+w.word+'">'+letters+'<strong>'+w.label+'</strong></h4>'+
+ '<p lang="en">'+w.story[0]+'</p><p lang="zh-Hant">'+w.story[1]+'</p>'+
+ visit(w.view,t('Find it at ','位置 · ')+(w.view?route(islands[i],w.view):t('the flight pier','飛機碼頭')))
+ for(const b of $('#pocketSet').children)b.setAttribute('aria-pressed',Number(b.dataset.card)===n)
+}
+function wings(w){
+ const g=w.rescue
+ $('#rescue').innerHTML='<section id="highSky">'+
+ title(t('3 · Sky Rescue','3 · 飛字救援隊'),t('Break the ink spell','一起解開墨魔咒語'))+
+ '<button id="rescued"><img width="1320" height="488" alt=""><span></span></button><div id="storyBelow" aria-live="polite"></div>'+
+ '<p>'+t('P1 types the round letters ●. P2 types the diamonds ◆. Keep each set in order. Deflect the arrows using WASD and the arrow keys, then send light with E and /.','玩家一輸入圓圈 ● 裏的字母，玩家二輸入菱形 ◆ 裏的字母，各自按順序拼字。用 WASD 和方向鍵擋下攻擊，再按 E 和 / 送出光芒。')+'</p>'+
+ '<p>'+t('Use the buttons on screen or a pair of controllers. Finish a flight together to bring this friend to the plaza, parade and photo booth.','也可以輕點畫面上的按鈕，或使用兩個手掣。兩人完成飛行，就能在廣場、巡遊和合照館遇見這位朋友。')+'</p></section>'+
+ '<section>'+title(t('4 · Island notebook · 100 models','4 · 小島圖鑑 · 100 件模型'),t('Pick a word to practise','選一個詞練習'))+
+ '<p>'+t('In the game, look for a little reading stand near the edge of each place. Match a word to keep a model for your cottage.','在遊戲裏，每個地方邊上都有小小的生字架。配對成功便可把模型帶回小屋。')+'</p>'+
+ '<div id="pocketSet">'+g.examples.map((a,j)=>'<button data-card="'+j+'" aria-label="'+a.word+' · '+a.label+'"><img src="'+a.picture+'" alt="" width="144" height="144">'+a.label+'</button>').join('')+'</div><div id="pocketText" aria-live="polite"></div></section>'
+ showFlight()
+}
+const served=Array(10).fill(0)
+function dishPick(){
+ const w=islands[i],party=w.supper,b=party.steps[served[i]]
+ for(const el of $('#dishTiles').children)el.setAttribute('aria-pressed',+el.dataset.dish===served[i])
+ $('#tableNote').innerHTML='<div class="hostWish"><b>'+text(b.name)+'</b><p>'+text(b.ask)+'</p></div>'+
+  visit(b.view,route(w,b.view))+'<div class="littleReply">'+text(w.home.host)+'　“'+text(b.reply)+'”</div>'
+ $('#tableShot img').src=party.photos[sky]
+ $('#tableShot img').alt=text(party.name)+' · '+text(w.home.host)
+}
+function supper(w){
+ const party=w.supper
+ $('#teaShelf').innerHTML=title(t('1 · Tea invitations','1 · 茶會邀請'),text(party.name))+
+  '<div id="cookBook"><div><button id="tableShot"><img alt="" width="1280" height="720"></button><p>'+
+  t('Pick a treat to see its route. Welcome tea is always waiting. In the game, both players can choose a dish and press Share. Try all five to decorate your photo.','選茶點查看路線。隨時可以喝迎賓茶。遊戲中兩人各選一款，按「分享」就可以請朋友一起吃。試齊五款，為合照加上裝飾。')+
+  '</p></div><div class="teaRight"><div id="dishTiles">'+party.steps.map((b,j)=>'<button data-dish="'+j+'" aria-label="'+text(b.name)+'"><img src="'+b.pic+'" alt="" width="194" height="194"></button>').join('')+
+  '</div><div id="tableNote" aria-live="polite"></div><p class="bookNote">'+t('Press 5 for the island passport. Pick any stamp for a route, or keep a printed page with your friends and all your progress.','按 5 打開小島護照。選印章找路，或印出自己和朋友的紀念頁，把進度保留下來。')+'</p></div></div>'
+ dishPick()
+ $('#tableShot').onclick=()=>enlarge($('#tableShot img'))
+}
+function souvenirs(w){
+ $('#toyTitle').innerHTML=title(t('Window display  /  30 miniatures','櫥窗收藏  /  30 款模型'),t('From the shops','店舖的小禮物'))+
+  '<p>'+t('Each game stamp adds a model to its window. Open your bag to put a favourite on the cottage shelf.','每枚遊戲印章都會讓櫥窗多一件模型。打開背包，選一件擺在小屋的架子上。')+'</p>'
+ $('#turntable').style.setProperty('--sand',w.colors[4])
+ $('#toyLabels').innerHTML=w.rooms.map((r,j)=>'<button data-toy="'+j+'">'+r.mark+text(r.title)+'</button>').join('')
+ showToy()
+ $('#playTitle').innerHTML=title(t('Left and right of the pier','碼頭左右兩邊'),t('Seaside plays','海邊小劇場'))+
+  '<p>'+t('Walk up to each prop. Choose the opening with A or D. P2 uses ← or → to choose the ending. Play both parts yourself or invite a friend.','走近道具，用 A 或 D 選開場。玩家二用 ← 或 → 選結局。可以一人分飾兩角，也可邀請同伴。')+'</p>'
+ $('#stages').innerHTML=w.plays.map((q,n)=>'<section><img alt="" src="'+q.pic+'" width="480" height="215"><div><span class="kicker">'+(n?t('Right','右'):t('Left','左'))+'</span><b>'+text(q.name)+'</b><p>'+text(q.text)+'</p></div></section>').join('')
+}
+// One little handbook for the street, independent of the selected island.
+// Reopening any tab keeps its page. This file never reads a player slot.
+let lesson=0,shift=0,requestId=0,fitting='pic',streetPage=0,friendId=0
+function townManual(){
+ const d=data,j=d.uniform[shift],task=d.requests[requestId]
+ const group=(key,rows,index)=>rows.map((html,n)=>'<button data-'+key+'="'+n+'" aria-pressed="'+(n===index)+'">'+html+'</button>').join('')
+ const face=(v,label,side='pic')=>'<img class="manualPhoto '+side+'" alt="'+label+'" src="'+v[side]+'" width="180" height="180">'
+ $('#firstTour summary').innerHTML=face(d.child,'')+'<span><b>'+t('Your first day in town','小鎮的第一天')+'</b><small>'+t('Quests, jobs and helping friends','任務、職業和朋友互助')+'</small></span>'
+ const pages=t(['First steps','Jobs','Requests','Useful items','Friend book'],['第一天','職業','朋友委託','道具','朋友冊'])
+ $('#townIndex').innerHTML=group('lesson',pages,lesson)
+ $('#townIndex').setAttribute('aria-label',t('Town guide','小鎮手冊'))
+ let page=''
+ if(!lesson){
+  const stops=[
+   [t('Open the book','打開任務簿'),t('Tap Quests or press 7. Check the mailbox, blue awning and bench. Take three labels to Pip. Finish all twelve stories for free, at any level.','點「任務」或按 7。查看信箱、藍色雨篷和長椅，把三張標籤交給小白。十二個故事全部免費，任何等級都能完成。')],
+   [t('Say hello','打個招呼'),t('Tap a Computer friend’s name or choose Say → Friends nearby. Send a gesture or a printed phrase. Computer friends are simulated. A second player can join on the same device.','點「電腦朋友」的名牌，或在「講話」選「附近的朋友」。可以用表情或預設句子交談。街上的電腦朋友由遊戲扮演，也可以和另一位玩家同屏遊玩。')],
+   [t('Put the pacifier away','放下奶嘴'),t('Try a story, ten new words and four new challenges. That makes 30 + 20 + 40 = 90 XP. At level 5, pick a job. Tap your face or press 8 to see what to try next.','完成一個故事、學十個新詞語，再完成四關新遊戲。30 + 20 + 40 共 90 XP，剛好升到 5 級，可以選職業了。點頭像或按 8 查看下一步。')],
+   [t('Help in the street','到街上幫忙'),t('Use your badge for 8 XP and 4 Shells. Or call a helper and say thank you for 3 XP and 2 Shells. Up to three calls a day. There’s no deadline or login streak.','有相應徽章就能親自幫忙，獲得 8 XP 和 4 貝幣。也可以找人幫忙並道謝，獲得 3 XP 和 2 貝幣。每日最多三宗，沒有時限，不必每天登入。')]
+  ]
+  page='<div class="firstRoute">'+stops.map(([h,b],n)=>'<article><span>'+(n+1)+'</span><h3>'+h+'</h3><p>'+b+'</p></article>').join('')+'</div>'+
+   '<p class="townHint">'+t('To try a fresh start, open Settings and choose an unused player slot. Four slots are available. Keep the game file in the same place.','想從頭體驗，可以在設定選一個未使用的玩家位置。共有四個位置。請把遊戲檔案保留在原來的位置。')+'</p>'
+ }else if(lesson===1){
+  page='<div id="townJobs">'+group('jobpick',d.uniform.map((v,n)=>face(v,'')+'<span>'+text(v.name)+'</span>'),shift)+'</div>'+
+   '<div class="badgeMirror"><div>'+face(j,text(j.name),fitting)+'<div id="turnHat">'+group('hatview',t(['Front','Back','Pixel'],['正面','背面','像素']),['pic','back','pixel'].indexOf(fitting))+'</div></div>'+
+   '<div id="jobMemo"><div class="kicker">'+text(j.venue)+'</div><h3>'+text(j.name)+' · '+j.cases+t(' cases',' 宗個案')+' · '+text(j.trait)+' '+j.need+'</h3>'+
+   '<p>'+text(j.brief)+'</p><p><strong>'+text(j.trait)+'</strong>　'+text(j.tip)+'</p><p>'+j.token+'<strong>'+t('With your badge','考到徽章後')+'</strong>　'+t('Help when you hear ','幫助正在求助的朋友。')+t('“','「')+text(j.trick)+t('”','」')+'</p></div></div>'+
+   '<div id="townLevels">'+d.milestones.map(([n,xp,slots])=>'<div><b>'+t('Level ','等級 ')+n+'</b><small>'+xp+' XP</small><span>'+(n===30?t('Top level','最高等級'):slots+t(slots===1?' job':' jobs',' 份職業'))+'</span></div>').join('')+'</div>'+
+   '<p class="townHint">'+t('Try any job for free. As a trainee, finish the cases and earn the points above. Pass two badge questions to put on the uniform, earn 10 Shells and 10 XP, and help friends. You can try again.','任何職業都能免費體驗。成為見習生後，完成個案並達到所需數值，再答對兩道徽章考題，就能穿制服幫助朋友，獲得 10 貝幣和 10 XP。答錯可以再試。')+'</p>'
+ }else if(lesson===2){
+  page='<div class="requestWalk"><div id="askPick">'+group('letterpick',d.requests.map(v=>'<small>Lv '+v.level+'</small><span>'+text(v.name)+'</span>'),requestId)+'</div>'+
+   '<div id="askMail"><div class="kicker">'+task.stamp+t('Computer friend · ','電腦朋友 · ')+text(task.from)+'</div><h3>'+text(task.name)+'</h3><p>'+text(task.ask)+'</p>'+
+   '<div>'+task.rewards.map(([i,n])=>'<span>'+d.pockets[i].art+text(d.pockets[i].name)+' × '+n+'</span>').join('')+'</div><b>+12 XP · +8 '+t('Shells','貝幣')+' · '+t('Kindness +2','愛心 +2')+'</b></div></div>'+
+   '<p class="townHint">'+t('Keep up to three requests open. Visit the friend, follow each step in the book and report back. Free directions are always available. A star lens leads the way. If a pocket is full, collect the rest from Requests later.','同時可接三個委託。先找朋友，再按任務簿的步驟行動，最後回去報告。可以免費跟提示走，或用星星放大鏡帶路。口袋已滿時，稍後可在「朋友委託」領取餘下的禮物。')+'</p>'
+ }else if(lesson===4){
+  const list=d.friends.slice(3*streetPage,3*streetPage+3)
+  const choice=list[friendId]
+  page='<div id="homeStreets">'+group('placepick',d.friends.filter((v,n)=>n%3===0).map(v=>text(v.home)),streetPage)+'</div>'+
+   '<div id="friendPicks">'+group('friendpick',list.map(v=>face(v,'')+'<b>'+text(v.name)+'</b>'),friendId)+'</div>'+
+   '<div class="friendNote"><div><section><div class="kicker">'+t('Computer friend · ','電腦朋友 · ')+text(choice.name)+'</div><h3>'+text(choice.message)+'</h3></section></div>'+
+   '<div>'+choice.art+'<section><div class="kicker">'+t('Favourite game','喜歡的遊戲')+'</div><h3>'+text(choice.game)+'</h3><p>'+text(choice.where)+'</p></section></div></div>'+
+   '<p class="townHint">'+t('In the game, press 6 and open the Friend book. Tap a face to find a friend, or choose Go to game to visit the host. Your first win earns 10 XP and 5 Shells. Each replay you finish earns 3 XP.','遊戲中按 6 開啟「朋友冊」，點頭像選擇「去找」，或按「前往遊戲」去見主持人。初次過關可獲 10 XP 和 5 貝幣，重玩過關可獲 3 XP。')+'</p>'
+ }else{
+  page='<div id="kitList">'+d.pockets.map(v=>'<div>'+v.art+'<div><b>'+text(v.name)+' · '+v.price+' '+t('Shells','貝幣')+'</b><p>'+text(v.note)+'</p></div></div>').join('')+'</div>'+
+   '<p class="townHint">'+t('Press 9 or open Bag → Handy things. Each pocket holds nine. Try the tea cart at the Forest Hospital or the doctor’s desk at the Job centre. Help out in the Rain Orchard garden with a packet of feed.','按 9 或打開「背包 → 道具」，每樣最多九件。到森林醫院或職業中心的醫生櫃位親手沖茶，也可以到雨果園的小菜園施肥。')+'</p>'
+ }
+ $('#townSheet').innerHTML=page
+}
+function page(){
+ const w=islands[i],n=w.sets.length
+ document.documentElement.lang=cn?'zh-Hant':'en'
+ document.title=t('Kitepost Bay','風箏灣')+' · '+text(w.name)
+ $('#brand').textContent=t('Kitepost Bay','風箏灣')
+ $('#edition').textContent=t('Town guide  /  10 islands','小鎮與十島漫遊手冊')
+ townManual()
+ $('#language').textContent=t('繁體中文','English')
+ $('#language').lang=cn?'en':'zh-Hant'
+ $('.launch').textContent=t('Play the game ↗','開始遊戲 ↗')
+ $('#ports').setAttribute('aria-label',t('Choose an island','選擇島嶼'))
+ $('#ports').innerHTML=islands.map((v,n)=>'<button data-to="'+n+'" aria-current="'+(n===i)+'">'+v.icon+'<span>'+text(v.name)+'</span></button>').join('')
+ $('#trip').style.setProperty('--sand',w.colors[4])
+ $('#ribbon .num').textContent=String(i+1).padStart(2,'0')
+ $('#title').textContent=text(w.name)
+ $('#story').textContent=text(w.story)
+ $('#looks').innerHTML=title(t('U · Island roles · 50 free looks','U · 50 套免費小島扮裝'),t('Dress the part','扮演小島角色'))+
+  '<p>'+t('Try a set at the places below. Press U to mix outfits. Choose Codes and enter the numbers under a character to try the whole look. P2 can dress up in the pair menu. Press T or Y to use your prop.','到下列地點試穿，按 U 混搭服裝。選「造型碼」，輸入角色下方的數字來試穿全套。玩家二可在同遊選單扮裝。按 T 或 Y 使用道具。')+'</p>'
+ $('#patches').innerHTML=title(t('Free in Clothes · 54 looks','衣櫃裏的 54 套免費服裝'),t('What to wear here','本島穿搭'))+
+  '<p>'+t('Open the island ticket and choose Local outfits. Use a full outfit or take a favourite piece to Clothes. Each sleeve carries its own stitched patch.','打開島嶼頁，選擇當地造型。可以穿上整套，或到衣櫃自由混搭。每套衣袖都有專屬小刺繡。')+'</p>'
+ $('#threads').style.setProperty('--n',n)
+ $('#looks').insertAdjacentHTML('beforeend','<div id="viewClothes">'+['pic','back','pixel'].map((v,n)=>'<button data-look="'+v+'">'+t(['Front','Back','Pixels'][n],['正面','背面','像素'][n])+'</button>').join('')+'</div>')
+ outfits();souvenirs(w);workshop(w);workyard(w);wings(w);supper(w)
+ const boat=w.ferry
+ $('#voyage').innerHTML='<div class="photo"><img alt="" width="144" height="144" src="'+boat.pic+'"></div><div><div class="kicker">'+t('O · Sea mail','O · 海上郵差')+'</div><h3>'+text(boat.name)+'</h3><b>'+text(boat.goal)+'</b>'+
+  '<p>'+t('Tap the boat by the pier. Collect three bags, then reach the flag. P1 steers left and right with A and D. P2 steers up and down with ↑ and ↓. Solo sailors can use all four arrows.', '輕點碼頭旁的小船，收集三個郵袋，再到終點旗。玩家一按 A 和 D 掌握左右，玩家二按 ↑ 和 ↓ 控制上下。單人可以用所有方向鍵。')+'</p></div>'+
+  go(boat.next,t('Next port · ','下一站 · ')+text(islands[boat.next].name))
+ $('#start').innerHTML=title(t('Your first day','第一天'),t('Meet the mail crew','認識郵差夥伴'))+
+ '<p>'+t('Start in Sunwharf. Check the red mailbox, blue awning and wooden bench. Take three labels back to Pip. The little gull Dot joins after your third story.','從晴光碼頭出發，查看紅色信箱、藍色雨篷和木長椅。把三張標籤交給小白。完成第三個故事後，小海鷗點點就會加入。')+'</p>'
+ $('#tips').innerHTML=box(t('Travel','出發'),t('Walk with WASD, the arrow keys or a tap. E interacts and Z brings the camera closer. M opens the map and X opens the ten islands. N changes the sky on all ten islands. Try staying at the Snow Hotel. Choose a doorway or follow the arrow to the next room.','用 WASD、方向鍵或輕點地面走動。按 E 互動，Z 切換遠近，M 開地圖，X 前往十島。按 N 或入住冰雪酒店，可改變十島的天色。點選門口，或沿箭嘴去下一間房。'))+
+ box(t('Two on one screen','同屏雙人'),t('Press 2 to invite a guest. P1 uses WASD and E. P2 uses arrows and /. Try the Evening Post typing relay, guard the beacon or stand on both stars.','按 2 邀請訪客。玩家一用 WASD 和 E，玩家二用方向鍵和 /。到晚報館接力打字、合力守衛烽火堡，或一起站在兩顆星上。'))+
+ box(t('Take a photo','來張合照'),t('Open the bag with B and choose a costume. R and I open gestures. Use P for a postcard, then pick a friend, pose and frame. Choose Group to give up to four guests their own expressions. A Lantern Patrol win adds an island frame.','按 B 打開背包，選擇造型。R 和 I 可以打招呼。按 P 拍明信片，選擇夥伴、動作和相框。選「大合照」，最多可請四位夥伴分別做動作。完成守燈小隊任務可獲得島嶼相框。'))
+ $('#prior').textContent='← '+text(islands[(i+9)%10].name)
+ $('#next').textContent=text(islands[(i+1)%10].name)+' →'
+ $('#top').textContent=t('Back to map','返回地圖')
+ $('dialog button').textContent=t('Close ×','關閉 ×')
+ scene();sound()
+}
+function choose(n,returnToMap=false){
+ if(n!==i){
+  player.pause()
+  player.removeAttribute('src');player.load()
+ }
+ i=n;s=0;toy=angle=0;page()
+ const chosen=$('#ports [aria-current=true]')
+ chosen.focus({preventScroll:true})
+ const strip=$('#ports')
+ strip.scrollLeft=chosen.offsetLeft-strip.offsetLeft-(strip.clientWidth-chosen.clientWidth)/2
+ if(returnToMap)window.scrollTo(0,0)
+}
+document.addEventListener('click',e=>{
+ const v=e.target.closest('button')
+ if(!v)return
+ if(v.closest('#firstTour')){
+  if(v.dataset.lesson!=null)lesson=+v.dataset.lesson
+  if(v.dataset.jobpick!=null)shift=+v.dataset.jobpick
+  if(v.dataset.placepick!=null){streetPage=+v.dataset.placepick;friendId=0}
+  if(v.dataset.friendpick!=null)friendId=+v.dataset.friendpick
+  if(v.dataset.letterpick!=null)requestId=+v.dataset.letterpick
+  if(v.dataset.hatview!=null)fitting=['pic','back','pixel'][+v.dataset.hatview]
+  const key=v.getAttributeNames().find(k=>k.startsWith('data-'))
+  const value=key&&v.getAttribute(key)
+  townManual()
+  if(key)$('#firstTour ['+key+'="'+value+'"]')?.focus({preventScroll:true})
+  return
+ }
+ if(v.dataset.outcome!=null){pagesSeen[i]=+v.dataset.outcome;showPage()}
+ if(v.id==='storyPicture'||v.id==='peekToy')enlarge(v.querySelector('img'))
+ if(v.id==='rescued'){flown[i]^=1;showFlight()}
+ if(v.dataset.card!=null){studied[i]=+v.dataset.card;showFlight()}
+ if(v.dataset.sky!=null){sky=+v.dataset.sky;scene();dishPick()}
+ if(v.dataset.dish!=null){served[i]=+v.dataset.dish;dishPick()}
+ if(v.dataset.look){outfitView=v.dataset.look;outfits()}
+ if(v.dataset.toy!=null){toy=+v.dataset.toy;angle=0;showToy()}
+ if(v.id==='toFloat'){
+  $('#floatPlans [aria-pressed="true"]').focus({preventScroll:true})
+  $('#floatPlans').scrollIntoView({block:'center'})
+ }
+ if(v.dataset.job!=null){
+  const mask=1<<v.dataset.job
+  floats[i]=+v.dataset.pick?floats[i]|mask:floats[i]&~mask
+  fitFloat()
+ }
+ if(v.dataset.part!=null){
+  const mask=1<<v.dataset.part
+  picked[i]=+v.dataset.bit?picked[i]|mask:picked[i]&~mask
+  charm()
+ }
+ if(v.dataset.to!=null){
+  choose(Number(v.dataset.to),!v.closest('#ports'))
+  if(v.dataset.visit!=null){
+   s=Number(v.dataset.visit);scene()
+   $('#scenes [aria-current=true]').focus({preventScroll:true})
+   $('#picture').scrollIntoView({block:'start'})
+  }
+ }
+ if(v.dataset.scene!=null){
+  s=Number(v.dataset.scene)
+  scene()
+  $('#scenes [aria-current=true]').focus({preventScroll:true})
+  if($('#picture').getBoundingClientRect().top<-25)$('#picture').scrollIntoView({block:'start'})
+ }
+})
+$('#listen').onclick=async()=>{
+ if(!player.paused)return player.pause()
+ if(!player.hasAttribute('src'))player.src=islands[i].song
+ try{await player.play()}catch(e){if(e.name!=='AbortError')$('#listen span').textContent=t('Try the music box in the game','請在遊戲的音樂盒試聽')}
+}
+player.onpause=player.onplay=sound
+document.addEventListener('visibilitychange',()=>{if(document.hidden)player.pause()})
+$('#picture').onclick=()=>enlarge($('#picture img'))
+function enlarge(picture){
+ const dlg=$('dialog')
+ $('dialog img').src=picture.src
+ $('dialog img').alt=picture.alt
+ dlg.setAttribute('aria-label',$('dialog img').alt)
+ dlg.showModal()
+}
+$('dialog button').onclick=()=>$('dialog').close()
+$('#prior').onclick=()=>choose((i+9)%10,true)
+$('#next').onclick=()=>choose((i+1)%10,true)
+$('#language').onclick=()=>{cn=!cn;page()}
+page()
+</script>
+</html>

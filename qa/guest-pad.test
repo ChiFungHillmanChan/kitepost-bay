@@ -1,0 +1,72 @@
+// Exercise the two physical approaches and both input channels. Inputs
+// come from synthetic standard controller states, using the shipped mapper.
+const assert=require('node:assert/strict')
+module.exports=async page=>{
+ await page.waitForFunction(()=>$('daybreak').hidden)
+ const checks=await page.evaluate(()=>{
+  const check=(v,m)=>{if(!v)throw Error(m+' '+JSON.stringify([S.d,S.room,S.x,S.z,crew.x,crew.z,$('title').textContent,$('windowTask')?.innerText]))}
+  const pads=[0,1].map(index=>({index,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  Object.defineProperty(navigator,'getGamepads',{value:()=>pads})
+  pads.forEach(gamepad=>connectPad({gamepad}))
+  const press=(seat,code)=>{
+   const p=pads[seat].buttons[code]
+   p.pressed=true;padInput();p.pressed=false;padInput()
+   for(let i=0;i<250&&target;i++)advance(.043)
+  }
+  Object.assign(S,{d:6,room:'',stroll:false,x:20,z:22,sightings:Object.keys(lensNotes),walkIn:false,audio:false,calm:true,transitions:false})
+  crew.join('k')
+  let approaches=0
+  for(const p of fieldPaths){
+   Object.assign(S,{d:p.d,x:20,z:23,room:'',lang:p.d%2?'zh':'en'});refresh()
+   for(const [seat,person] of [S,crew].entries())for(const n of p.notes){
+    const o=windowGuests.tree(n)
+    ;[person.x,person.z]=o.front
+    check(valid(person.x,person.z),'unsafe spot '+n.id)
+    press(seat,0)
+    check(modal.open&&$('guestVisit')&&$('title').textContent.includes(who(n)),seat+' missed '+n.id)
+    press(0,1)
+    check(!modal.open,'back')
+    approaches++
+   }
+  }
+  S.d=0;S.room='glasshouse';S.x=21;S.z=19
+  S.guestbook={at:'hollow-0',visits:[{id:'hollow-0',plays:0,toy:-1,tone:1}]}
+  refresh();save()
+  ;[crew.x,crew.z]=windowGuests.room.front
+  press(1,0)
+  check(!!$('guestLens'),'open as guest')
+  for(let j=0;j<23&&!document.activeElement?.matches('[data-window-toy="0"]');j++)press(0,5)
+  check(document.activeElement.matches('[data-window-toy="0"]'),'first toy')
+  press(0,0)
+  check($('windowTask').textContent.startsWith('P1'),'host starts')
+  press(1,0)
+  check($('windowTask').textContent.startsWith('P1'),'P2 must wait')
+  for(let seat=0;seat<2;seat++){
+   press(seat,14)
+   check(document.querySelector('.toySelected').dataset.playToy==='2','cycle')
+   press(seat,0)
+   if(seat===0){
+    check($('windowTask').textContent.startsWith('P2'),'pass')
+    press(0,0);check($('windowTask').textContent.startsWith('P2'),'wait')
+   }
+  }
+  check(windowGuests.close(windowGuests.here()),'no heart')
+  check(S.money===30&&!S.receipts.length,'money')
+  return [approaches,S.guestbook.visits[0].plays]
+ })
+ assert.deepEqual(checks,[60,1])
+ // Native key presses for the second toy. Engine asks for bun, moon, moon.
+ const press=k=>page.keyboard.press(k)
+ await page.locator('#actions .primary').click()
+ await page.locator('[data-window-toy="1"]').click()
+ await press('j')
+ assert.match(await page.locator('#windowTask').innerText(),/^P1/)
+ await press('1');await press('2')
+ assert.match(await page.locator('#windowTask').innerText(),/^P2/)
+ await press('k');await press('2')
+ assert.equal(await page.evaluate(()=>S.guestbook.visits[0].plays),3)
+ await press('Escape')
+ await page.reload();await page.waitForFunction(()=>$('daybreak').hidden)
+ assert.deepEqual(await page.evaluate(()=>[crew.on,S.room,windowGuests.bonds(),S.money]),[false,'glasshouse',1,30])
+ return [checks[0],'tree approaches, controller hand-off, two keyboard seats, restored host']
+}

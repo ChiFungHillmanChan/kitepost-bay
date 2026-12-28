@@ -1,0 +1,43 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const r=await p.evaluate(()=>{
+  const pad={mapping:'standard',index:0,buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0]}
+  Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]})
+  connectPad({gamepad:pad})
+  const hit=i=>{pad.buttons[i].pressed=true;padInput();pad.buttons[i].pressed=false;padInput()}
+  const selected=()=>document.activeElement
+  const seek=q=>{
+   for(let i=0;i<64;i++){
+    if(selected().matches(q))return i
+    hit(5)
+   }
+   throw Error('Missing '+q)
+  }
+  const guard=(ok,label)=>{if(!ok)throw Error(label+' '+selected().outerHTML.slice(0,80))}
+  const floor=()=>selected().dataset.tile
+  hit(9);seek('#instructions summary')
+  hit(0);guard($('instructions').open,'open manual')
+  hit(5);guard(selected().closest('#quickTrips'),'manual destinations')
+  hit(4);hit(0);guard(!$('instructions').open,'close manual')
+  hit(5);guard(selected().closest('#actions'),'skip collapsed section')
+  hit(1);seek('#gohome');hit(0)
+  seek('#deck [data-tile="0"]')
+  hit(15);hit(13);guard(floor()==='9','cursor right and down')
+  hit(5);guard(selected().closest('#furnitureRack'),'one shoulder to storage')
+  hit(4);guard(floor()==='9','remember cell')
+  hit(15);hit(15);hit(13);hit(13);guard(floor()==='27','second cell')
+  hit(4);guard(selected().id==='close','one shoulder to header')
+  hit(5);guard(floor()==='27','cursor after return')
+  const steps=seek('#walkNursery')
+  hit(1);hit(15)
+  guard(selected().dataset.pin==='I01','first star')
+  hit(15);guard(selected().dataset.pin==='I02','next visible star')
+  hit(14);guard(selected().dataset.pin==='I01','reverse sign')
+  hit(1)
+  return {steps,progress:S.found.length,room:S.room,active:!!target}
+ })
+ assert.deepEqual([r.progress,r.room,r.active],[0,'',false])
+ assert.ok(r.steps<14)
+ return r
+}
+

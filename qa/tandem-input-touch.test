@@ -1,0 +1,107 @@
+// Two blue/orange hands must be able to play on the same piece of glass.
+// Use the platform's touch dispatcher. A synthetic click does not test it.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const client=await p.context().newCDPSession(p)
+ const send=(type,...touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints})
+ const places=()=>p.evaluate(()=>Array.from(document.querySelectorAll('.typist'),(side,i)=>{
+  const next=side.querySelector('.lit')?.textContent
+  if(!next)return null
+  const el=side.querySelector('[data-play="'+next+'"]')
+  const r=el.getBoundingClientRect()
+  const x=r.left+r.width/2,y=r.top+r.height/2
+  if(document.elementFromPoint(x,y)?.closest('button')!==el)throw Error('unreachable '+[x,y,next])
+  return {id:43+13*i,x,y}
+ }))
+ const touchBoth=async (a,b,cancel=false)=>{
+  await send('touchStart',a)
+  await send('touchStart',a,b)
+  await send(cancel?'touchCancel':'touchEnd')
+ }
+ const checkSides=async (left,right,cancel=false)=>{
+  const points=await p.evaluate(selectors=>selectors.map((q,i)=>{
+   const b=document.querySelector(q),r=b.getBoundingClientRect()
+   const x=r.left+r.width/2,y=r.top+r.height/2
+   if(document.elementFromPoint(x,y)?.closest('button')!==b)throw Error('covered '+q+' '+[x,y])
+   return {x,y,id:27+41*i}
+  }),[left,right])
+  await touchBoth(...points,cancel)
+ }
+ const typed=()=>p.evaluate(()=>Array.from(document.querySelectorAll('.typedWord'),w=>w.querySelectorAll('.typed').length))
+ try{
+  await p.evaluate(()=>{
+   S.transitions=false;S.calm=true;S.audio=false
+   crew.join('n')
+   travel(8);$('skip')?.click()
+   enterRoom('press');startPortGame(venues.press)
+  })
+  const wrong=[]
+  for(const step of ['cancel','p1','p2']){
+   const [a,b]=await places()
+   await touchBoth(...(step==='p2'?[b,a]:[a,b]),step==='cancel')
+   const n=step==='cancel'?0:1
+   const result=await typed()
+   if(result.some(v=>v!==n))wrong.push([step,result])
+   await p.locator('#actions button').nth(1).tap()
+  }
+  const result=async (name,fn)=>{if(!await p.evaluate(fn))wrong.push(name)}
+  await p.evaluate(()=>{closePanel();travel(7);$('skip')?.click();enterRoom('sled');startPortGame(venues.sled)})
+  const at=()=>p.evaluate(()=>Array.from(document.querySelectorAll('.trailKeys'),e=>e.dataset.at))
+  await checkSides('[data-play="p01"]','[data-play="p11"]',true)
+  assert.deepEqual(await at(),['A5','A5'])
+  await checkSides('[data-play="p01"]','[data-play="p11"]')
+  assert.deepEqual(await at(),['A4','A4'])
+  await checkSides('[data-play="p13"]','[data-play="p01"]')
+  assert.deepEqual(await at(),['A3','B4'])
+  await p.evaluate(()=>{closePanel();travel(8);$('skip')?.click();enterRoom('tea');startPortGame(venues.tea)})
+  const receipt=()=>p.evaluate(()=>Array.from(document.querySelectorAll('.addPortion span'),e=>e.dataset.amount))
+  await checkSides('[data-play="0"]','[data-play="2"]',true)
+  assert.deepEqual(await receipt(),['0','0','0'])
+  await checkSides('[data-play="0"]','[data-play="2"]')
+  assert.deepEqual(await receipt(),['1','0','1'])
+  await checkSides('[data-play="1"]','[data-play="m0"]')
+  assert.deepEqual(await receipt(),['0','1','1'])
+  await p.evaluate(()=>{closePanel();travel(15);$('skip')?.click();enterRoom('keep');startPortGame(venues.keep)})
+  await checkSides('[data-play="0L"]','[data-play="1R"]')
+  await result('lanes',()=>document.querySelector('.guardLane:first-of-type .f0')&&!!document.querySelectorAll('.guardLane')[2].querySelector('.f1'))
+  await p.evaluate(()=>{closePanel();travel(6);$('skip')?.click();teaParty(0)})
+  await checkSides('[data-offer="1"]','[data-offer="0"]',true)
+  await result('cancel share',()=>!document.querySelector('[data-offer][aria-pressed=true]')&&!$('teaLine').innerText.includes('1/1'))
+  await checkSides('[data-offer="0"]','[data-offer="1"]')
+  await result('tea',()=>$('teaLine').innerText.includes('1/1'))
+  await p.evaluate(()=>{closePanel();S.floats=Array(10).fill('12121');festivalShow(festivalPlans[0])})
+  for(let step=0;step<5;step++){
+   await checkSides('[data-light="1-'+step%2+'"]','[data-light="0-'+step%2+'"]')
+   if(!await p.evaluate(n=>$('floatStory').innerText.includes((n+1)+'/5'),step)){wrong.push('float '+step);break}
+  }
+  await p.evaluate(()=>{closePanel();seaMail.desk();$('actions').lastChild.click()})
+  for(const k of ['d','d','ArrowUp'])await p.keyboard.press(k)
+  assert.equal(await p.evaluate(()=>$('seaRun').dataset.place),'9')
+  await checkSides('[data-steer="2"]','[data-steer="1"]')
+  await result('sailing',()=>$('seaRun').dataset.place==='3')
+  await p.evaluate(()=>{closePanel();skyRescue.book(0);$('actions').lastChild.click();$('skip')?.click()})
+  await p.waitForSelector('#wingGame')
+  const pick=await p.evaluate(()=>[0,1].map(i=>'.wingSide'+i+' [data-fly="'+document.querySelector('.wingSide'+i+' .active').textContent+'"]'))
+  await checkSides(...pick,true)
+  await result('cancel flight',()=>!document.querySelector('.wingOrders em.filled,.wingSide0.ready,.wingSide1.ready'))
+  await checkSides(...pick)
+  await result('flight',()=>[0,1].every(i=>document.querySelector('.wingSide'+i+' .filled,.wingSide'+i+'.ready')))
+  await p.evaluate(()=>{closePanel();travel(2);$('skip')?.click();glassPier.play()})
+  const pair=(x,y,cancel=false)=>checkSides('[data-prism="'+x+'"]','[data-prism="'+y+'"]',cancel)
+  await pair(0,3,true)
+  await result('cancel pair',()=>!document.querySelector('#pierGlass .bright,#pierGlass .pick'))
+  for(const [x,y,n] of [[0,3,2],[7,4,4],[10,9,6],[13,14,8]]){
+   await pair(x,y)
+   if(await p.locator('#pierGlass .bright').count()!==n)wrong.push('pair '+n)
+  }
+  await p.evaluate(()=>{closePanel();patrol.visit(beyond(6));$('skip')?.click()})
+  await p.waitForSelector('#fire0')
+  await checkSides('#fire0','#fire1')
+  await p.waitForFunction(()=>document.querySelectorAll('.guardFire.charged').length===2,null,{timeout:2500}).catch(()=>wrong.push('approach'))
+  await checkSides('#fire1','#fire0')
+  await p.waitForFunction(()=>patrol.battle.level===2,null,{timeout:750}).catch(()=>wrong.push('aim'))
+  assert.deepEqual(wrong,[],'two-player shared glass')
+ }finally{await client.detach()}
+ return mode
+}

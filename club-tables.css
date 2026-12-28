@@ -1,0 +1,172 @@
+/* Play trails · a tactile board, a rack of pieces and a single prompt. */
+.playSpeaker,.trailWin{gap:9px;margin-bottom:8px}
+.playSpeaker>span,.trailWin>div{padding:6px 10px}
+.playedTable{position:relative;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:center;gap:0;line-height:1.23;margin:7px 0 10px;box-shadow:inset 0 -4px #1a322411}
+.playedTable svg,.workTable button svg{display:block;margin:auto;max-width:100%;height:auto}
+.playedTable,.workTable,.workTable *,.clubRibbon{box-sizing:border-box;min-width:0}
+.trailChoices,.trailTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 12px}
+.trailChoices button,.trailTools button,.hintTrail{font-size:1em;align-items:center;justify-content:center;transition:background-color .13s}
+.trailChoices button{display:flex;gap:.25em;flex-direction:column}
+.trailChoices strong{font:900 1.65em/1 system-ui}
+.trailChoices small,.trailShape small{font-weight:850;margin:0}
+.trailChoices button.tryAgain{background:#ffdfbe;border-style:dashed;box-shadow:none}
+.bayBook button.hintTrail{font-size:.88em;min-height:39px;padding:5px 17px;border:2px dashed #527981;box-shadow:none;background:#e6f6ee;color:#27516a}
+.workTable .trailTools{background:#bbd5cb;padding:7px 7px 10px;gap:7px;border-radius:17px}
+.trailTools button{font-size:.92em}
+.trailTools.tools5{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}
+.tools7{grid-template-columns:repeat(5,minmax(0,1fr))}
+.choices1,.choices5,.choices6,.choices8{grid-template-columns:repeat(4,minmax(0,1fr))}
+.trailFeedback,.trailResult,.clubRibbon{padding:7px 10px;border-radius:12px;background-color:#ffe1c1;color:#803d2b;font-size:.91em}
+.trailResult,.clubRibbon{background-color:#d9f2d5;color:#1f5e49;display:flex;gap:9px;justify-content:center;align-items:center}
+.trailResult .wireTable svg{width:50px;height:auto;display:block}
+.clubRibbon{flex-wrap:wrap;margin:7px 0;border:2px dotted #3d9269}
+.clubRibbon small{flex:0 0 100%}
+.game0{border:6px solid #b9794d;background:repeating-linear-gradient(3deg,#246864 0 13px,#276b64 13px 26px);box-shadow:0 2px #854e35,inset 0 -6px #194b4b}
+.chalkRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:9px;align-items:center}
+.chalkCard{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:10px;padding:10px 5px 6px;margin:13px 0 6px;background:#fef7d6;box-shadow:0 3px #133e40;color:#573b39;border:2px solid #f3f3c9}
+.chalkCard b{font-size:.93em;overflow-wrap:anywhere}
+.chalkCard.here{background:#fffcee;border-color:#ffb23a;box-shadow:0 0 0 3px #ffdf78,0 6px #193f41}
+.chalkCard.done{background:#d8f0c7}
+.chalkCard i{position:absolute;top:-17px;font-style:normal;background:#f58154;border:2px solid #643638;border-radius:50%;min-width:26px;height:26px;line-height:21px;font-size:17px;font-weight:900;color:#492824}
+.chalkCard.here i{background:#ffda4c}
+.chalkCard.done i{background:#50955d;color:white}
+.game1{background:linear-gradient(#a2e5e9,#f7fcf5);border:4px solid #9d5a41}
+.paneFrame{width:min(100%,365px);padding:5px;border:3px solid #87533d;border-radius:18px;background:#b47b51}
+.paneRow{display:grid;grid-template-columns:repeat(var(--pairs),minmax(0,1fr)) 6px repeat(var(--pairs),minmax(0,1fr));gap:4px;padding:2px;align-items:stretch}
+.paneSeam{background:#fddcaf;width:100%;box-shadow:0 0 0 2px #69413a}
+.paneTile,.clothRepeat>span{position:relative;display:flex;justify-content:center;align-items:center;min-height:40px;border-radius:7px;color:#603b47;background:linear-gradient(134deg,#d3edfc 36%,#fdfbdf 38% 49%,#bfddf4 50%);border:2px solid #724844;font-weight:900}
+.paneTile.set{background:#ddedbf}
+.working .paneTile{background:#ffe69b}
+.working .repair{background:#713f43;color:white;border:2px dashed #ffebbf}
+.paneTile>span,.trailShape{display:grid;justify-items:center}
+.trailShape em,.paneTile em{font:bold 12px/10px system-ui;color:#673943;letter-spacing:.7px}
+.trailShape em{font-size:17px;line-height:16px}
+.game2{background-color:#98dbdd;background-image:radial-gradient(#3675834d 1.3px,transparent 1.6px);background-size:14px 14px}
+.wireTable{display:block;width:min(100%,177px)}
+.wireTable svg{filter:drop-shadow(0 4px #143e4f)}
+.trailResult .wireTable{width:52px}
+.game3{background:repeating-linear-gradient(90deg,#ffe5bf 0 20px,#ffddac 20px 34px);border-color:#a96842}
+.bakeRegister{display:grid;width:min(100%,400px);gap:10px}
+.trailTicket{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px;background:#fffdf2;padding:8px 11px;border-bottom:3px dashed #c28654}
+.trailTicket b,.glassChart b{display:inline-block;font-size:1.15em}
+.countLine{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.countLine span{display:grid;place-items:center;color:#75432e;background:#ffdb53;border:2px solid #9d5635;border-radius:50%;aspect-ratio:1;font-weight:900;font-size:16px;box-shadow:0 2px #905421}
+.countLine .spent{background:#faece4;box-shadow:none;color:#864832;border-style:dashed}
+.countLine .returned{background:#82e3cd;border-color:#206551;color:#195955}
+.changeTray{display:flex;gap:6px;align-items:center;background:#b8d4bd;border:3px solid #748770;border-radius:14px;color:#204c43;padding:8px}
+.bayBook .changeTray b{flex-basis:auto;font-size:.95em;text-align:left}
+.changeTray>span{display:flex;align-items:center;gap:3px;justify-content:center;flex:1;flex-wrap:wrap}
+.trailCoin{display:inline-grid;place-items:center;border-radius:50%;font:900 17px system-ui;width:36px;height:36px;color:#634028;border:2px solid #854938;box-shadow:0 2px #764c3c,inset 0 0 0 3px #ffffff6e;background:#ffce83}
+.changeTray .trailCoin{width:26px;height:26px;font-size:14px}
+.trailCoin.c2{background:#e0f6f3}
+.trailCoin.c5{background:#ffe047}
+.game4{background:linear-gradient(#aae4fc,#f5ffff 67%,#31adbf 68%);border-color:#428892}
+.cargoRun{position:relative;width:min(100%,430px)}
+.cargoList,.cargoHold{display:grid;grid-template-columns:repeat(var(--spaces),minmax(0,1fr));gap:3px}
+.cargoList>span,.cargoHold>span{display:grid;place-items:center;border-radius:7px;background:white;min-height:38px;border:2px solid #784f3d}
+.cargoList .crateLoaded{border-color:#539889;background:#c4f5df}
+.cargoList .crateNeeded{background:#fff083;border-color:#983e20;box-shadow:0 0 0 2px #ffad26}
+.cargoHold>span{background:#eee2b3;border-color:#874732;border-radius:5px}
+.cargoHold .fillHere{background:repeating-linear-gradient(40deg,#ffd264 0 6px,#fff3a7 6px 11px);font:900 23px/1 system-ui}
+.cargoKeel{display:flex;align-items:center;justify-content:space-around;height:29px;border-radius:6px 6px 48px 48px;background:#df6740;border:3px solid #713938;box-shadow:0 5px #f7fff89c}
+.cargoKeel i{border:2px solid #76393c;border-radius:50%;width:11px;height:11px;background:#a5eeea}
+.cargoBridge{display:flex;align-items:center;justify-content:center;gap:8px;font-size:.9em;margin:6px auto}
+.cargoBridge svg{margin:0;max-width:26%}
+.bayBook .cargoBridge b{flex-basis:auto}
+.game5{background:linear-gradient(#34456a,#567698);border-color:#30465f}
+.bellRack{display:flex;width:100%;max-width:460px;flex-wrap:wrap;justify-content:center;gap:5px}
+.bellRack>span{display:grid;place-items:center;justify-items:center;position:relative;padding:5px 0 2px;flex:0 1 55px;color:#e9f9f7;font-weight:bold;border-top:4px solid #ecb35d;border-radius:6px}
+.bellRack>span.goalBell{background:#267589;border-bottom:2px solid #ffe982}
+.bellRack>span.struck{background:#176254}
+.bellRack>span.ring{background:#ffef98;box-shadow:0 0 0 3px white;color:#552d41}
+.bellRack i{font-size:.79em;font-style:normal}
+.game6{background:#b7dfc7}
+.paperMap{display:grid;width:min(100%,260px);grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.paperMap>span,.paperMap>button{display:grid;position:relative;place-items:center;min-height:43px;font-weight:900;aspect-ratio:1;border-radius:11px;background:#fff1b6;color:#523038}
+.paperMap>button{padding:2px}
+.paperMap .rough{background:repeating-linear-gradient(-25deg,#50b5bf 0 9px,#77d1cf 10px 22px)}
+.paperMap .postThen{background:#96c990}
+.paperMap .postNow{background:white}
+.paperMap .nextStop{background:#ffcb5e;border:3px dashed #853630}
+.trailWalker{z-index:2}
+.trailWalker svg{height:auto}
+@keyframes trailStep{from{transform:translate(var(--from-x),var(--from-y))}60%{transform:translateY(-5px)}to{transform:none}}
+.game7{background:#c3e5e9}
+.gradeTank{display:flex;gap:27px;justify-content:center;align-items:center;width:100%}
+.glassTube{position:relative;margin:12px 0 10px 22px;flex:0 0 min(24%,90px);height:177px;display:grid;align-items:end;box-shadow:0 4px #d1ac69;border:3px solid #285f79;border-top:0;border-radius:0 0 13px 13px;background:#fcfdeb}
+.glassTube .tick,.aimMark{position:absolute;left:0;width:15%;height:1px;background:#1e5061;z-index:1}
+.glassTube .tick.big{width:30%;height:2px}
+.tick b{position:absolute;white-space:nowrap;min-width:max-content;overflow-wrap:normal;top:-.59em;right:calc(100% + 7px);font:800 14px system-ui;font-style:normal}
+.glassTube .aimMark{width:118%;background:#c83b34;top:-2px;height:5px;margin-left:-7%;z-index:2}
+.stockWater,.addedWater{display:block;position:absolute;bottom:0;left:0;right:0;background:#3eabdf;box-shadow:inset 0 4px #1671ad;border-radius:0 0 8px 8px}
+.addedWater{background:#4cc9aa;box-shadow:inset 0 4px #13896b}
+.lastPour{height:35px;width:40px;position:relative;border:2px solid #235578;background:#faf7dc;border-radius:4px}
+.lastPour i{position:absolute;bottom:0;left:0;right:0;height:100%;background:#37b7d7}
+@keyframes pourDrops{from{height:var(--start)}}
+.glassChart{display:grid;gap:9px;text-align:left;font-size:.94em}
+.glassChart strong{padding:7px;color:#114b62;background:#f4ffe9;border-radius:8px}
+.game8{background:#e2ae76;border:3px solid #91583c}
+.clothRoll{display:grid;width:min(100%,352px);gap:5px}
+.clothRepeat{display:grid;grid-template-columns:repeat(var(--unit),minmax(0,1fr));gap:4px}
+.clothRepeat>span{background:#ffe8b4;border:2px dashed #864b40;min-height:35px}
+.clothRepeat .newStitch{background:#fffbde}
+.clothRepeat .sewHere{background-color:#8f3e52;border:2px solid #602d3b;color:white}
+.game9{background:linear-gradient(#a1deef 49%,#98db7c 50%);border-color:#508590}
+.signMaker{width:min(100%,386px)}
+.letterHouse{overflow:hidden;background:#ffefb8;border-radius:19px 19px 5px 5px;border:3px solid #714033;box-shadow:0 5px #578a5a}
+.stripedCanopy{height:21px;background:repeating-linear-gradient(90deg,#ff7657 0 11%,#fff8d8 11% 22%);border-bottom:2px solid #8b4738}
+.shopLetters{margin:7px auto;display:flex;gap:4px;padding:0 6px;justify-content:center}
+.shopLetters b{max-width:52px;padding:6px 2px;border-radius:9px;background:#a26948;color:#fff9d9;text-shadow:0 2px #67333b;font-weight:1000;font-size:1.29em;flex:1}
+.shopLetters .vacant{background:#ac463d;border:2px dashed white}
+.shopLetters .installed{background:#24656b}
+.shopStaff{display:flex;align-items:center;justify-content:center;gap:11px;color:#572d42;font-size:.93em;font-weight:bold}
+.shopStaff svg{margin:0}
+.shopStaff>svg{max-width:30%}
+.choices9 button{flex-direction:row;font-size:1.2em}
+.choices9 button small{font-size:.7em}
+.choices9 .emptyTile{opacity:.48;box-shadow:none}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.calm) .trailWalker{animation:trailStep .29s ease-out}
+ body:not(.calm) .lastPour i,body:not(.calm) .addedWater{animation:pourDrops .51s ease-out}
+}
+@media(max-width:530px){
+ .playSpeaker,.trailWin{gap:5px;padding:4px}
+ .playSpeaker>span,.trailWin>div{padding:5px 7px}
+ .playSpeaker>svg,.trailWin>svg{max-width:20%}
+ .playedTable{padding:9px}
+ .trailChoices,.trailTools{gap:7px}
+ .trailChoices button,.trailTools button{font-size:.96em;padding:6px 4px}
+ .choices0,.choices1,.choices2,.choices4,.choices5,.choices6,.choices8{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .choices0 button:last-child,.choices4 button:last-child{grid-column:1/-1}
+ .choices4 button{flex-direction:row;flex-wrap:wrap}
+ .choices4 button svg{margin:0}
+ .tools2,.tools7{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tools2 button:last-child,.tools7 button:last-child{grid-column:1/-1}
+ .countLine{gap:2px}
+ .countLine span{font-size:12px;min-height:18px}
+ /* A word on the blackboard is a reading example. Keep the drawing
+    and its complete word together even at 150% on a 320px screen. */
+ .chalkRow{grid-template-columns:1fr;gap:7px}
+ .chalkCard{display:grid;grid-template-columns:26px 2.25em minmax(0,1fr);justify-items:center;gap:6px;margin:0;padding:3px 5px;min-height:46px}
+ .chalkCard i{position:static}
+ .chalkCard.here i{transform:rotate(-90deg)}
+ .chalkCard b{font-size:.93em;white-space:nowrap}
+ .chalkCard [role=img]{width:100%}
+ .chalkCard svg{max-height:2.25em}
+ .choices0{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.75em),1fr))}
+ .paneFrame{padding:2px}
+ .paneRow{gap:2px;padding:1px}
+ .paneTile em{letter-spacing:0;font-size:9px}
+ .gradeTank{gap:13px}
+ .glassChart{font-size:.84em}
+ .bellRack>span{flex-basis:46px}
+ .paperMap>span,.paperMap>button{min-height:41px;padding:1px}
+ .cargoList,.cargoHold{gap:2px}
+}
+@media(max-height:494px){
+ .playSpeaker>svg,.trailWin>svg{max-height:35px}
+ .playSpeaker{font-size:.86em}
+ .paperMap{width:min(100%,206px)}
+ .wireTable{width:min(100%,117px)}
+ .glassTube{height:131px}
+}

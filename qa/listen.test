@@ -1,0 +1,112 @@
+// Capture the game's four embedded elements in headless Chrome. No microphone,
+// system capture, hardware output or downloaded audio. Use a real user gesture
+// for playback, then drive a rapid route with synthetic actions for repeatability.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const mode=await p.evaluate(()=>{
+  const ctx=new AudioContext(),bus=ctx.createMediaStreamDestination()
+  const recorder=new MediaRecorder(bus.stream,{mimeType:'audio/webm;codecs=opus'})
+  const chunks=[],sources=[],events=[]
+  for(const el of document.querySelectorAll('audio')){
+   const node=ctx.createMediaElementSource(el)
+   sources.push(node)
+   node.connect(bus)
+  }
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+  if(!music.paused||hasInput)throw Error('Unprompted audio')
+  Object.assign(window,{kbCapture:{ctx,bus,sources,recorder,chunks,events}})
+  document.addEventListener('pointerdown',()=>{
+   ctx.resume();recorder.start()
+  },{capture:true,once:true})
+  return world.is3d?'3d':'pix'
+ })
+ await p.locator('#gobag').click()
+ await p.waitForFunction(()=>window.kbCapture.ctx.state==='running'&&music.currentTime>0,null,{timeout:5500})
+ const stats=await p.evaluate(async()=>{
+  const {ctx,bus,sources,recorder,chunks,events}=window.kbCapture
+  const frame=()=>new Promise(requestAnimationFrame)
+  const mark=id=>events.push([id,+ctx.currentTime.toFixed(3),music.dataset.track,+music.currentTime.toFixed(3),+music.volume.toFixed(3)])
+  const duration=async sec=>{
+   const at=ctx.currentTime,begin=performance.now()
+   while(ctx.currentTime-at<sec){
+    if(performance.now()-begin>4500)throw Error('Audio clock stalled')
+    await frame()
+   }
+  }
+  const playFor=async (id,sec=1.65)=>{
+   const begin=performance.now()
+   while(music.dataset.track!==id||music.paused||music.currentTime<=0||music.readyState<2){
+    if(performance.now()-begin>3500)throw Error('No cue '+id)
+    await frame()
+   }
+   mark(id)
+   await duration(sec)
+  }
+  const go=n=>{mark('trip '+n);travel(n);$('skip')?.click()}
+  await playFor('Harbor',1.4)
+  closePanel()
+  for(let i=0;i<3;i++){sfx('step');await duration(.243)}
+  sfx('got');mark('reward')
+  await duration(1.45)
+  go(2);await playFor('Promenade')
+  for(const id of ['Cloud','Captain']){
+   mark('select '+id);S.score=id;mix();await playFor(id)
+  }
+  S.score='auto'
+  go(6);await playFor('Canopy')
+  go(7);await playFor('Frost')
+  S.audio=false;mix();mark('mute')
+  for(const d of [2,8,0])go(d)
+  for(let j=0;j<15;j++){bag();closePanel()}
+  await duration(.94)
+  if(![music,$('openfx'),$('got'),$('step')].every(el=>el.paused&&el.muted))throw Error('Muted source active')
+  S.audio=true;S.fxLevel=0;mix()
+  mark('unmute');await playFor('Harbor',1.31)
+  S.musicLevel=0;mix();await frame();mark('both zero')
+  sfx('got');await duration(.84)
+  if(!music.paused)throw Error('Music zero')
+  S.fxLevel=70;mix();mark('effects only')
+  sfx('open');await duration(.81)
+  sfx('got');await duration(1.53)
+  mark('end')
+  const done=new Promise(resolve=>recorder.onstop=resolve)
+  recorder.stop();await done
+  const raw=new Blob(chunks,{type:recorder.mimeType})
+  const b=await ctx.decodeAudioData(await raw.arrayBuffer())
+  const sample=b.getChannelData(0)
+  const rms=(from,to)=>{
+   let e=0,n=0
+   for(let i=Math.round(from*b.sampleRate);i<Math.min(sample.length,Math.round(to*b.sampleRate));i++){
+    e+=sample[i]**2;n++
+   }
+   return +(10*Math.log10((e+.000000001)/Math.max(1,n))).toFixed(2)
+  }
+  const at=name=>events.find(x=>x[0]===name)[1]
+  const power={}
+  for(const id of ['Harbor','Promenade','Cloud','Captain','Canopy','Frost','mute','both zero','effects only']){
+   power[id]=rms(at(id)+.24,at(id)+(id==='mute'||id==='both zero'?.68:.79))
+  }
+  const stream=await new Promise(resolve=>{
+   const a=new FileReader();a.onload=()=>resolve(a.result.split(',')[1]);a.readAsDataURL(raw)
+  })
+  for(const src of sources)src.disconnect()
+  for(const track of bus.stream.getTracks())track.stop()
+  await ctx.close()
+  delete window.kbCapture
+  return {seconds:b.duration,events,power,stream}
+ })
+ const out=path.join(dir,'listen-'+mode)
+ fs.mkdirSync(dir,{recursive:true})
+ fs.writeFileSync(out+'.webm',Buffer.from(stats.stream,'base64'))
+ delete stats.stream
+ fs.writeFileSync(out+'.json',JSON.stringify(stats,null,2))
+ console.log(stats)
+ for(const [id,db] of Object.entries(stats.power)){
+  if(id==='mute'||id==='both zero')assert.ok(db<-78,'Audible during '+id)
+  else assert.ok(db>-66,'Missing audio '+id)
+ }
+ assert.ok(stats.seconds>14)
+ return 'Isolated game mix, six themes, three effects, rapid returns, mute, both levels zero and effects only'
+}
+

@@ -1,0 +1,98 @@
+// Exercise live rides and wardrobe links in a fresh, offline player slot.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async page=>{
+ const click=selector=>page.locator(selector).click({timeout:4500})
+ const ride=k=>click('#rideHud [data-ac="'+k+'"]')
+ const park=k=>click('#parkBar [data-ac="'+k+'"]')
+ const prize=()=>page.locator('#modal[open] [data-fit=code] b').textContent({timeout:5500})
+ const mode=await page.evaluate(()=>world.is3d?'3d':'pixel')
+ const shot=async key=>{
+  await page.screenshot({path:'output/playwright/park-'+key+'-'+mode+'.png'})
+  assert.ok(await page.evaluate(()=>{
+   const roots=activeRide?[$('rideTop'),$('rideBottom')]:[modal]
+   return modal.open===!activeRide&&roots.every(root=>root.clientWidth>0&&root.scrollWidth<=root.clientWidth+1)
+  }),key+' overflow or wrong surface')
+ }
+ const board=async id=>{
+  await click('#gopark');await park(id)
+  await page.evaluate(()=>{for(let i=0;i<450&&target;i++)advance(.075)})
+  await page.waitForFunction(id=>!modal.open&&!target&&activeRide?.id===id&&(activeRide.time>0||activeRide.still||S.calm),id,{timeout:13000})
+ }
+ const motion=async()=>{
+  await page.waitForFunction(()=>activeRide?.vehicle&&activeRide.rider,null,{timeout:4500})
+  const start=await page.evaluate(()=>[activeRide.time,activeRide.rider,activeRide.vehicle])
+  await page.waitForFunction(([t,rider,vehicle])=>{
+   const moved=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y,(b.z||0)-(a.z||0))>.001
+   return !modal.open&&activeRide.time>t+.25&&moved(rider,activeRide.rider)&&moved(vehicle,activeRide.vehicle)
+  },start,{timeout:4500})
+ }
+ const still=async()=>{
+  await page.waitForFunction(()=>activeRide?.vehicle&&activeRide.rider,null,{timeout:4500})
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
+  const sample=()=>page.evaluate(()=>[activeRide.time,...[activeRide.rider,activeRide.vehicle].map(({x,y,z})=>[x,y,z])])
+  const frozen=await sample()
+  await page.waitForTimeout(210)
+  assert.ok(await page.evaluate(()=>!modal.open))
+  assert.deepEqual(await sample(),frozen)
+ }
+ const collect=async code=>{
+  assert.ok(await page.evaluate(()=>activeRide?.done&&!modal.open))
+  await ride('fair')
+  assert.equal(await prize(),code)
+  assert.ok(await page.evaluate(()=>!activeRide&&valid(S.x,S.z)))
+  await click('[data-fit=wear]')
+ }
+ await page.evaluate(()=>{S.calm=false;hud()})
+ await click('#gopark');await click('#skip')
+ await park('fair')
+ assert.equal(await prize(),'66666')
+ await click('#close')
+ await board('wheel');await ride('sky1');await shot('sunset')
+ await ride('seat1');await ride('sky2');await shot('night')
+ assert.deepEqual(await page.evaluate(()=>[activeRide.seat,activeRide.sky]),[1,2])
+ await motion();await ride('pause');await still()
+ await ride('pause');await motion()
+ await ride('spot1');await changeLanguage(page,'ride')
+ assert.deepEqual(await page.evaluate(()=>[S.lang,S.rides.partial.wheel.sky]),['zh',2])
+ await page.getByRole('button',{name:'靜態畫面',exact:true}).click({timeout:4500})
+ await still()
+ await page.reload();await board('wheel')
+ assert.deepEqual(await page.evaluate(()=>{const p=S.rides.partial.wheel;return [p.seat,p.sky,p.stage,p.still]}),['seat1',2,1,true])
+ await still();await ride('spot0')
+ // Refuse the write at the reward boundary. The card and prize remain
+ // locked, and the courier must be able to walk away or reboard.
+ const queue=await page.evaluate(()=>{
+  const backup=Storage.prototype.setItem
+  const entry=[S.x,S.z]
+  try{
+   Storage.prototype.setItem=()=>{throw Error('mock full storage')}
+   document.querySelector('#rideHud [data-ac=spot2]').click()
+  }finally{Storage.prototype.setItem=backup}
+  return entry
+ })
+ assert.ok(await page.evaluate(()=>!activeRide&&valid(S.x,S.z)&&!modal.open&&!$('saveNote').hidden))
+ assert.deepEqual(await page.evaluate(()=>[S.x,S.z]),queue)
+ assert.deepEqual(await page.evaluate(()=>[S.rides.cards,S.rides.wheelPhoto,clothesNeed('60000',[],S.rides.cards).rides]),[{},undefined,['wheel']])
+ await board('wheel');await ride('spot2')
+ await shot('prize');await collect('60000')
+ await changeLanguage(page,'town')
+ await board('lantern');await motion()
+ await ride('lamp0');await ride('lamp5');await shot('ponies')
+ assert.deepEqual(await page.evaluate(()=>activeRide.matches),[0,5])
+ for(const k of [1,3,2,4])await ride('lamp'+k)
+ await collect('60060')
+ await board('boat');await motion()
+ await ride('leave');await page.waitForFunction(()=>!activeRide,null,{timeout:5000})
+ await page.setViewportSize({width:320,height:668})
+ await page.evaluate(()=>{S.calm=true;S.textSize=150;hud()})
+ await board('boat');await shot('still-boats');await still()
+ for(const k of [0,1,0])await ride('dir'+k)
+ await collect('60066');await page.reload()
+ assert.deepEqual(await page.evaluate(()=>[S.life.closet.worn,S.money,S.receipts,S.rides.cards,S.rides.wheelPhoto]),
+  ['60066',30,[],{wheel:1,lantern:1,boat:1},{seat:1,sky:2}])
+ await click('#gopark');await park('album')
+ assert.equal(await page.locator('.acpost').count(),3)
+ await shot('album')
+ return 'Moving riders and vehicles, sky, pause, reduced motion, three wearable prizes, write recovery and album passed in '+mode
+}

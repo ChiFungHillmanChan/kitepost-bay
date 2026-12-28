@@ -1,0 +1,168 @@
+/* Enamel garment pins on the right, a dockside turntable on the left. */
+#modal:has(#rack){width:min(1020px,96vw);max-width:96vw;max-height:94dvh}
+#modal:has(#rack) #body{padding:0}
+#modal:has(#rack) header{background:#ffebae}
+#collectionDesk{border:3px solid #643b38;border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+.studioHeading{margin:44px 0 17px}
+#rack{font-size:calc(16px * var(--reader,1));line-height:1.23;color:#34405e;background:#fff9e5;overflow-wrap:anywhere}
+.rackMain{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr)}
+.rackMirror{display:flex;flex-direction:column;background:#93e3f7;border-right:3px solid #683e3a;min-width:0}
+.rackStage{position:relative;flex:1;min-height:340px;overflow:hidden}
+.rackScape,#rackModel{position:absolute;inset:0;margin:auto;width:100%;height:100%}
+#rackModel{display:grid;place-items:center;pointer-events:none;transform:translateY(-5%) scale(.94);transform-origin:50% 100%}
+#rackModel canvas{position:absolute;width:100%;height:100%;object-fit:contain;object-position:50% 85%}
+#rackModel .pixelOutfit{image-rendering:pixelated}
+#rack button{font:inherit;font-weight:800;line-height:1.14;min-width:0;min-height:38px;border-radius:13px;padding:7px 10px;scroll-margin:115px 0 12px}
+#rack button:focus-visible{outline:3px solid #1969ee;outline-offset:1px;z-index:2}
+#rack button.rackTurn{position:absolute;top:52%;margin-top:-21px;padding:0 0 5px;width:39px;height:44px;font-size:32px;line-height:.85;border-radius:40px;background:#fffbe4e8;color:#3d3e62}
+.rackTurn.left{left:9px}.rackTurn.right{right:9px}
+.rackPoses,.rackTools,.rackFoot,.rackLinks,.rackLine{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px}
+.rackPoses{background:#126572;color:#fff9df;padding:10px 6px;font-size:.93em}
+#rack .rackPoses button{padding:6px 9px;flex:1 1 4.7em;box-shadow:none;background:transparent;color:inherit;border:1.5px solid #7bbcb9}
+#rack .rackPoses button[aria-pressed=true]{color:#462e46;background:#ffde75;border-color:#ffde75}
+.rackInventory{display:flex;flex-direction:column;min-width:0;align-self:stretch}
+.rackTabs,.rackGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.rackTabs{background:#ffecba;padding:10px 13px 0;border-bottom:2px solid #d5ac74}
+#rack .rackTabs button{display:grid;place-items:center;align-content:center;background:transparent;border:2px solid transparent;box-shadow:none;border-radius:16px 16px 0 0;padding:4px 0 8px;gap:3px;font-size:.87em}
+#rack .rackTabs button[aria-pressed=true]{background:#fff9e5;border-color:#d5ac74;border-bottom-color:#fff9e5;margin-bottom:-2px;color:#155c65;box-shadow:inset 0 4px #15a8a4}
+.rackTabs svg{height:38px;width:100%}
+.rackGrid{grid-template-columns:repeat(3,minmax(0,1fr));padding:14px 18px 10px;gap:10px;flex:1}
+#rack .rackItem{position:relative;border:2px solid #d1a775;box-shadow:0 3px #e6c891;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 3px 8px;background:#fffef4;min-height:127px}
+#rack .rackItem[aria-pressed=true]{background:#fff0a9;border-color:#138788;box-shadow:0 3px #126572,inset 0 0 0 2px #95eee1}
+.rackItem[aria-pressed=true]:after{content:'✓';position:absolute;top:4px;right:5px;border-radius:50%;background:#126572;color:white;font-size:.9em;line-height:1.5;width:1.5em}
+.rackItem svg{display:block;max-width:95%;width:clamp(55px,10dvh,91px);height:auto;margin-bottom:1px;filter:drop-shadow(0 4px 0 #844a2a24)}
+.rackItem small{max-width:100%;color:#116763;font-size:.88em;min-height:1em}
+.rackItem small:empty{display:none}
+.rackItem strong{font-size:.98em;max-width:100%;line-height:1.17}
+.rackTools{padding:9px 10px 15px;font-size:.9em}
+#rack .rackTools button,#rack .rackLinks button{border-color:#a36e49;background:#fff2c6;padding:6px 9px}
+.rackFoot{border-top:2px solid #7c493f;background:#ffecb7;padding:12px 18px;gap:10px}
+.rackFoot span{flex:1 1 35%;font-weight:700}
+.rackFoot strong{white-space:nowrap;font-size:1.15em}
+#rack .primary{background:#ffcf47;color:#492637;box-shadow:inset 0 -4px #ffac37,0 3px #83402b;padding:10px 24px;min-height:46px}
+.rackLinks{padding:8px 10px 12px;font-size:.9em;gap:2px 13px}
+#rack .rackLinks button{background:transparent;border:0;box-shadow:none;text-decoration:underline;text-underline-offset:3px;color:#1a6262}
+.rackSub{padding:20px;text-align:center;line-height:1.46}
+.rackSub h3{margin:25px 0 14px;font-size:1.34em}
+.rackSub p{margin:15px 0}
+.rackLine{padding:5px 0;border-bottom:2px dotted #e3b675;justify-content:flex-start}
+.rackLine b,.rackLine>:last-child{margin-left:auto}
+.rackLine .savedLook{flex:1}
+.rackLine svg{width:2.3em;height:auto;vertical-align:middle}
+.savedLook small{display:block}
+#outfitNumber{width:9em;max-width:100%;padding:8px 11px;border:2px solid #995b36;border-radius:12px;color:#293855;font:800 1.25em ui-rounded,system-ui;letter-spacing:.3em;text-align:center}
+#dock button#goclothes svg{fill:none}
+@media(min-width:841px) and (min-height:621px){
+ #tip{max-width:calc((100vw - 750px)/2)}
+ #dock button{min-width:74px}
+}
+@media(max-width:840px),(max-height:620px){#dock button{width:min(11.64vw,70px)}}
+@media(max-width:740px){
+ .rackMain{display:block}
+ .rackMirror{border-right:0;position:relative;z-index:3}
+ .rackStage{min-height:0;flex:none;height:clamp(143px,25dvh,210px)}
+ .rackPoses{padding:5px;gap:4px;font-size:.83em}
+ #rack .rackPoses button{padding:4px;min-height:34px}
+ .rackGrid{gap:6px;padding:9px}
+ #rack .rackItem{min-height:84px;padding:4px 2px}
+ .rackItem svg{width:clamp(47px,7dvh,65px)}
+ #rack{font-size:calc(14px * var(--reader,1))}
+ .rackFoot{padding:8px;gap:6px}
+ .rackFoot span{flex-basis:100%;text-align:center}
+ #rack .primary{padding:8px 12px}
+ .rackSub{padding:12px}
+ .rackTabs{gap:0;padding:5px 3px 0}
+ .rackTabs svg{height:32px}
+ .rackTools,.rackLinks{gap:4px;font-size:.94em}
+ #rack .rackTools button,#rack .rackLinks button{padding:4px 5px}
+ .rackLine svg{width:1.55em}
+}
+@media(max-width:490px){
+ #rack .rackTabs button{font-size:.83em}
+ #rack .rackItem strong{font-size:.92em}
+ .rackGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(90px * var(--reader,1))),1fr))}
+}
+@media(max-width:380px){.rackTabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #rack .rackTabs button{display:flex;gap:2px;padding:4px 1px;border-radius:9px;align-items:center}
+ #rack .rackTabs button[aria-pressed=true]{margin:0;border-color:#138788;box-shadow:none}
+ .rackTabs svg{height:25px;width:25px;flex:none}
+ #dock button{font-size:9px}
+}
+
+@media(max-width:375px){
+ #rack .rackItem{padding-inline:1px}
+ #rack .rackItem strong{font-size:.87em}
+}
+@media(max-height:559px){#rack button{scroll-margin-top:86px}}
+@media(max-width:740px) and (min-height:560px){
+ #modal .rackMirror{position:sticky;top:63px}
+ #modal #rack button{scroll-margin-top:calc(26dvh + 122px)}
+}
+
+/* Flip between the illustrated collections, six costumes at a time. */
+.rackShelf,.rackScene{display:flex;align-items:center;justify-content:center;gap:7px;font-size:.98em}
+.rackShelf{padding:11px 18px 1px}
+#rack select{min-width:0;cursor:pointer;min-height:38px;padding:4px 10px;font:inherit;font-weight:800;border:2px solid #237f80;border-radius:12px;background:#edfff8;color:#165762;box-shadow:none}
+#rack select:focus-visible{outline:3px solid #1969ee;outline-offset:1px}
+#rack .rackShelf select{flex:1;text-align:center;text-align-last:center}
+#rack .flipShelf{flex:none;width:39px;background:#177278;border-color:#195868;color:white;font-size:1.51em;padding:0 0 3px;line-height:1;box-shadow:0 2px #164050}
+#rack .newSkins{background:#ffcb47;border-color:#843d2b;color:#572e2a;box-shadow:inset 0 -4px #ffad34,0 2px #683528;padding:6px 14px}
+.newSkins span{font-size:1.35em;line-height:.65}
+.rackPage{color:#156767;margin-left:auto;white-space:nowrap;min-width:6em;text-align:center;font-weight:800}
+.rackScene{background:#14485c;color:#fff8e4;padding:3px 8px;font-size:.89em;font-weight:700}
+#rack .rackScene select{background:#14485c;color:#fff8e4;min-height:32px;border:1px solid #63929f;padding:3px 8px}
+#rack .rackScene select:focus-visible{outline-color:#ffef94}
+.rackStamp{display:block;position:relative;max-width:100%;height:clamp(80px,11.8dvh,105px);aspect-ratio:1.04}
+.rackStamp canvas{width:100%;height:100%;object-fit:contain;display:block;transform:scale(1.08)}
+.rackStamp .pixelOutfit{image-rendering:pixelated;transform:scale(1.14)}
+#rack .grade0{--rank:#215d51;--cloth:#dbf5e7}
+#rack .grade1{--rank:#185b92;--cloth:#dcf1ff}
+#rack .grade2{--rank:#723196;--cloth:#f1e4ff}
+#rack .grade3{--rank:#984319;--cloth:#ffe6ad}
+#rack .grade4{--rank:#9b2557;--cloth:#ffe0ed}
+#rack .rackItem[class*=grade]{background:linear-gradient(to bottom,var(--cloth),#fffef4 72%);box-shadow:0 3px var(--rank);border-color:color-mix(in srgb,var(--rank) 64%,white)}
+#rack .rackItem[class*=grade][aria-pressed=true]{background:#fff4aa;border-color:#087373;box-shadow:inset 0 0 0 2px #4dcac4,0 3px #126572}
+.rackItem[class*=grade] small{font-weight:800;color:var(--rank);font-size:.83em}
+.rackItem[class*=grade] small:before{content:'';display:inline-block;width:.49em;height:.49em;vertical-align:.11em;margin-right:.38em;background:currentColor;transform:rotate(45deg)}
+.rackTools b,.savedLook small,#rack #outfitNumber{font-family:ui-monospace,Menlo,monospace;letter-spacing:.07em}
+.rackLights{position:absolute;inset:0;pointer-events:none}
+.rackLights i{position:absolute;top:23%;left:14%;width:5%;aspect-ratio:1;background:#fffaaa;clip-path:polygon(50% 0,62% 39%,100% 50%,62% 61%,50% 100%,38% 61%,0 50%,38% 39%);animation:glint 2.6s ease-in-out infinite both}
+.rackLights i:nth-child(2){top:14%;left:80%;animation-delay:-1s}
+.rackLights i:nth-child(3){top:57%;left:20%;animation-delay:-2s;background:white}
+.rackLights i:nth-child(4){top:65%;left:82%;animation-delay:-1.5s}
+.rackLights i:nth-child(5){top:76%;left:13%;animation-delay:-.9s}
+.rackLights i:nth-child(6){top:37%;left:77%;animation-delay:-.45s;background:white}
+@keyframes glint{0%,100%{opacity:.24;transform:scale(.45)}45%{opacity:1;transform:scale(1.15)}}
+@media(prefers-reduced-motion:reduce){.rackLights i{animation:none}}
+@media(max-width:740px){
+ .rackScene{padding:2px 6px;font-size:.86em}
+ .rackShelf{padding:8px 8px 0;gap:5px;flex-wrap:wrap;font-size:.94em}
+ #rack .rackShelf select{padding:3px 5px;flex-basis:10.9em}
+ #rack .newSkins{padding:5px 8px;flex:auto;min-height:34px}
+ .rackPage{min-width:auto;font-size:.92em;margin:0}
+ #rack .flipShelf{width:35px}
+ .rackStamp{height:clamp(61px,9.3dvh,83px)}
+}
+@media(max-width:740px) and (min-height:560px){
+ #modal #rack :is(button,select){scroll-margin-top:calc(26dvh + 163px)}
+}
+@media(max-height:660px) and (max-width:740px){
+ #modal .rackMirror{position:relative;top:0}
+ #modal #rack :is(button,select){scroll-margin-top:91px}
+}
+@media(max-width:490px){
+ .rackShelf{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+ #rack .rackShelf select{width:100%}
+ #rack .newSkins,.rackPage{grid-column:1/-1}
+ .rackPage{font-size:.85em}
+ .rackPoses:has(button){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #rack .rackPoses button{padding:4px 1px}
+}
+#rack .rackScene select{min-width:0;max-width:100%;flex:1}
+#rack .rackScene [data-fit=seat]{border:1.5px solid #82c8be;padding:6px 12px;color:#fffbd1;background:#126572;min-height:40px;box-shadow:none;max-width:40%;white-space:normal}
+#rack .rackScene [data-fit=seat][aria-pressed=true]{color:#462e46;background:#ffde75}
+@media(max-width:450px){
+ #rack .rackScene{gap:5px}
+ #rack .rackScene>span{display:none}
+ #rack .rackScene [data-fit=seat]{padding:5px 8px}
+}

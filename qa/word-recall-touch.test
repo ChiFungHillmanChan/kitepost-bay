@@ -1,0 +1,110 @@
+// Read the answers as a player would. Never use the private ordering of a
+// question to answer it. Check suspended recall and learning independently.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=s=>p.locator(s).tap({timeout:8000})
+ const hit=k=>tap('[data-club="'+k+'"]')
+ const shot=k=>p.screenshot({path:'output/playwright/recall-'+tag+'-'+k+'.png'})
+ const button=text=>p.getByRole('button',{name:text,exact:true}).tap({timeout:8000})
+ const active=()=>p.locator('.wordTask').waitFor({timeout:11000})
+ const order=()=>p.locator('.guessRow button').allTextContents()
+ const open=async()=>{await tap('#bayLife');await hit('tab0')}
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{Object.assign(S,{audio:false,calm:true,textSize:150,transitions:false});save()})
+ await open();await hit('lens')
+ await tap('[data-pin=I01].wordPin')
+ await active();await shot('first')
+ const set=await order()
+ assert.equal(new Set(set).size,3)
+ assert.ok(set.includes('mailbox'))
+ const other=set.find(v=>v!=='mailbox')
+ await button(other);await button(other)
+ assert.equal(await p.locator('.useWord mark').first().textContent(),'＿＿')
+ assert.match(await p.locator('.useWord').innerText(),/Pip puts/)
+ await shot('stuck')
+ assert.ok(await p.locator('.useWord').evaluate(el=>{
+  const rect=el.getBoundingClientRect(),top=modal.querySelector('header').getBoundingClientRect().bottom
+  return rect.bottom<=modal.getBoundingClientRect().bottom+1&&rect.y>=top
+ }),'The second prompt must be visible at large type')
+ await changeLanguage(p,'dialog','tap')
+ assert.deepEqual(await order(),set)
+ await p.reload()
+ await open();await hit('resumeWord');await active()
+ assert.deepEqual(await order(),set)
+ assert.match(await p.locator('.useWord').innerText(),/小白/)
+ await hit('hint')
+ assert.match(await p.locator('.useWord').innerText(),/letter in the mailbox/)
+ await tap('#actions .primary');await button('mailbox')
+ assert.match(await p.locator('.useWord').innerText(),/信箱/)
+ await shot('clear')
+ await tap('#actions button:first-child');await hit('misses')
+ const repeated=await order()
+ await changeLanguage(p,'dialog','tap')
+ assert.deepEqual(await order(),repeated)
+ await p.reload()
+ await open();await hit('practice')
+ assert.deepEqual(await order(),repeated)
+ await button('mailbox')
+ assert.match(await p.locator('.clubNote').innerText(),/remembered/)
+ await hit('again')
+ const alts=()=>p.locator('.reverse .cardArt').evaluateAll(els=>els.map(el=>el.getAttribute('aria-label')))
+ const art=await alts()
+ assert.equal(new Set(art).size,3)
+ assert.ok(!art.join(' ').includes('mailbox'))
+ await shot('three')
+ await p.reload();await open();await hit('practice')
+ assert.deepEqual(await alts(),art)
+ await p.locator('.reverse .cardArt[aria-label*="envelope"][aria-label*="slot"]').tap()
+ assert.match(await p.locator('.useWord').innerText(),/letter in the mailbox/)
+ await tap('#close')
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.club.mixups,S.club.words,S.money,S.receipts.length,S.found,S.club.practice]),[[],[0],31,1,[],undefined])
+ await p.setViewportSize({width:1380,height:850})
+ // Breadth fixture. Exercise every actual Aa sign and compare its target,
+ // image, alt text, answer and examples to the independent curriculum below.
+ const report=await p.evaluate(()=>{
+  const ids=Array.from({length:36},(_,i)=>'I'+String(i+1).padStart(2,'0')).concat('Pip Fig Bo Nori Tess Kit May Kai post bakery cottage jobs wheel lantern boat heart heart'.split(' '))
+  const zones=ids.map((k,i)=>i<36?Math.floor(i/9):[0,0,0,1,2,3,0,0,0,0,0,0,2,2,2,4,5][i-36])
+  const names='mailbox|awning|bench|mint|menu|blanket|bell|flag|rope|fence|waterwheel|pump|pear|basket|cloth|stone|mist|ruler|arch|gate|hut|pool|sand|shade|ticket|railing|path|map|deck|wall|slope|hill|porch|album|telescope|spool|rabbit|fox|bear|otter|turtle|paw print|builder|traveller|post office|bakery|cottage|job centre|wheel|carousel|boat|blossom|star'.split('|')
+  const zh='信箱 雨篷 長椅 薄荷 餐牌 毯子 鈴鐺 旗幟 繩子 圍欄 水車 水泵 梨子 籃子 布料 石頭 霧氣 尺子 拱門 閘門 小屋 水池 沙子 陰涼處 門票 欄杆 小徑 地圖 平台 石牆 斜坡 山丘 門廊 相簿 望遠鏡 線軸 兔子 狐狸 熊 水獺 烏龜 爪印 建築工人 旅行家 郵局 麵包店 小木屋 職業中心 摩天輪 旋轉木馬 小船 花朵 星星'.split(' ')
+  const list=[]
+  const error=(id,s)=>{throw Error(id+' '+s)}
+  const query=s=>$('body').querySelector(s)
+  S.textSize=100
+  for(let d=0;d<6;d++){
+   S.d=d;S.x=20;S.z=22;S.lang='en';S.room='';refresh()
+   for(let i=0;i<ids.length;i++){
+    if(zones[i]!==d)continue
+    const b=document.querySelector('[data-pin="'+ids[i]+'"].wordPin')
+    if(!b)error(i,'no visible location '+ids[i])
+    const where=b.getAttribute('aria-label')
+    b.click()
+    for(let s=0;target&&s<700;s++)advance(.11)
+    if(target||!modal.open||!valid(S.x,S.z))error(i,'walk')
+    const alt=()=>query('.cardArt')?.getAttribute('aria-label')
+    const en=alt()
+    if(!en||!where.endsWith(en)||new RegExp('\\b'+names[i]+'\\b','i').test(en))error(i,'description '+where+' '+en)
+    if(!query('.wordTask b')?.innerText.includes(zh[i]))error(i,'Chinese word')
+    const order=()=>[...document.querySelectorAll('.guessRow button')].map(b=>b.textContent)
+    const first=order()
+    if(!first.includes(names[i])||new Set(first).size!==3)error(i,'English word')
+    switchLanguage()
+    if(first.join(';')!==order().join(';'))error(i,'order')
+    const cn=alt()
+    if(!cn||cn.includes(zh[i])||cn===en)error(i,'Chinese description '+cn)
+    const answer=[...document.querySelectorAll('.guessRow button')].find(b=>b.textContent===names[i])
+    answer.click();answer.click()
+    const example=query('.useWord').innerText
+    if(!example.includes(names[i])||!example.includes(zh[i])||example.includes('~'))error(i,'example')
+    list.push([i,ids[i],names[i],zh[i],en,cn,example.replaceAll('\n',' ')])
+    switchLanguage();closePanel()
+   }
+  }
+  return [S.club.words.length,S.money,S.receipts.length,S.found,list]
+ })
+ assert.deepEqual(report.slice(0,4),[53,83,53,[]])
+ assert.equal(report[4].length,53)
+ return [tag,'Two-way recall, retries, order on reload and language change, no duplicate pay',report]
+}

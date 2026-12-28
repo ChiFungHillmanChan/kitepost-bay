@@ -1,0 +1,75 @@
+// Cross each walkable shop at the same distance from its facade.
+// Output contains only real town pixels, no guide layer or marker text.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async page=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const data=await page.evaluate(()=>{
+  const source=$('world'),w=174,h=186,screen=source.width/innerWidth
+  const art=document.createElement('canvas'),pen=art.getContext('2d')
+  art.width=w*7;art.height=h*13
+  const rows=[...Object.values(doors).map(([x,z])=>[0,x,z,z+1.334,3.7])]
+  for(let d=1;d<=3;d++){
+   const r=shoreRooms.list(d)
+   rows.push([d,r.x,r.hinge,r.z+1.154,r.reach])
+  }
+  for(const r of flightSchool.buildings.flat())rows.push([r.d,r.x,r.z,r.z+1.154,3.351])
+  let frames=0,maxJump=0,blocked=[],tm=320
+  const camera=[]
+  stop()
+  Object.assign(S,{n:6,found:finds.slice(0,18).map(f=>f.i),stroll:false,room:'',pier:false,calm:false,audio:false,lang:'zh',transitions:false,zoom:1,walkIn:false,dotRest:true})
+  const steps=[-2.1,-1.284,-.832,0,.832,1.39,2.1]
+  for(const [row,[d,x,z,start,reach]] of rows.entries()){
+   Object.assign(S,{d,x:x-2.1,z:start,theta:1.57})
+   refresh();world.resize()
+   let prior=0,peak=0
+   for(let i=0;i<=60;i++){
+    const offset=-2.1+i*.07
+    S.x=x+offset;S.z=start
+    if(!valid(S.x,S.z))blocked.push([row,i,+S.x.toFixed(2),S.z])
+    const angle=portSwing(x,z,1,reach)
+    maxJump=Math.max(maxJump,Math.abs(angle-prior))
+    peak=Math.max(peak,angle)
+    prior=angle
+    if(!Number.isFinite(angle))throw Error('bad angle '+row)
+    if((i===0||i===60)&&angle!==0)throw Error('open beyond hinges')
+    tm+=1/60
+    moveCourier(tm*1000,1/60,.07)
+    world.draw(tm,true);frames++
+    const j=steps.findIndex(v=>Math.abs(v-offset)<.035)
+    if(j<0)continue
+    const [a,b]=world.project(x,1.3,z+.38)
+    const u=Math.round((a-w/2)*screen),v=Math.round((b-h*.531)*screen)
+    if(u<0||v<0||u+w*screen>source.width||v+h*screen>source.height)throw Error('crop '+[u,v])
+    pen.drawImage(source,u,v,w*screen,h*screen,w*j,h*row,w,h)
+    pen.fillStyle='#ffeaa8';pen.fillRect(w*j,h*row,1,h);pen.fillRect(w*j,h*row,w,1)
+    camera.push([row,j,Math.round(a),Math.round(b)])
+   }
+   if(peak<1.26)throw Error('door did not open '+[row,peak])
+  }
+  // Both players can open a closed leaf. Nobody behind a closed
+  // building can open its front door through the wall.
+  crew.join('k')
+  let pairs=0
+  for(const [,x,z,start,reach] of rows){
+   S.x=x;S.z=z-3
+   crew.x=x;crew.z=z-4
+   if(portSwing(x,z,-1,reach)!==0)throw Error('Opened from behind')
+   for(const person of [S,crew]){
+    person.z=start
+    if(portSwing(x,z,-1,reach)>-1.26)throw Error('No door response')
+    person.z=z-3;pairs++
+   }
+  }
+  return {image:art.toDataURL().split(',')[1],tag:world.is3d?'3d':'pix',frames,maxJump,blocked,camera,pairs}
+ })
+ fs.mkdirSync(dir,{recursive:true})
+ fs.writeFileSync(dir+'/doors-'+data.tag+'.png',Buffer.from(data.image,'base64'))
+ delete data.image
+ assert.equal(data.camera.length,91)
+ delete data.camera
+ console.log(data)
+ assert.deepEqual(data.blocked,[])
+ assert.ok(data.maxJump<.079)
+ assert.equal(data.pairs,26)
+}
+

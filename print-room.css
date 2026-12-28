@@ -1,0 +1,87 @@
+/* Local pattern studies share a square camera and crisp swatch. */
+.kpl .look.sample0,.tryStage.item0{--sky:#a5e4f4;--land:#7cd2b4}
+.kpl .look.sample1,.tryStage.item1{--sky:#fff3d4;--land:#f8bd72}
+.kpl .look.sample2,.tryStage.item2{--sky:#a4e8ee;--land:#b3d568}
+.kpl .tryStage,.kpl .pair .look{position:relative;isolation:isolate;overflow:hidden;
+ background:linear-gradient(var(--sky),#fff8d8 73%,var(--land) 73%,var(--land) 78%,#fff2bd 78%,var(--land) 80%);
+ border-radius:16px;box-shadow:inset 0 0 0 2px #834d321f}
+.kpl .tryStage:before,.kpl .pair .look:before{content:"";position:absolute;top:12%;left:16%;z-index:-1;width:18%;height:6%;background:#fffdf2;border-radius:99px;box-shadow:-10px 4px #fffdf2,10px 4px #fffdf2,11em 1.9em #fffdf2,10.2em 2.2em #fffdf2}
+.kpl .tryStage.item1:before,.kpl .pair .look.sample1:before{inset:0;border-radius:0;width:auto;height:auto;background:repeating-linear-gradient(90deg,transparent 0 8%,#d6915022 8.5% 9%)}
+.kpl .tryStage.item3{background:linear-gradient(#67bcef,#cff5ed)}
+.kpl .tryStage{width:min(100%,350px);margin:10px auto 7px}
+.kpl .tryStage canvas,.kpl .pair canvas,.kpl #lifepic canvas{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+.kpl .pair canvas{max-height:215px}
+.kpl #lifepic canvas{max-height:158px}
+.kpl .pixelOutfit{image-rendering:pixelated}
+.kpl .printCorner{position:absolute;bottom:4%;right:4%;width:20%;padding:1%;background:#fff9de;border:2px solid #764d3d;border-radius:8px;box-shadow:0 3px 0 #88442122}
+.kpl .pair .printCorner{width:21%;border-radius:6px}
+.kpl .printCorner .clothTile{display:block;width:100%;height:auto}
+.kpl .tryPrint .studyTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.kpl .tryPrint button,.kpl .printTry{min-height:44px;overflow-wrap:anywhere}
+.kpl .tryPrint .studyTabs button{padding:5px 2px;font-size:.94em}
+.kpl .printState,.kpl .tryPrint .row{justify-content:center;font-weight:800;text-align:center}
+.kpl .tryPrint .studyNote{margin:.4em 0}
+.kpl>.printTry{display:block;margin:5px auto 6px;width:100%;background:#afebd7}
+.kpl .transferPrint{display:grid;gap:12px;grid-template-columns:1fr auto 1fr;text-align:center;align-items:center}
+.kpl .transferPrint .clothTile{width:min(100%,156px);border:4px solid #71392a;margin:0 auto 7px}
+@media(max-width:470px){
+ .kpl .tryPrint .studyTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kpl .pair .printCorner{right:2%;bottom:5%;border-width:1px}
+ .kpl .tryPrint .row button{padding:6px 5px}
+}
+@media(max-height:500px) and (min-width:540px){
+ .kpl .tryPrint{display:grid;grid-template-columns:41% minmax(0,1fr);column-gap:12px}
+ .kpl .tryStage{grid-area:1/1/5/2;align-self:center}
+ .kpl .tryPrint .studyTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Put tools beside the fabric while there is enough space to paint. */
+#modal:has(#patternDesk){width:min(906px,96vw);max-height:min(94dvh,975px)}
+#modal:has(#patternDesk) header{padding-block:11px}
+#modal:has(#patternDesk) #body{padding-block:10px}
+#patternDesk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);column-gap:18px;align-items:start}
+#patternDesk>.designNav,#patternDesk>.patchOptions{grid-column:1/-1}
+#patternDesk .designNav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 10px}
+#patternDesk .clothPaper{margin-block:8px;padding:8px 14px 11px;background:#ffdf97;border:2px solid #c17e4c;border-radius:20px;box-shadow:0 3px #d49455,inset 0 4px #fff6b7}
+#patternDesk .clothPaper .row{margin:0 auto 10px;justify-content:center}
+#patternDesk .row button,#patternDesk .tools button,#patternDesk .sw button,#patternDesk select{min-height:42px;min-width:0}
+#patternDesk .clothPaper .row button{flex:auto}
+#patternDesk .clothPaper .work{display:block;border-radius:8px;overflow:hidden;box-shadow:0 0 0 4px #9747173b}
+#patternDesk .paint{outline-offset:-6px}
+#patternDesk .chip{width:1.1em;height:1.1em;border-radius:5px}
+#patternDesk #lifeguide{font-weight:800;margin-top:9px;padding:6px;text-align:center;background:#fff8dfcf;border-radius:9px;min-height:2.1em}
+#patternDesk .liveStitch{margin:8px auto 10px;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:12px;align-items:center;text-align:center;padding:10px;background:#d7f3e8;border-radius:16px;box-shadow:0 3px #69b5a2}
+#patternDesk #lifepic{background:linear-gradient(#85d8ea,#faefc5 73%,#97dfac 73%)}
+#patternDesk #lifecheck{color:#145852;font-weight:950;padding:4px 0}
+#patternDesk .printTry{background:#fff4cd;margin:6px 0}
+#patternDesk .tools{margin-block:9px}
+#patternDesk .tools button,#patternDesk .sw button{flex:1 0 21%}
+#patternDesk .sw{gap:7px}
+#modal #patternDesk .sw button{transition:none}
+#patternDesk .sw button.picked:focus-visible{outline:3px solid #1574c8}
+#patternDesk .patchOptions .row{justify-content:center}
+#patternDesk.expanded{grid-template-columns:1fr}
+#patternDesk.expanded .clothPaper{width:min(100%,615px);margin-inline:auto}
+@media(min-width:760px){
+ #patternDesk .designNav .row{margin-top:2px}
+ #patternDesk .tools button:has(svg){flex:1 0 29%}
+ #patternDesk .designNav button{min-width:5em}
+}
+@media(max-width:759px){
+ #modal:has(#patternDesk){width:min(560px,96vw)}
+ #patternDesk{display:block}
+ #patternDesk .row{justify-content:center;margin:3px 0}
+ #patternDesk .designNav{justify-content:center}
+ #patternDesk .liveStitch{grid-template-columns:37% minmax(0,1fr);gap:8px;padding:6px}
+ #patternDesk:not(.expanded) .clothPaper{max-width:min(100%,370px);margin-inline:auto}
+ #patternDesk .clothPaper{padding:6px 10px}
+ #patternDesk .row button,#patternDesk .tools button,#patternDesk .sw button,#patternDesk select{min-height:40px}
+ #patternDesk .sw{gap:5px}
+ #patternDesk .row button{padding:5px 7px}
+ #patternDesk .tools button{flex:1 0 auto;overflow-wrap:anywhere}
+}
+@media(max-width:390px){
+ #patternDesk .sw{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #patternDesk .tools button{flex:1 0 27%}
+ #patternDesk .designNav>.row:last-child{font-size:.9em}
+ #patternDesk #lifecheck{padding:1px 0}
+}

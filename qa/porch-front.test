@@ -1,0 +1,34 @@
+const fs=require('node:fs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ await p.setViewportSize({width:568,height:320})
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ for(const [j,dual] of [false,true].entries()){
+  await p.evaluate(dual=>{
+   stop();Object.assign(S,{n:2,found:finds.slice(0,6).map(f=>f.i),lang:'en',audio:false,d:0,room:'',calm:true,stroll:false,textSize:150,transitions:false,x:7.5,z:14.275})
+   if(dual){crew.join('k');Object.assign(crew,{x:9.314,z:14.374})}
+   refresh();world.resize()
+  },dual)
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+  const info=await p.evaluate(()=>{
+   const b=document.querySelector('[data-pin=post]'),r=b.getBoundingClientRect()
+   const u=r.x+r.width/2,v=r.y+r.height/2
+   return {x:u,y:v,head:world.project(S.x,1.29,S.z),door:world.project(7.5,.24,13.1),hudBlocks,
+    hits:document.elementsFromPoint(u,v).map(e=>[e.id,e.className?.baseVal||e.className,e.dataset.pin]).slice(0,6)}
+  })
+  console.log(JSON.stringify(info))
+  await p.screenshot({path:dir+'/signpost-'+tag+'-'+j+'.png'})
+  await p.evaluate(()=>{Object.assign(S,{x:36.35,z:23.175});Object.assign(crew,{x:38.164,z:23.274});refresh();world.resize()})
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+  await p.screenshot({path:dir+'/signjob-'+tag+'-'+j+'.png'})
+
+ }
+ await p.evaluate(()=>{
+  townLife.garden();closePanel();S.club.lens=true;S.x=24;S.z=11.746;crew.x=25.814;crew.z=11.883;refresh();world.resize()
+ })
+ await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+ console.log(await p.evaluate(()=>Array.from($('pins').querySelectorAll('button')).filter(o=>o.offsetWidth).map(b=>[b.dataset.pin,b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight])))
+ await p.screenshot({path:dir+'/signwords-'+tag+'.png'})
+}

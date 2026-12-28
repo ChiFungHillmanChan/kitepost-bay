@@ -1,0 +1,93 @@
+// The journey starts on Sunwharf. Only a cold, the number of cups in a
+// pocket and the ability to write a fixture are supplied by the harness.
+const assert=require('node:assert/strict')
+const {setup,ready}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(18500)
+ await ready(p)
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const shot=k=>p.screenshot({path:dir+'/cart-'+tag+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap()
+ const step=s=>tap('[data-cart="'+s+'"]')
+ const change=()=>changeLanguage(p,'dialog','tap')
+ const check=async n=>{
+  await p.waitForSelector('[data-brew="'+n+'"]')
+  assert.deepEqual(await p.evaluate(()=>[S.d,S.room,!!target,!!travelTimer]),[6,'hospital',false,false])
+  const spills=await p.evaluate(()=>[$('body'),$('gingerBooth'),...$('cartTools').querySelectorAll('button')].filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>[el.tagName,el.id,el.scrollWidth,el.clientWidth]))
+  if(spills.length)await shot('overflow-'+n)
+  assert.deepEqual(spills,[])
+ }
+ const contents=()=>p.evaluate(()=>[S.money,S.town.items.tea,S.town.sniffle,S.receipts.length,S.town.slips])
+ const visit=async()=>{
+  await tap('#myLevel')
+  await p.locator('#cureRow').getByRole('button',{name:/森林醫院|暖薑茶小車/}).tap()
+ }
+ const desk=async()=>{
+  await tap('[data-pin=service]')
+  await tap('[data-ac=teaCart]')
+  await check(0)
+ }
+ const finish=async()=>{
+  await step('ginger');await step('water');await step('stir')
+  await check(3)
+ }
+ const initial=[10,8,true,0,{}]
+ await setup(p,{money:10,calm:true,textSize:150},{items:{tea:8},sniffle:true,moths:false})
+ await p.setViewportSize({width:320,height:568})
+ await visit()
+ await check(0);await shot('arrival')
+ await step('stir');await check(0)
+ assert.match(await p.locator('.cartTask').innerText(),/再試/)
+ await step('ginger');await check(1)
+ assert.ok(await p.locator('[data-cart=ginger]').isDisabled())
+ await change();await check(1)
+ assert.match(await p.locator('.cartTask').innerText(),/Pour warm water/)
+ await step('water');await check(2);await shot('stir')
+ await change();await check(2)
+ await tap('#close');assert.deepEqual(await contents(),initial)
+ await p.setViewportSize({width:1320,height:830})
+ await shot('room')
+ await desk();await finish()
+ await p.evaluate(()=>{
+  const original=Storage.prototype.setItem
+  Storage.prototype.setItem=function(k,v){
+   if(k.startsWith(keyname+slot+'-'))throw Error('Fixture read-only')
+   return original.call(this,k,v)
+  }
+ })
+ await step('pack')
+ await p.waitForSelector('#saveNote:visible')
+ assert.deepEqual(await contents(),initial)
+ await p.reload();await ready(p)
+ assert.deepEqual(await contents(),initial)
+ await desk();await finish()
+ const wrapped=[5,9,true,1,{1:'item:tea'}]
+ await shot('ready')
+ await p.locator('[data-cart=pack]').evaluate(b=>{window.oldSale=b})
+ await step('pack');await check(4);await shot('packed')
+ await p.evaluate(()=>{oldSale.click();oldSale.click()})
+ await change();await change();await check(4)
+ assert.deepEqual(await contents(),wrapped)
+ await p.reload();await ready(p);assert.deepEqual(await contents(),wrapped)
+ await desk()
+ await p.setViewportSize({width:568,height:320})
+ await finish()
+ assert.ok(await p.locator('[data-cart=pack]').isDisabled())
+ await change();await shot('full');await check(3)
+ assert.ok(await p.locator('[data-cart=sip]').evaluate(b=>{const r=b.getBoundingClientRect();return r.height>=42&&r.bottom<=innerHeight-6}))
+ await step('sip');await check(5)
+ const well=wrapped.slice();well[2]=false
+ assert.deepEqual(await contents(),well)
+ await p.reload();await ready(p);assert.deepEqual(await contents(),well)
+ await setup(p,{money:2,lang:'zh'},{items:{tea:3}})
+ await p.setViewportSize({width:390,height:844})
+ await desk();await finish()
+ await shot('short')
+ assert.match(await p.locator('.cartTask').innerText(),/還差 3/)
+ assert.ok(await p.locator('[data-cart=pack]').isDisabled())
+ assert.equal(await p.locator('[data-cart=sip]').count(),0)
+ assert.deepEqual(await contents(),[2,3,false,1,{1:'item:tea'}])
+ return 'Hospital walk, three steps, leave, lost write, one paid cup, cap, free rest, short balance'
+}

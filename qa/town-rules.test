@@ -1,0 +1,49 @@
+// Growing up: the level curve, old saves, damaged records and single rewards.
+const assert=require('node:assert/strict')
+module.exports=async page=>{
+ const curve=await page.evaluate(()=>[5,10,15,20,30].map(townRules.xpAt))
+ assert.deepEqual(curve,[90,315,665,1140,2465])
+ assert.deepEqual(await page.evaluate(()=>[1,4,5,10,15,20].map(townRules.jobSlots)),[0,0,1,2,3,6])
+ const fresh=await page.evaluate(()=>[town.level(),town.baby(),S.town.legacy])
+ assert.deepEqual(fresh,[1,true,false])
+ const old=await page.evaluate(()=>{
+  const life=()=>JSON.parse(JSON.stringify(S.life.drafts))
+  const strip=d=>{const c=JSON.parse(JSON.stringify(d));delete c.town;return c}
+  const base=strip(newProfile())
+  const early={...base,found:[0]}
+  const mid={...base,n:3,found:[0,1,2,3,4,5,6,7,8],jobs:{wins:{D01:1,D02:1,D03:1,P1:1},partial:{}},money:77}
+  const opened={...base,life:{drafts:life(),all:[],wear:null,roof:null,sales:[],paid:[],buys:[],floor:JSON.parse(JSON.stringify(S.life.floor)),tab:0},jobs:{wins:{},partial:{}},rides:{cards:{}}}
+  return [base,early,mid,opened].map(d=>{const s=migrateProfile(d);return [s.town.legacy,townRules.levelOf(townRules.earned(s)+s.town.bonus),s.town.jobs,s.town.badges,s.town.job,s.money]})
+ })
+ assert.deepEqual(old[0],[false,1,[],[],-1,30])
+ assert.deepEqual(old[1].slice(0,2),[true,5])
+ // Only opened in the old version, never played: still a new child.
+ assert.deepEqual(old[3],[false,1,[],[],-1,30])
+ assert.equal(old[2][0],true);assert.ok(old[2][1]>=5)
+ assert.deepEqual(old[2].slice(2),[[0,2],[2],2,77])
+ const bad=await page.evaluate(()=>[{v:2},{...townRules.blank(),bonus:-1},{...townRules.blank(),items:{gun:1}},{...townRules.blank(),items:{tea:10}},{...townRules.blank(),job:2}].map(c=>migrateProfile({...newProfile(),town:c})))
+ assert.deepEqual(bad,[null,null,null,null,null])
+ const pay=await page.evaluate(()=>{
+  const a=town.commit(c=>c.bonus+=8,6,'e1'),b=town.commit(c=>c.bonus+=8,6,'e1'),c=town.commit(null,-999)
+  return [a,b,c,S.money,S.town.bonus,S.receipts.length]
+ })
+ assert.deepEqual(pay,[true,false,false,36,8,1])
+ await page.reload();await page.waitForFunction(()=>typeof town==='object'&&S.town.bonus===8)
+ assert.equal(await page.evaluate(()=>town.commit(null,6,'e1')),false)
+ // Ledger unit only. The end-to-end tests create game events by pressing the real controls.
+ assert.equal(await page.evaluate(()=>{
+  const c=town.data()
+  for(let n=1;n<=175;n++)if(!town.commit(v=>v.kind++,0,'gift-seen:'+n))return false
+  return c.paid.includes('e1')&&c.kind===175
+ }),true)
+ await page.reload();await page.waitForFunction(()=>S.town.kind===175)
+ assert.deepEqual(await page.evaluate(()=>[town.commit(c=>c.bonus+=8,6,'e1'),S.money,S.town.bonus,S.receipts.length]),[false,36,8,1])
+ // The fourth place is new. Opening it leaves the first three untouched.
+ await page.locator('#help').click()
+ await page.locator('#actions button').first().click()
+ assert.equal(await page.locator('#profiles button').count(),4)
+ await page.locator('#profiles button').nth(3).click()
+ assert.deepEqual(await page.evaluate(()=>[slot,S.town.bonus,S.money]),[4,0,30])
+ await page.reload();await page.waitForFunction(()=>slot===4)
+ return 'ok'
+}

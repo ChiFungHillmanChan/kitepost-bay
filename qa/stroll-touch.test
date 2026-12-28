@@ -1,0 +1,60 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const wait=q=>p.waitForFunction(q,null,{timeout:6000})
+ const shot=id=>p.screenshot({path:'output/playwright/stroll-'+mode+'-'+id+'.png'})
+ const tap=q=>p.locator(q).tap({timeout:6300})
+ await wait(()=>$('daybreak').hidden)
+ const size=()=>p.evaluate(()=>Math.abs(world.project(S.x,0,S.z)[1]-world.project(S.x,2.4,S.z)[1]))
+ const start=await size()
+ assert.ok(!await p.evaluate(()=>S.stroll))
+ await p.keyboard.press('z')
+ await wait(()=>S.stroll)
+ await shot('sun')
+ assert.ok(await size()>start*1.74)
+ await p.reload();await wait(()=>$('daybreak').hidden)
+ assert.ok(await p.evaluate(()=>S.stroll))
+ await p.evaluate(()=>{S.audio=false;S.transitions=false;S.calm=true;travel(6);$('skip')?.click()})
+ await wait(()=>S.d===6&&$('landfall').hidden)
+ await p.evaluate(()=>{S.x=19;S.z=12.68;S.theta=.1;crew.join('y');crew.x=21.53;crew.z=12.95})
+ await wait(()=>crew.on&&world.project(S.x,0,S.z)[1]<innerHeight*.84)
+ await shot('friends')
+ await tap('[data-pin="hospital"]')
+ await wait(()=>S.room==='hospital'&&$('landfall').hidden)
+ await shot('inside')
+ await p.keyboard.press('?');await tap('#stroll');await tap('#close')
+ assert.equal(await p.evaluate(()=>S.stroll),false)
+ await p.keyboard.press('z')
+ const rows=[]
+ for(const [width,height] of [[1350,850],[320,568],[568,320],[393,852],[860,390]]){
+  await p.setViewportSize({width,height})
+  const marks=await p.evaluate(()=>{
+   const faults=[]
+   const see=(id,people)=>{
+    world.draw(7,false)
+    for(const person of people){
+     const foot=world.project(person.x,0,person.z),top=world.project(person.x,3,person.z)
+     const touch=world.pick(...foot)
+     if(foot[0]<9||foot[0]>innerWidth-9||top[1]<0||foot[1]>innerHeight-2)faults.push([id,foot,top])
+     if(Math.hypot(touch[0]-person.x,touch[1]-person.z)>.25)faults.push(['ray',id,foot,touch])
+    }
+   }
+   S.calm=true;S.stroll=true;S.textSize=150
+   for(const [d,r,x,z,u,v] of [[0,'',3,18,38,17],[2,'',19,17,19,25],[6,'',3,17,37,17],[6,'hospital',14,20,26,13],[9,fieldPaths[3].id,6,19,33,6],[14,'',20,27,19,12]]){
+    Object.assign(S,{d,room:r,x,z});refresh();world.resize()
+    Object.assign(crew,{x:u,z:v})
+    see([d,r],[S,crew])
+   }
+   return faults
+  })
+  rows.push(...marks)
+ }
+ assert.deepEqual(rows,[])
+ await p.evaluate(()=>{crew.leave();Object.assign(S,{d:0,room:'',x:20,z:18});refresh()})
+ await wait(()=>!crew.on&&S.d===0)
+ await p.keyboard.down('a');await wait(()=>S.x<18);await p.keyboard.up('a')
+ await p.keyboard.press('z')
+ assert.equal(await p.evaluate(()=>S.stroll),false)
+ return [mode,'both cameras, settings, key, saved, touch entry, P1 + P2 projection and picking']
+}
+

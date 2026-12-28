@@ -1,0 +1,28 @@
+// Jump between the same host cards for a controlled visual comparison.
+// No correctness inference is made from these captures alone.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const cases=[[0,0],[8,1],[13,1],[19,2],[24,4],[29,0],[34,2],[39,2],[44,2],[48,3]]
+ for(const [width,height,lang,size] of [[1350,875,'en',1],[320,568,'zh',1.5]]){
+  await p.setViewportSize({width,height})
+  for(const [id,step] of cases){
+   const {w,m}=await p.evaluate(([id,n,lang,size])=>{
+    S.lang=lang;S.audio=false;S.calm=true;S.textSize=size*100;refresh()
+    const tap=k=>document.querySelector('[data-club="'+k+'"]').click()
+    townLife.trails()
+    S.club.moves[id]=n
+    tap(clubGames.hosts[id]);tap(id)
+    if(travelTimer)$('skip').click()
+    for(let i=0;target&&i<900;i++)advance(.08)
+    if(!modal.open||!document.querySelector('.clubBoard'))throw Error('unreachable '+id)
+    return {w:modal.clientWidth,m:modal.scrollWidth}
+   },[id,step,lang,size])
+   assert.ok(w+2>=m,mode+' '+width+' '+id+' '+w+' '+m)
+   await p.screenshot({path:dir+'/trails-'+mode+'-'+width+'-'+id+'.png'})
+  }
+ }
+ return mode+' 20 host views'
+}

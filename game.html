@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#43ced1"><link rel="icon" href="data:,"><title>Kitepost Bay · 風箏灣</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:light;--plum:#403043;--paper:#fff9e9;--honey:#ffd35a;--line:#6b4234;--sea:#136a70;--lift:0 4px #764931,0 7px 0 #42253935}
+body{margin:0;position:fixed;inset:0;overflow:hidden;background:#4acede;color:var(--plum);font:600 16px/1.45 ui-rounded,'Avenir Next','Trebuchet MS',system-ui,'PingFang TC',sans-serif}
+button,select{color:inherit;background:var(--paper);border:2px solid #744935;border-radius:14px;font:inherit;font-weight:800;cursor:pointer;padding:8px 14px;box-shadow:0 2px 0 #865239;transition:filter .14s,transform .14s;line-height:1.23;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:4px solid #1969ee;outline-offset:3px}
+@media(hover:hover){button:enabled:hover{filter:brightness(1.06);transform:translateY(-2px)}}
+button:enabled:active{transform:translateY(2px);box-shadow:none}
+button:disabled{opacity:.59;cursor:auto}
+button.primary,button.selected{background:var(--honey);color:#43273d}
+svg{vertical-align:middle}
+p{margin:10px 0}
+h2,h3{line-height:1.15;margin:0}
+h3{font-size:17px}
+.row,.flex,.tool{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.note{font-size:14px;color:#735447;font-weight:650}
+.box{background:#ffedc6;border-radius:14px;padding:12px;margin:12px 0}
+#world,#pins,#hud,#flight{position:fixed;inset:0;width:100%;height:100%;user-select:none;touch-action:none}
+#world{cursor:crosshair}
+#pins,#hud{pointer-events:none}
+#hud button,#pins button{pointer-events:auto}
+#place,.tool,#task,#dock,#tip,#toasts,#saveNote{position:absolute}
+#place,.tool>button,#task,#dock{background:var(--paper);border:3px solid var(--line);box-shadow:var(--lift),inset 0 -4px #ffe4a9,inset 0 2px white}
+#place{top:21px;left:22px;display:flex;align-items:center;gap:10px;padding:7px 19px 8px 9px;border-radius:28px;text-align:left}
+#place strong{display:block;font-size:22px;font-weight:900;letter-spacing:-.9px}
+#place small{display:block;color:var(--sea);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.tool{right:22px;top:21px;gap:10px}
+.tool>button{height:50px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:50px;padding:6px;font-size:16px}
+#cash{padding:6px 16px 6px 9px;font-size:20px;font-weight:900}
+#task{left:22px;top:107px;display:flex;align-items:center;gap:11px;padding:11px 15px 13px 10px;border-radius:19px;text-align:left}
+#task small{color:#b04e2a;font-size:12px;display:block;text-transform:uppercase;letter-spacing:1.1px}
+#task strong{display:block;font-size:17px;font-weight:900;margin:2px 0}
+#task em{display:block;font-style:normal;font-size:13px;color:#326274}
+#task .chev{color:#995b39;font-size:26px}
+#dock{border-radius:29px;padding:7px 12px 9px;gap:4px;display:flex;align-items:center;left:50%;bottom:max(21px,env(safe-area-inset-bottom));transform:translateX(-50%)}
+#dock button{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;min-width:78px;padding:6px 8px;font-size:14px;background:transparent;border:0;box-shadow:none}
+#dock button:hover,#dock button:focus-visible{background:#ffe6a2}
+#dock i{font:800 12px/21px ui-rounded,sans-serif;color:white;background:#cb4b32;position:absolute;top:1px;right:8px;padding:0 5px;min-width:23px;border-radius:18px;border:1px solid #81351b}
+#tip,#toasts,#saveNote{left:50%;bottom:126px;transform:translateX(-50%);background:#24344bcf;color:#fffefa;border-radius:30px;padding:8px 17px;font-size:14px;font-weight:750;white-space:nowrap;transition:opacity .35s}
+#saveNote{bottom:auto;top:86px;background:#8f3d30}
+#toasts{bottom:auto;top:12%;max-width:min(89vw,500px);text-align:center;background:#342742f5;font-size:16px;opacity:0;white-space:normal;z-index:6;pointer-events:none;position:fixed}
+#pins button{position:absolute;left:0;top:0;translate:-50% -100%;white-space:nowrap;font-weight:900}
+#pins .person{padding:4px 12px 5px;background:#fffefa;border:2px solid var(--line);border-radius:18px;box-shadow:0 2px 0 #814a3b;font-size:14px}
+.person::before,.person::after{content:'';position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);border-top:8px solid var(--line);border-left:7px solid transparent;border-right:7px solid transparent}
+.person::after{bottom:-6px;border-top-color:#fffefa}
+#pins .main{background:#ffe66b}
+.person.main::after{border-top-color:#ffe66b}
+#pins button.find{padding:0;width:43px;height:45px;border:0;background:none;box-shadow:none;filter:drop-shadow(1px 3px 0 #4c312951);display:grid;place-items:center}
+#pins .find.goal svg{animation:float 2s ease-in-out infinite;filter:drop-shadow(0 0 4px #ffe148)}
+#pins .find.goal::before{content:'';position:absolute;inset:2px;border-radius:50%;background:#fff5bb9e;box-shadow:0 0 0 3px #fff7bc7d}
+#pins .find.gem::before{content:'';display:block;width:12px;height:12px;background:#a8f8ff;border:3px solid white;border-radius:3px;transform:rotate(45deg);box-shadow:1px 1px #328eaa}
+#pins .find.gem:hover::before{background:#ffc535}
+#pins .destination{position:absolute;translate:-50% -50%;border:3px solid white;border-radius:50%;width:35px;height:21px;background:#ffe96099;box-shadow:0 0 0 2px #ae6433}
+@keyframes float{50%{transform:translateY(-5px) rotate(-7deg)}}
+dialog{border:3px solid var(--line);border-radius:26px;background:var(--paper);box-shadow:0 7px #845134,0 19px 70px #28193152;color:var(--plum);padding:0;width:min(564px,94vw);max-height:min(89dvh,900px);overscroll-behavior:contain}
+dialog::backdrop{background:#1b304668;backdrop-filter:blur(3px)}
+dialog header{display:flex;align-items:center;justify-content:space-between;gap:9px;border-bottom:2px solid #e6b773;background:#ffe7af;padding:13px 17px 14px 21px;position:sticky;top:0;z-index:4}
+#title{font-size:23px;font-weight:900;letter-spacing:-.55px}
+#close{width:38px;height:38px;flex-shrink:0;line-height:1;border-radius:50%;padding:0 0 3px;font-size:25px}
+#body{padding:15px 21px 20px;overflow-wrap:anywhere}
+#actions{padding:0 21px 22px;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+#actions:empty{display:none}
+#body p:first-child{margin-top:0}
+.findlist{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.findlist button,.findlist .owned{display:flex;text-align:left;align-items:center;gap:12px;padding:11px;border-radius:13px;line-height:1.28}
+.findlist .owned{background:#d6f2de}
+.findlist small{display:block;font-weight:600;color:#72503e;margin-top:3px}
+.findlist b{margin-left:auto;color:var(--sea)}
+.big{font-size:30px}
+.mapcard{background:#eef3c1;text-align:left;min-height:133px;position:relative}
+.mapcard:nth-child(2){background:#cdeaa9}.mapcard:nth-child(3){background:#d2f2fa}.mapcard:nth-child(4){background:#ffe3c3}
+.mapcard .big{display:block;font-size:37px}
+.mapcard small{font-size:13px;display:block;margin:5px 0}
+#flight{background:linear-gradient(#88dcf8,#fff7c9);display:grid;place-items:center;text-align:center;z-index:7}
+#flight[hidden],[hidden]{display:none!important}
+#flight p{font-size:70px;animation:fly 2.6s linear forwards}
+@keyframes fly{from{transform:translateX(-55vw)}to{transform:translateX(55vw)}}
+#flight button{margin-top:18px}
+@media(max-width:840px),(max-height:620px){
+ #place{left:10px;top:11px;padding:5px 12px 6px 5px;gap:6px;border-radius:22px}#place strong{font-size:17px}#place small{font-size:10px}
+ #place svg{width:35px;height:35px}.tool{right:10px;top:11px;gap:5px}.tool>button{min-width:39px;height:41px;border-radius:18px;padding:4px;font-size:14px}
+ .tool svg{width:23px;height:23px}#cash{padding:2px 9px 3px 5px;font-size:16px;gap:3px}
+ #task{left:10px;top:78px;gap:6px;padding:7px 10px 8px 6px}#task strong{font-size:15px}#task em{font-size:12px}#task small{font-size:10px}#task svg{width:27px}
+ #dock{bottom:max(12px,env(safe-area-inset-bottom));padding:4px 5px 6px;gap:0;max-width:98vw;border-radius:20px}
+ #dock button{min-width:0;width:min(13.2vw,75px);font-size:clamp(10px,2.85vw,13px);padding:4px 0}#dock svg{height:30px;width:30px}
+ #tip{bottom:94px;font-size:12px;white-space:normal;text-align:center;width:max-content;max-width:89vw}
+ #pins .person{font-size:12px;padding:4px 8px}
+ #toasts{top:21%}
+}
+@media(max-width:490px),(max-height:470px){
+ body{font-size:15px}#body{padding:12px}#actions{padding:2px 12px 16px}#title{font-size:20px}dialog header{padding:10px 12px}
+ #place strong{display:none}#place small{font-size:12px;letter-spacing:0;text-transform:none}#place{border-radius:18px}
+ #task{top:72px}#task .chev{font-size:18px}#task svg{display:none}#task{padding-left:12px}#task strong{font-size:14px}
+ #dock i{right:0;line-height:17px;font-size:10px;min-width:18px}
+ .mapcard{padding:9px}.mapcard .big{font-size:26px}
+}
+@media(max-width:380px){#place svg{display:none}#place{padding:10px 6px}.tool{right:7px;gap:3px}.tool>button{min-width:35px}}
+@media(max-height:470px){#tip,#task small{display:none}#dock{bottom:6px}#dock button{padding:0}#dock svg{height:23px}#task{top:68px}#dock button{width:63px}#task em{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#self{position:absolute;translate:-50% -100%;filter:drop-shadow(0 2px 0 #553232);width:22px;height:18px;clip-path:polygon(0 0,100% 0,50% 100%);background:#fffefa}
+#self:before{content:"";position:absolute;inset:3px 5px 6px;background:#f26732;clip-path:inherit}
+@@STYLE@@
+</style></head>
+<body>
+<div id="daybreak" role="status" aria-live="polite">
+ <div class="morning">
+  <div class="bayLogo">Kitepost Bay<small>風 箏 灣</small></div>
+  <svg aria-hidden="true" viewBox="0 0 500 218" class="sailScene" fill="none" stroke="#59374a" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round">
+   <g stroke="none" fill="#fffcec">
+    <circle cx="290" cy="107" r="78" fill="#fff1a6"/>
+    <path d="M49 94a13 13 0 0 1 13-14 27 27 0 0 1 54-2 17 17 0 0 1 22 16zM355 53a13 13 0 0 1 10-14 24 24 0 0 1 45 2 15 15 0 0 1 17 12z"/>
+    <path d="M27 166Q59 93 111 144Q174 64 252 138Q328 68 363 126Q403 69 475 166Z" fill="#84c398"/>
+    <path d="M56 157q54-40 108-13l131-12q55-17 101 25z" fill="#58aca0"/>
+   </g>
+   <g transform="translate(130 148) rotate(-5)">
+    <path fill="#fff8df" d="M-25 6l9-89h32l9 89Z"/>
+    <path d="M-18 -69h36l2 18h-40zM-22 -31h44l2 18h-48Z" fill="#f26449" stroke="none"/>
+    <path fill="#ffcb3e" d="M-15-84v-24h30v24Z"/><path d="M-5-84v-24M5-84v-24"/>
+    <path d="M-23-108Q0-143 23-108Z" fill="#ef534f"/><circle cy="-127" r="4" fill="#ffcc36"/>
+    <path fill="#28659d" d="M-23-86h46v7h-46zM-8 6v-14q8-10 16 0V6"/>
+    <circle r="7" cy="-41" fill="#59dce0"/><path d="M-7-67h7" stroke="#ffd5a0"/>
+   </g>
+   <path fill="#87ce54" d="M45 162Q55 140 80 146C87 126 106 132 111 144Q155 123 178 151Q200 144 212 162Z"/>
+   <g stroke="#faffeb"><path d="M15 166H480M54 181h77m241 1h44m-270 15h58m103-4h35M21 189h11M429 197h21"/></g>
+   <g class="kiteFlight">
+    <path d="M278 93C272 126 223 101 213 136" stroke-width="3"/>
+    <path fill="#ffad30" d="M259 116l-8-18 19 9-20 8zM226 109l16 16-18 1 10-16Z" stroke-width="2"/>
+    <path d="M221 44l71-31 39 61-57 32Z" fill="#ffcd39"/><path d="M221 44l61 16-8 46ZM292 13l-10 47 49 14Z" fill="#f55f45"/><path d="M221 44l110 30M292 13l-18 93"/>
+    <path d="M246 40l28-12M303 43l9 15" stroke="#fff8df" stroke-width="6"/>
+   </g>
+   <g class="boatRock">
+    <path d="M304 152h108l-18 24h-73z" fill="#f76d42"/><path d="M323 164h68" stroke="#ffce46" stroke-width="6"/>
+    <path d="M353 151V72l41 69h-41M343 87l-29 54h29Z" fill="#fff9de"/>
+    <path d="M353 73l-25 5 25 8Z" fill="#f6614d"/><path d="M357 93l26 43h-13Z" stroke="none" fill="#48c6d9"/>
+   </g>
+   <path d="M79 33q7-5 13 3 3-9 12-8M176 75q8-6 14 2 2-9 11-8M404 84q6-6 10 0 5-8 10-6" stroke="#35577a" stroke-width="3"/>
+  </svg>
+  <div id="launchStatus">Loading · 載入中</div>
+ </div>
+</div>
+<div id="landfall" hidden aria-hidden="true"><div class="cloudBank"></div><div class="cloudBank"></div><div id="placeStamp"></div></div>
+<canvas id="world"></canvas><svg id="track"><polyline id="steps"/></svg><div id="pins"></div>
+<div id="stick" hidden><i></i></div>
+<div id="patrol" hidden></div><div id="hud"><button id="place"></button><div class="tool"><button id="me"></button><button id="cash"></button><button id="bayLife" aria-haspopup="dialog" aria-keyshortcuts="L"></button><button id="help"></button></div>
+<button id="task"></button><div id="expeditionDock"><button id="worldMap"></button><button id="crew"></button><button id="walkChoice" hidden></button></div><div id="duoTouch" hidden></div><button id="hint"></button><button id="roomExit" hidden></button><nav id="dock"></nav><div id="festivalBar" hidden></div><div id="tip"></div><button id="saveNote" hidden></button></div>
+<nav id="parkBar" hidden></nav><section id="rideHud" hidden></section>
+<div id="toasts" role="status" aria-live="polite"></div><div id="helloNote" role="status" aria-live="polite"></div>
+<dialog id="modal" aria-labelledby="title"><header><h2 id="title"></h2><button id="dialogSettings" aria-haspopup="dialog"></button><button id="close">×</button></header><div id="body"></div><div id="actions"></div></dialog>
+<dialog id="preferences" aria-labelledby="preferencesTitle">
+ <header><h2 id="preferencesTitle"></h2><button id="preferencesClose">×</button></header>
+ <div id="quickSettings" class="playerPreferences"></div>
+</dialog>
+<div id="flight" hidden></div><audio id="tune" loop data-track="Harbor" data-Canopy="data:audio/mpeg;base64,@@Canopy@@" data-Frost="data:audio/mpeg;base64,@@Frost@@" data-Lamps="data:audio/mpeg;base64,@@Lamps@@" data-Tides="data:audio/mpeg;base64,@@Tides@@" data-Maple="data:audio/mpeg;base64,@@Maple@@" data-Candy="data:audio/mpeg;base64,@@Candy@@" data-Bamboo="data:audio/mpeg;base64,@@Bamboo@@" data-Neon="data:audio/mpeg;base64,@@Neon@@" data-Patrol="data:audio/mpeg;base64,@@Patrol@@" data-Dream="data:audio/mpeg;base64,@@Dream@@" data-Promenade="data:audio/mpeg;base64,@@Promenade@@" data-Cloud="data:audio/mpeg;base64,@@Cloud@@" data-Captain="data:audio/mpeg;base64,@@Captain@@" src="data:audio/mpeg;base64,@@Harbor@@"></audio><audio id="got" src="data:audio/mpeg;base64,@@Got@@"></audio><audio id="openfx" data-clink="data:audio/wav;base64,@@IceClink@@" data-drum="data:audio/wav;base64,@@ParadeHit@@" data-block="data:audio/wav;base64,@@HollowTap@@" src="data:audio/mpeg;base64,@@Open@@"></audio>
+<audio id="step" src="data:audio/wav;base64,@@Step@@"></audio>
+<!-- @@LICENSE@@ -->
+<script>@@VENDOR@@</script>
+<script>
+const orders=@@ORDERS@@
+@@GAME@@
+</script></body></html>

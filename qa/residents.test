@@ -1,0 +1,37 @@
+// Render the same residents used in rooms, dialogue and postcards.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.setViewportSize({width:1600,height:640})
+ await p.evaluate(()=>{
+  S.calm=true
+  document.body.insertAdjacentHTML('beforeend','<div id="visitors" style="position:fixed;inset:0;z-index:222;background:#fff3e1;display:grid;grid-template-columns:repeat(5,320px)"></div>')
+ })
+ for(let turn of (mode==='3d'?[0,.33,1,2]:[0])){
+  const ranges=await p.evaluate(turn=>{
+   $('visitors').replaceChildren()
+   return hideaways.map(a=>{
+    const el=document.createElement('div')
+    $('visitors').append(el)
+    castView(el,{little:a.index},0,turn,'still')
+    const cv=el.firstChild,ctx=cv.getContext('2d')
+    cv.style='width:320px;height:320px;display:block;'+(world.is3d?'':'image-rendering:pixelated')
+    const data=ctx.getImageData(0,0,cv.width,cv.height).data
+    let x0=cv.width,y0=cv.height,x1=-1,y1=-1
+    for(let i=3;i<data.length;i+=4)if(data[i]>170){
+     const u=(i-3)/4,x=u%cv.width,y=u/cv.width|0
+     x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)
+    }
+    return [x0,y0,x1,y1,cv.width,cv.height]
+   })
+  },turn)
+  console.log(turn,ranges)
+  await p.screenshot({path:'output/playwright/neighbours-'+mode+'-'+turn+'.png'})
+  assert.equal(ranges.length,10)
+  for(const [x,y,u,v,w,h] of ranges){
+   assert.ok(x>0&&y>0&&u<w-1&&v<h-1,'cropped '+turn+' '+[x,y,u,v])
+   assert.ok(v-y>h*.5&&u-x>w*.23)
+  }
+ }
+ return mode
+}

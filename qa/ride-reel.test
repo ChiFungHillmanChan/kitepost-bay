@@ -1,0 +1,101 @@
+// The same passenger seen over the walkway, from the seat and returning.
+// Sample actual scene frames synchronously. No second drawing of the actor.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async (p,paired=false)=>{
+ const name=paired?'couple':'attraction'
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ await p.setViewportSize({width:1056,height:686})
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ await p.locator('#goclothes').click()
+ for(const key of ['slot5','item2','wear'])await p.locator('[data-fit="'+key+'"]').click()
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix'),stats={}
+ for(const [id,x,z,last] of [['wheel',26,11.5,8.49],['lantern',10,12.32,6.588],['boat',21,25,6.01],['coaster',10,16.8,7.262],['ship',30,16.8,4.77]]){
+  const {frames,data}=await p.evaluate(({id,x,z,last,paired})=>{
+   const src=$('world'),width=352,height=222
+   let t=prevTime,actor
+   const canvas=document.createElement('canvas')
+   canvas.width=width*6;canvas.height=height*5
+   const c=canvas.getContext('2d'),logs=[]
+   const old=posePassenger
+   posePassenger=(a,r,b)=>{actor=a;return old(a,r,b)}
+   const local=k=>{
+    const node=actor.joints[k],pt=node.position.clone()
+    node.getWorldPosition(pt);actor.parent.worldToLocal(pt)
+    return pt.toArray().map(v=>Math.round(v*1000)/1000)
+   }
+   try{
+    stop()
+    Object.assign(S,{room:'',d:2,x,z,pier:isPierRide(id),calm:false,stroll:false,audio:false,theta:Math.PI,transitions:false})
+    if(S.life.closet.worn!=='22222')throw Error('work outfit missing')
+    courierMotion.yaw=Math.PI
+    if(paired)crew.join('k')
+    refresh();world.resize()
+    if(paired){crew.x=x+(id==='coaster'||id==='lantern'?-1.72:1.72);crew.z=z;crew.theta=crew.motion.yaw=Math.PI}
+    for(let i=0;i<6;i++)world.draw(t+=.1,false)
+    midwayPlay.mount(id)
+    const r=activeRide
+    const toView=({x,y,z})=>world.is3d?world.project(x,y,z):[x,y]
+    const gallery=(row,col,b,time,wide=false)=>{
+     Object.assign(r,{board:b,time,wide,leaving:row===4})
+     if(row===4){r.dock=stationReturn(r);r.dock.progress=col===0?0:1}
+     if(id==='wheel'){r.sky=row===3?col%3:0}
+     if(col===0&&row>=2)for(let i=0;i<8;i++)world.draw(t+=.1,false)
+     world.draw(t+=.042,false)
+     const [mx,my]=toView(r.rider),[px,py]=toView(r.vehicle)
+     let detail
+     if(world.is3d){
+      detail={scale:actor.scale.x,hip:local('hips'),hand:local('handL'),other:local('handR'),foot:local('shoeL'),bag:local('pack')}
+     }
+     const ratio=src.width/innerWidth,u=col*width,v=row*height
+     let sx=0,sy=0,sw=src.width,sh=src.height
+     if(row===0||row===4){
+      sw*=.531;sh*=.531
+      sx=Math.min(src.width-sw,Math.max(0,mx*ratio-sw/2))
+      sy=Math.min(src.height-sh,Math.max(0,my*ratio-sh*.44))
+     }
+     c.drawImage(src,Math.floor(sx),Math.floor(sy),Math.round(sw),Math.round(sh),u,v,width,height)
+     c.fillStyle='#fff2bc';c.fillRect(u,v,width,2);c.fillRect(u,v,2,height)
+     const pos=[mx,my,px,py].map(v=>Math.round(v))
+     let inside=mx>0&&mx<innerWidth&&my>r.top&&my<innerHeight-r.bottom
+     if(paired){
+      if(!r.guest)throw Error('missing guest in '+id)
+      const [u,v]=toView(r.guest)
+      pos.push(Math.round(u),Math.round(v))
+      inside=inside&&u>0&&u<innerWidth&&v>r.top&&v<innerHeight-r.bottom&&(!world.is3d||r.together)
+     }
+     logs.push({row,col,time,b,pos,inside,...detail})
+    }
+    let peak=0,dip=0
+    for(let i=1;i<=1400;i++){
+     const t=i/100
+     if(coasterTrack(t).y>coasterTrack(peak).y)peak=t
+     if(t>peak&&t<11&&coasterTrack(t).y<coasterTrack(dip).y||dip<peak)dip=t
+    }
+    const stamps={
+     wheel:[.04,2.3,5.24,7.75,12.86,15.46],
+     lantern:[0,1.56,3.27,6.56,9.9,13.12],
+     boat:[0,1.65,3.22,5.09,7.65,9.98],
+     coaster:[peak-.097,peak,peak+.097,dip-.097,dip,dip+.097],
+     ship:[1.48,1.6,1.72,4.68,4.8,4.92]
+    }[id]
+    const b=[0,.16,.34,.55,.76,1]
+    for(let i=0;i<6;i++)gallery(0,i,b[i],0)
+    for(let i=0;i<6;i++)gallery(1,i,1,stamps[i])
+    for(let i=0;i<6;i++)gallery(2,i,1,stamps[i],true)
+    for(const [i,t] of (id==='coaster'?[0,.1,6.91,11.74,13.89,14]:[0,.45,1.6,3.17,3.2,3.23]).entries())gallery(3,i,1,t,i>=3)
+    for(const [i,a] of [1,.78,.59,.38,.23,.04].entries())gallery(4,i,a,last)
+    midwayPlay.end(r);world.draw(t+.1,false)
+    return {frames:canvas.toDataURL('image/png').split(',')[1],data:logs}
+   }finally{posePassenger=old}
+  },{id,x,z,last,paired})
+  fs.writeFileSync(dir+'/'+name+'-'+mode+'-'+id+'.png',Buffer.from(frames,'base64'))
+  stats[id]=data
+ }
+ fs.writeFileSync(dir+(paired?'/seatmates-':'/seats-')+mode+'.json',JSON.stringify(stats))
+ const report=Object.entries(stats).map(([id,frames])=>[id,new Set(frames.map(f=>f.scale)).size,frames.filter(f=>!f.inside).map(f=>[f.row,f.col,f.pos])])
+ console.log(JSON.stringify(report))
+ assert.ok(report.every(([,scale,off])=>scale===1&&!off.length))
+ return mode+' all five rides, both cameras, deck · seat · deck'
+}
+

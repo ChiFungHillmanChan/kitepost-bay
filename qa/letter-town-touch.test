@@ -1,0 +1,81 @@
+// Compare the actual public canvas (under the interface) with both
+// motion options, then tap the painted prop instead of its kite label.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=q=>p.locator(q).tap({timeout:9200})
+ const values=await p.evaluate(()=>{
+  S.audio=false;S.transitions=false;S.deliveries=Array(10).fill(3)
+  S.ribbon=7;S.lang='zh';S.textSize=100;S.detail=true
+  const cv=document.createElement('canvas'),pen=cv.getContext('2d',{willReadFrequently:true})
+  cv.width=cv.height=128
+  const differences=(a,b)=>{
+   let n=0
+   for(let i=0;i<a.length;i++)if(a[i]!==b[i])n++
+   return n
+  }
+  const frame=(x,z,t)=>{
+   world.draw(t,false)
+   const [u,v]=world.project(x,1.581,z)
+   const zoom=Math.abs(world.project(x+1,0,z)[0]-world.project(x,0,z)[0])
+   const w=$('world'),sx=w.width/innerWidth,sy=w.height/innerHeight
+   pen.clearRect(0,0,128,128)
+   pen.drawImage(w,(u-1.12*zoom)*sx,(v-1.288*zoom)*sy,zoom*2.24*sx,zoom*2.99*sy,0,0,128,128)
+   return new Uint32Array(pen.getImageData(0,0,128,128).data.buffer)
+  }
+  const points=[]
+  for(const w of farLands){
+   for(const r of [...w.rooms,null]){
+    Object.assign(S,{room:r?.id||'',d:w.d,x:20,z:20.4,theta:0,calm:false})
+    refresh()
+    const props=r?[venueProps(r)[4]]:streetStage.pair(w.d).map(p=>streetStage.place(p))
+    const active=props.map(({x,z})=>{
+     const a=frame(x,z,.01)
+     return Math.max(differences(a,frame(x,z,1.121)),differences(a,frame(x,z,2.134)))
+    })
+    S.calm=true;refresh()
+    for(const [i,{x,z}] of props.entries()){
+     const a=frame(x,z,.01),b=frame(x,z,2.783)
+     points.push([r?.id||w.id+'-'+i,active[i],differences(a,b)])
+    }
+   }
+  }
+  return points
+ })
+ console.log('50 installations',values.map(v=>v.join(':')).join(' '))
+ assert.deepEqual(values.filter(a=>a[1]<=5||a[2]!==0),[])
+ const coords=async (id,h)=>p.evaluate(([id,h])=>{
+  const m=markers.find(v=>v.o.id===id)
+  if(!m)throw Error(id+' has no marker')
+  const [x,y]=world.project(m.o.x,h,m.o.z)
+  const hit=document.elementFromPoint(x,y)
+  if(hit!==$('world'))throw Error('covered '+id+' '+[x,y,hit?.tagName,hit?.dataset.pin])
+  return [x,y]
+ },[id,h])
+ const step=async tag=>p.screenshot({path:dir+'/memories-'+mode+'-'+tag+'.png'})
+ await p.evaluate(()=>{S.d=6;S.room='hospital';S.x=20;S.z=20;refresh()})
+ await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+ await step('ward')
+ await p.touchscreen.tap(...await coords('parcel',1.442))
+ await p.waitForSelector('#letterView',{timeout:9600})
+ assert.equal(await p.evaluate(()=>[S.room,S.ribbon,S.money,S.receipts.length].join()),'hospital,7,30,0')
+ await tap('#close')
+ await tap('#roomExit')
+ await p.waitForFunction(()=>!S.room&&markers.find(m=>m.o.id==='play-1')?.b?.isConnected===true)
+ await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+ await p.touchscreen.tap(...await coords('play-1',1.28))
+ await p.waitForSelector('#streetPlay',{timeout:12500})
+ assert.ok(await p.evaluate(()=>Math.abs(S.x-streetStage.place(playScripts[1]).x)>2.12),'courier clear of picture frame')
+ await p.locator('#actions button').filter({hasText:'心意卡'}).tap()
+ assert.ok((await p.locator('#title').innerText()).includes('河畔畫室'))
+ await step('gallery')
+ await p.keyboard.press('Escape')
+ await p.waitForFunction(()=>!modal.open)
+ await p.evaluate(()=>{S.calm=false;S.islandSky=2;refresh();save()})
+ await p.reload()
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ await step('night')
+ return [mode,values.length,'animated, calm still, bedside touch, stage touch, reload at night']
+}

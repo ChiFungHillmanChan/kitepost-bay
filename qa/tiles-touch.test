@@ -1,0 +1,60 @@
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const view=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const dest=(process.env.KITEPOST_SEQUENCE||'output/playwright')+'/nudge-'+view+'-'
+ const tap=s=>p.locator(s).tap({timeout:6100})
+ const floor=()=>p.evaluate(()=>S.life.floor)
+ const shot=async id=>{
+  const sample=await p.evaluate(()=>{
+   const b=Array.from($('nudgeRow').querySelectorAll('button'),el=>{
+    const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.top+r.height/2
+    return [r.width,r.height,el.contains(document.elementFromPoint(x,y))]
+   })
+   return {width:modal.scrollWidth-modal.clientWidth,buttons:b}
+  })
+  await p.screenshot({path:dest+id+'.png'})
+  assert.ok(sample.width<=1,JSON.stringify(sample))
+  assert.ok(sample.buttons.every(([w,h])=>w>=44&&h>=44),id)
+  return sample
+ }
+ const shift=d=>tap('[data-nudge="'+d+'"]')
+ const pos=()=>p.locator('#tileRead').innerText()
+ await tap('#help');await tap('#size button:last-child');await tap('#close')
+ await p.setViewportSize({width:320,height:568})
+ await tap('#gohome')
+ const before=await floor()
+ await tap('[data-furniture=s]');await tap('#moveFind')
+ assert.equal(await pos(),'B1')
+ await shift(-1)
+ assert.equal(await pos(),'A1')
+ assert.ok(await p.locator('#moveSet').isDisabled())
+ assert.equal(await p.locator('[data-nudge="-1"]').getAttribute('aria-disabled'),'true')
+ await shot('edge')
+ await shift(1);await shift(8);assert.equal(await pos(),'B2')
+ await shift(8);await shift(8);assert.equal(await pos(),'B4')
+ assert.ok(await p.locator('#moveSet').isDisabled())
+ assert.match(await p.locator('#floorHelp').innerText(),/share/)
+ await shot('stool')
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await pos(),'B4')
+ await shift(-8);await shift(1);assert.equal(await pos(),'C3')
+ await shot('move')
+ for(const [width,height] of [[568,320],[844,390],[390,844],[1024,768],[1350,850]]){
+  await p.setViewportSize({width,height})
+  await shift(-1);await shift(1)
+  assert.equal(await pos(),'C3')
+  const hit=await shot(width)
+  assert.ok(hit.buttons.every(b=>b[2]),JSON.stringify([width,hit]))
+ }
+ await tap('#moveRotate');await tap('#moveSet')
+ const saved=await floor()
+ assert.deepEqual(saved,[...before,{id:'s',i:18,r:1}])
+ await p.reload()
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ assert.deepEqual(await floor(),saved)
+ await tap('#gohome');await tap('#moveUndo')
+ assert.deepEqual(await floor(),before)
+ return {view,placed:saved.at(-1),sizes:6}
+}
+

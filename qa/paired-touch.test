@@ -1,0 +1,37 @@
+// One tap, one movement. WebKit may follow pointerup with a synthetic
+// MouseEvent. Firefox and Chrome don't always target the same element.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const press=selector=>p.locator(selector).tap({timeout:7000})
+ await p.evaluate(()=>{
+  S.calm=true;S.transitions=false;S.audio=false
+  crew.join('n');travel(7);$('skip')?.click();teaParty(1)
+  window.handLog=[]
+  const events=['pointerdown','gotpointercapture','pointerup','pointercancel','lostpointercapture','click','mousedown','mouseup','touchend']
+  for(const e of events)document.addEventListener(e,ev=>{
+   handLog.push([e,ev.pointerType,ev.pointerId,ev.detail,ev.sourceCapabilities?.firesTouchEvents,ev.target.localName,ev.target.id,ev.target.closest('button')?.dataset.offer,document.querySelector('[data-offer="1"]')?.getAttribute('aria-pressed')].join(','))
+  },true)
+ })
+ const ready=[]
+ for(let i=0;i<4;i++){
+  await press('[data-offer="1"]')
+  ready.push(await p.locator('[data-offer="1"]').getAttribute('aria-pressed'))
+ }
+ console.log((await p.evaluate(()=>handLog)).join('\n'))
+ assert.deepEqual(ready,['true','false','true','false'])
+ const cup=p.locator('[data-offer="1"]')
+ await press('[data-offer="1"]')
+ await cup.click()
+ assert.equal(await cup.getAttribute('aria-pressed'),'false','a real mouse click')
+ await press('[data-offer="1"]')
+ await cup.focus()
+ await p.keyboard.press('Enter')
+ assert.equal(await cup.getAttribute('aria-pressed'),'false','a real keyboard press')
+ await p.evaluate(()=>{closePanel();travel(6);$('skip')?.click();seaMail.desk();$('actions').lastChild.click()})
+ for(const [key,cell] of [[1,15],[1,16],[2,9],[2,2],[0,1],[1,2]]){
+  await press('[data-steer="'+key+'"]')
+  assert.equal(+(await p.locator('#seaRun').getAttribute('data-place')),cell)
+ }
+ return mode
+}

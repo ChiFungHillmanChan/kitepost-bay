@@ -1,0 +1,79 @@
+// Portrait, landscape and large print in the two wardrobes and the studio.
+// Real taps into the drawn room and a real line across a translated page.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const path=(process.env.KITEPOST_SEQUENCE||'output/playwright')+'/frame-'+mode+'-'
+ const fit=k=>'[data-fit="'+k+'"]'
+ const tap=sel=>p.locator(sel).tap({timeout:4400})
+ const choose=name=>p.getByRole('button',{name,exact:true}).tap({timeout:4900})
+ const portrait=()=>p.setViewportSize({width:320,height:568})
+ const landscape=()=>p.setViewportSize({width:844,height:390})
+ const lang=()=>changeLanguage(p,'dialog','tap')
+ const issues=[]
+ let taps=0
+ const photo=async label=>{
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+  const details=await p.evaluate(()=>{
+   const r=modal.getBoundingClientRect()
+   const bad=[...modal.querySelectorAll('button:not([hidden]),select')].filter(b=>b.clientWidth&&b.clientHeight&&
+     (b.scrollWidth>b.clientWidth+2&&b.nodeName!=='SELECT'||b.scrollHeight>b.clientHeight+3)).map(b=>b.id||b.innerText)
+   return [r.width,r.height,modal.scrollWidth-modal.clientWidth,bad]
+  })
+  if(details[2]>1||details[3].length)issues.push([label,details])
+  await p.screenshot({path:path+label+'.png'})
+  if(label==='seat-en')assert.ok(await p.locator('.rackPoses').evaluate(el=>el.offsetHeight<49),'One line leaving space for controls')
+  ++taps
+ }
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ await p.evaluate(()=>{S.textSize=150;S.calm=true;S.audio=false;S.transitions=false;save();hud()})
+ await portrait()
+ await tap('#me')
+ const figure=()=>p.locator('#rackModel canvas').evaluate(el=>el.toDataURL())
+ const before=await figure()
+ await tap(fit('seat'));const seat=await figure()
+ assert.notEqual(before,seat)
+ await tap(fit('right'));await tap(fit('right'))
+ const back=await figure()
+ assert.notEqual(seat,back)
+ await photo('seat-en')
+ await lang();assert.equal(await figure(),back)
+ await photo('seat-zh')
+ await landscape();await tap(fit('left'));await photo('seat-wide')
+ await tap(fit('seat'));await tap(fit('roles'))
+ await portrait()
+ await tap('#seatRole');await tap('#turnRole');await tap('#turnRole')
+ await photo('islands')
+ await lang()
+ assert.equal(await p.locator('#seatRole').getAttribute('aria-pressed'),'true')
+ await tap('#turnRole')
+ await landscape();await photo('islands-wide')
+ await tap('#close');await portrait()
+ await tap('#gostudio')
+ await choose('Line');await tap('#lifecv')
+ await photo('studio')
+ await choose('Try your pattern');await choose('Cottage')
+ await photo('cottage')
+ await choose('Copy pattern');await photo('copy')
+ await choose('Cancel');await choose('Back')
+ assert.match(await p.locator('#lifeguide').innerText(),/end point/)
+ await lang();await photo('studio-zh')
+ await choose('直線')
+ await landscape()
+ await choose('試試你的圖案');await choose('向右轉 ↷');await photo('turned')
+ await choose('返回');await choose('白帆');await choose('儲存作品')
+ await choose('出售副本')
+ await portrait();await photo('sale-zh')
+ await lang();await photo('sale')
+ await choose('Sell for 9 Shells');await photo('receipt')
+ await choose('Done');await tap('#gohome')
+ await choose('Table');await tap('[data-tile="24"]')
+ await photo('overlap')
+ await lang();await photo('overlap-zh')
+ await choose('尋找空位');await choose('放在這裏')
+ await landscape();await photo('room')
+ assert.deepEqual(await p.evaluate(()=>[S.life.floor.length,S.money,S.receipts.length,S.life.sales[0].copy.id]),[4,39,1,1])
+ assert.deepEqual(issues,[])
+ return {mode,taps}
+}

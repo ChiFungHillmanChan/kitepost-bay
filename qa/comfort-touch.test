@@ -1,0 +1,108 @@
+// Layout and actionable hit centres in both translations. This is a synthetic
+// geometry sweep. Independent journeys exercise the real input paths.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const shot=async key=>{
+  await p.evaluate(()=>new Promise(d=>requestAnimationFrame(()=>requestAnimationFrame(()=>d()))))
+  await p.screenshot({path:dir+'/read-'+tag+'-'+key+'.png',animations:'disabled'})
+ }
+ const names=await p.evaluate(()=>{
+  townLife.garden();closePanel()
+  Object.assign(S,{audio:false,transitions:false,calm:true,found:finds.map(f=>f.i),n:12,festival:{color:'#fa614e'},tickets:{0:1,1:2,2:3},excursions:[3,3]})
+  Object.assign(S.club,{words:[0,1,2,3],food:[3,4,5],beds:[2,4,9],pet:2,full:3})
+  S.islandWear='262626262626'
+  S.life.all=[{...S.life.drafts[0],id:1,p:Array.from({length:64},(_,i)=>i%4===0?3:i%7)}]
+  crew.join('A')
+  refresh()
+  const tap=id=>{
+   const el=document.querySelector(id);if(!el||el.disabled)throw Error('No '+id)
+   el.click()
+  }
+  const pages={
+   settings:help,manual:()=>{help();$('instructions').open=true},
+   users:profiles,bag,journal,atlas:bayAtlas,voyage:()=>worldChart(15),gate:()=>gateDesk(5,true),
+   stamps:travelAlbum,party:crew.menu,check:townLife.passport,supper:townLife.supper,
+   stall:townLife.stall,confirm:()=>{townLife.stall();tap('[data-club="2"]')},
+   words:townLife.words,garden:townLife.garden,dew:townLife.pet,club:townLife.open,
+   studio,market,room:home,face:avatarEditor,clothes:wardrobe,islands:()=>islandRack(),
+   chart:islandNotes.book,passport:portBook.book,tea:dayPlans.book,sky:skyRescue.book,
+   jobs:careers,job:()=>{careers();tap('[data-ac=desk2]');tap('[data-ac=D03]')},
+   music:musicBox,kiteDay:()=>{const r=S.room;S.room='post';try{kitePicnic.open()}finally{S.room=r}},festival:celebrate,
+   ...Object.fromEntries(orders.map((q,i)=>[q.id,()=>solve(i,true)]))
+  }
+  const focusable='button:enabled,select,input:not([type="hidden"]),summary,canvas[tabindex="0"],a[href]'
+  const path=b=>b.id||[...b.attributes].find(o=>o.name.startsWith('data-'))?.value||b.getAttribute('aria-label')||b.innerText?.slice(0,25)
+  function measure(){
+   const d=modal.getBoundingClientRect(),buttons=[...modal.querySelectorAll(focusable)]
+   const off=[],hidden=[],untitled=[],narrow=[],thin=[],over=[]
+   if(!modal.open)throw Error('Missing page')
+   if(d.x<-.5||d.y<-.5||d.right>innerWidth+.5||d.bottom>innerHeight+.5)off.push('dialog')
+   const wrap=modal.scrollWidth-modal.clientWidth
+   let total=0
+   for(const b of buttons){
+    if(!b.getClientRects().length||b.closest('[inert]')||b.disabled)continue
+    if(b.closest('details:not([open])')&&b.tagName!=='SUMMARY')continue
+    const r=b.getBoundingClientRect()
+    const label=path(b)
+    if(r.width<1||r.height<1)continue
+    total++
+    if(b.tagName==='BUTTON'&&!b.innerText?.trim()&&!b.title&&!b.getAttribute('aria-label')&&!b.getAttribute('aria-labelledby')&&!b.querySelector('img[alt],svg title'))untitled.push(label)
+    const info=[label,Math.round(r.width),Math.round(r.height)]
+    if(Math.min(r.width,r.height)<30)narrow.push(info)
+    if(Math.min(r.width,r.height)<41.5)thin.push(info)
+    if(b.tagName==='BUTTON'&&b.scrollWidth>b.clientWidth+3)over.push([...info,b.scrollWidth-b.clientWidth])
+    if(r.height>d.height-6)continue
+    b.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
+    const u=b.getBoundingClientRect(),x=u.x+u.width/2,y=u.y+u.height/2
+    const at=document.elementFromPoint(x,y)
+    if(!b.contains(at))hidden.push([...info,Math.round(x),Math.round(y),at?.id||at?.tagName])
+    if(u.right<d.x||u.x>d.right)off.push(label)
+   }
+   modal.scrollTop=0
+   return {wrap,total,off,hidden,untitled,narrow,thin,over}
+  }
+  window.kbRead={pages,measure}
+  return Object.keys(pages)
+ })
+ const findings=[],examples=new Set()
+ const sizes=[[320,568],[390,844],[844,390],[1024,768],[1350,850]]
+ const every=['manual','room','Q04','Q07','Q12','confirm','job','festival','face','sky','tea','atlas']
+ const selected=process.env.KITEPOST_LAYOUT||''
+ for(const [width,height] of sizes){
+  await p.setViewportSize({width,height})
+  for(const lang of ['en','zh'])for(const scale of [100,125,150]){
+   if(selected&&scale!==150)continue
+   await p.evaluate(({lang,scale})=>{if(modal.open)closePanel();S.lang=lang;S.textSize=scale;hud()},{lang,scale})
+   for(const id of names){
+    if(selected&&selected!=='quick'&&!selected.split(',').includes(id))continue
+    const key=[width,lang,scale,id].join('-')
+    try{
+     const sample=await p.evaluate(id=>{
+      if(modal.open){modal.close();readingPlace.reset()}
+      window.kbRead.pages[id]()
+      return window.kbRead.measure()
+     },id)
+     findings.push({key,id,...sample})
+     if((sample.wrap>1||sample.hidden.length||sample.off.length||sample.untitled.length||sample.over.length)&&!examples.has(id)){
+      examples.add(id);await shot(key+'-look')
+     }
+     if(scale===150&&every.includes(id)&&(lang===(width===390||width===1024?'en':'zh')))await shot(key)
+    }catch(e){console.log('page',key);throw e}
+   }
+  }
+  console.log('checked',width,findings.length)
+ }
+ const stats={pages:findings.length,controls:findings.reduce((n,v)=>n+v.total,0)}
+ for(const k of ['off','hidden','untitled','narrow','thin','over','wrap']){
+  const bad=findings.filter(v=>k==='wrap'?v.wrap>1:v[k].length)
+  stats[k]=[bad.length,[...new Set(bad.map(e=>e.id))].join(',')]
+ }
+ fs.writeFileSync(dir+'/comfort-'+tag+'.json',JSON.stringify({stats,findings}))
+ console.log(stats)
+ for(const k of ['wrap','off','hidden','untitled'])assert.equal(stats[k][0],0,k)
+ return {tag,...stats}
+}
+

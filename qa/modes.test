@@ -1,0 +1,26 @@
+module.exports = async page=>{
+ const errors=[],log=[]
+ page.on('pageerror',e=>errors.push(String(e)))
+ const c=s=>page.locator(s).click({timeout:2000})
+ const name=s=>page.getByRole('button',{name:s,exact:true}).click({timeout:2000})
+ try{
+ await c('#help');await name('Pixel view')
+ await c('[data-pin="I01"]')
+ await page.locator("#reveal").click({timeout:11000})
+ await page.waitForSelector("#modal",{state:"hidden"})
+ await page.waitForFunction(()=>S.found.length===1)
+ await page.reload()
+ log.push(await page.evaluate(()=>[mode,S.found.length,world.is3d||false]))
+ await c('#help');await name('3D view')
+ await c('[data-pin="I03"]')
+ await page.locator("#reveal").click({timeout:11000})
+ await page.waitForSelector("#modal",{state:"hidden"})
+ await page.waitForFunction(()=>S.found.length===2)
+ await c('#gostudio');await name('House');await name('Star');await name('Save design');await name('Apply');await c('#close')
+ await c('#gostudio');await name('Wear');await name('Sail');await name('Save design');await name('Wear');await c('#close')
+ await page.reload()
+ log.push(await page.evaluate(()=>[mode,S.found.length,world.is3d,S.life.roof,S.life.wear,S.life.all.length]))
+ await page.screenshot({path:'output/playwright/styled.png'})
+ return [log,errors]
+ }catch(e){return [log,errors,String(e).slice(0,430),await page.evaluate(()=>$('modal').innerText.slice(0,380))]}
+}

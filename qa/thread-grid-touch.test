@@ -1,0 +1,122 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const {mode,prepare,move,tap,shot,resize,score,change,measure}=await require('./counter-trip.cjs')(p)
+ const images={
+  gallery:['10001','11111','10101','01110','00100'],
+  camp:['00100','01110','11111','00100','01110'],
+  loom:['01100','11000','11001','11111','01110']
+ }
+ const rooms=Object.keys(images)
+ const test=tag=>p.screenshot({path:(process.env.KITEPOST_SEQUENCE||'output/playwright')+'/fibre-'+mode+'-'+tag+'.png'})
+ const report=()=>p.evaluate(()=>[S.wallThreads,S.stamps,S.money,S.receipts.length])
+ const grid=()=>p.locator('.portTiles button').evaluateAll(xs=>xs.map(b=>+(b.getAttribute('aria-pressed')==='true')).join(''))
+ const problems=[]
+ const layout=async tag=>{
+  const s=await measure()
+  if(s.miss.length||s.overflow.length||s.min<43)problems.push([tag,s.miss.length,s.overflow,s.min])
+ }
+ for(const [w,h] of [[320,568],[390,844],[568,320],[844,390],[810,1080],[1350,850]]){
+  await resize(w,h);await prepare('gallery')
+  await layout(w)
+  await move(0);await move(1)
+  assert.equal(await grid(),'11'+'0'.repeat(23))
+  assert.match(await p.locator('.gameNote').innerText(),/erase/)
+  await move('tone2')
+  await layout(w+'-dye')
+  await change()
+  await tap('#actions .primary')
+  await layout(w+'-help')
+  await shot('grid-'+w)
+  const visible=await p.evaluate(()=>{
+   const base=modal.querySelector('header').getBoundingClientRect()
+   const line=modal.querySelector('.portBrief').getBoundingClientRect()
+   const bottom=$('actions').lastChild.getBoundingClientRect().bottom
+   return [Math.round(line.top-base.bottom),Math.round(modal.getBoundingClientRect().bottom-bottom)]
+  })
+  if(visible.some(v=>v< -1))problems.push([w,'cropped',visible])
+  await move(1)
+  assert.equal(await p.locator('.portTiles .suggest').count(),13)
+  await tap('#close')
+ }
+ await resize(1350,850);await prepare('gallery','en',true,false)
+ const center=n=>p.locator('[data-play="'+n+'"]').boundingBox().then(b=>[b.x+b.width/2,b.y+b.height/2])
+ const drag=async(i,j)=>{
+  await p.mouse.move(...await center(i));await p.mouse.down()
+  await p.mouse.move(...await center(j),{steps:4});await p.mouse.up()
+ }
+ await drag(5,9)
+ assert.equal((await grid()).slice(5,10),'11111')
+ await drag(9,5)
+ assert.equal((await grid()).slice(5,10),'00000')
+ await tap('#close')
+ for(const [i,id] of rooms.entries()){
+  await prepare(id,'en',true,false)
+  await move('tone'+(i===0?2:i))
+  const sample=images[id].join('')
+  for(let n=0;n<25;n++)if(sample[n]==='1')await move(n)
+  await p.waitForSelector('#sendThread')
+  assert.ok(await p.locator('#hangThread').isDisabled())
+  await test(id)
+  await tap('#close')
+ }
+ const expected=[[2,1,2],rooms,30,0]
+ assert.deepEqual(await report(),expected)
+ await p.reload();await p.waitForFunction(()=>prevTime&&$('daybreak').hidden)
+ assert.deepEqual(await report(),expected)
+ const safe=await p.evaluate(()=>[[2,2],[3,0,0],['a',1,2],[1,null,1],[],null,'a',[0,-1,0],[undefined,1,2]].every(wallThreads=>!migrateProfile({...S,wallThreads}))&&!!migrateProfile(S)&&!migrateProfile({...S,stamps:[]}))
+ assert.ok(safe)
+ await p.evaluate(()=>modelShelf(venues.gallery))
+ await tap('#tapestryLink');await tap('[data-tone="1"]')
+ assert.deepEqual(await report(),expected,'preview')
+ await change();assert.equal(await p.locator('.dyed').getAttribute('data-tone'),'1')
+ await change()
+ const old=await p.locator('#hangThread').evaluateHandle(e=>e)
+ await tap('#hangThread')
+ await old.evaluate(b=>b.onclick())
+ expected[0][0]=1
+ assert.deepEqual(await report(),expected)
+ const draft=()=>p.evaluate(()=>S.life.drafts[1].p)
+ const original=await draft()
+ await tap('#sendThread')
+ for(let i=0;i<3;i++)await tap('[data-thread="'+i+'"]')
+ await tap('[data-thread="1"]')
+ await test('transfer')
+ await change();await change()
+ await tap('#actions .primary')
+ const copied=await draft(),parts=images.gallery.join('').split('').map(c=>+c?9:10)
+ assert.equal(copied.length,64)
+ for(let j=0;j<25;j++)assert.equal(copied[9+j%5+8*(j/5|0)],parts[j],'5x5 into 8x8 #'+j)
+ await p.getByRole('button',{name:'Undo',exact:true}).tap()
+ assert.deepEqual(await draft(),original)
+ await tap('#close')
+ const switched=await p.evaluate(()=>{
+  modelShelf(venues.camp);$('tapestryLink').click()
+  document.querySelector('[data-tone="0"]').click()
+  const stale=$('hangThread').onclick,link=$('sendThread')
+  profiles();$('profiles').children[1].click()
+  const rev=generation
+  stale();link.click()
+  const ok=!S.wallThreads&&slot===2&&!$('threadDesk')?.isConnected&&rev===generation
+  profiles();$('profiles').children[0].click()
+  return ok&&slot===1&&!!S.wallThreads
+ })
+ assert.ok(switched,'separate slot')
+ assert.deepEqual(await report(),expected)
+ await p.evaluate(()=>modelShelf(venues.loom));await tap('#tapestryLink');await tap('[data-tone="0"]')
+ const fail=await p.evaluate(async()=>{
+  const st=Storage.prototype,old=st.setItem
+  st.setItem=function(k,v){
+   if(k.startsWith(keyname+slot+'-'))throw Error('test could not write')
+   return old.call(this,k,v)
+  }
+  try{$('hangThread').click();await Promise.resolve()}
+  finally{st.setItem=old}
+  return !canSave&&!$('saveNote').hidden&&!modal.open
+ })
+ assert.ok(fail,'warn')
+ assert.deepEqual(await report(),expected)
+ await p.reload();await p.waitForFunction(()=>prevTime&&$('daybreak').hidden)
+ assert.deepEqual(await report(),expected)
+ console.log(JSON.stringify(problems));assert.deepEqual(problems,[])
+ return [mode,'3 handmade designs, six sizes, drag, erase, placement, studio, undo and failed-save recovery']
+}

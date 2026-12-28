@@ -1,0 +1,88 @@
+// Inspect every model as actually presented. Verify all three variants fit,
+// the displayed selection matches the real room and the original is unmodified.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const result=await p.evaluate(async()=>{
+  const before=JSON.stringify(S)
+  const pics=new Set(),edges=[],borders=[],ink=[],problems=[]
+  const scratch=document.createElement('canvas')
+  scratch.width=9*134;scratch.height=10*134
+  const g=scratch.getContext('2d')
+  g.fillStyle='#fff4d9';g.fillRect(0,0,scratch.width,scratch.height)
+  for(const a of hideaways){
+   const row=document.createElement('div')
+   row.innerHTML=a.props.map((_,i)=>[1,2,3].map(v=>decorPrint(a,i,v)).join('')).join('')
+   const tiles=Array.from(row.children)
+   for(const [j,b] of tiles.entries()){
+    const i=Math.floor(j/3),v=j%3+1,k=[a.id,i,v].join('/')
+    await b.decode()
+    const cv=document.createElement('canvas')
+    cv.width=cv.height=320
+    const ctx=cv.getContext('2d',{willReadFrequently:true})
+    portPixels(ctx,beyond(a.d),null,160,236,{swatch:{a,i,v}})
+    const data=ctx.getImageData(0,0,320,320).data
+    let margin=999,pigment=0
+    for(let y=0;y<320;y++)for(let x=0;x<320;x++)if(data[4*(x+y*320)+3]){
+     margin=Math.min(margin,x,y,319-x,319-y);pigment++
+    }
+    if(margin<3||pigment<900)problems.push([k,margin,pigment])
+    edges.push(margin);ink.push(pigment)
+    cv.width=cv.height=206
+    ctx.drawImage(b,0,0)
+    const px=ctx.getImageData(0,0,206,206).data
+    let border=999
+    for(let i=3;i<px.length;i+=4)if(px[i]>50){
+     const y=Math.floor(i/(4*206)),x=(i>>2)%206
+     border=Math.min(border,x,y,205-x,205-y)
+    }
+    if(border<3||border>50)problems.push([k,border])
+    borders.push(border)
+    if(pics.has(b.src))problems.push([k,'repeated'])
+    pics.add(b.src)
+    g.drawImage(b,4+134*j,a.index*134+4,126,126)
+   }
+  }
+  if(before!==JSON.stringify(S))throw Error('catalogue modified room')
+  return {pics:pics.size,margin:Math.min(...edges),ink:Math.min(...ink),border:Math.min(...borders),problems,sheet:scratch.toDataURL().split(',')[1]}
+ })
+ fs.writeFileSync(dir+'/decor-'+tag+'-all.png',Buffer.from(result.sheet,'base64'));delete result.sheet
+ console.log(result)
+ await p.evaluate(()=>{Object.assign(S,{audio:false,calm:true,transitions:false})})
+ let checked=0
+ for(const [width,height,lang] of [[1350,850,'zh'],[320,568,'en'],[844,390,'zh'],[435,618,'en']]){
+  await p.setViewportSize({width,height})
+  for(let j=0;j<10;j++){
+   const info=await p.evaluate(({j,lang})=>{
+    closePanel()
+    const a=hideaways[j],issues=[]
+    Object.assign(S,{textSize:150,room:a.id,d:a.d,x:20,z:20,lang})
+    refresh()
+    const check=()=>{
+     for(const e of [modal,$('body'),...modal.querySelectorAll('button,.wishList,.pickDecor')]){
+      if(e.clientWidth&&e.scrollWidth>e.clientWidth+1)issues.push([a.id,e.id||e.textContent.slice(0,20),e.scrollWidth,e.clientWidth])
+     }
+    }
+    roomWishes(a)
+    check()
+    const images=Array.from($('body').querySelectorAll('.wishList .decorPrint'),b=>b.src)
+    for(const i of [2,0,1]){
+     chooseDecor(a,i)
+     const tile=modal.querySelector('.pickDecor button[aria-pressed="true"]')
+     if(!tile||tile.querySelector('img')?.src!==images[i]||Number(tile.dataset.finish)!==a.props[i].wish%3+1)issues.push([a.id,'initial choice'])
+     check()
+    }
+    return issues
+   },{j,lang})
+   result.problems.push(...info);checked+=4
+   if(j<=1&&(width===1350||width===320)){
+    await p.evaluate(()=>Promise.all([...modal.querySelectorAll('img')].map(v=>v.decode())))
+    await p.screenshot({path:dir+'/decor-'+tag+'-'+width+'-'+j+'.png'})
+   }
+  }
+ }
+ assert.equal(result.pics,90);assert.deepEqual(result.problems,[])
+ return {tag,...result,checked}
+}

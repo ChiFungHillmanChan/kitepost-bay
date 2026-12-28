@@ -1,0 +1,113 @@
+// Both views must keep a fully dressed passenger in the live world throughout
+// each circuit. Exercise real taps first, then sample the camera at fixed times.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async page=>{
+ const tap=selector=>page.locator(selector).tap({timeout:6500})
+ const ride=id=>tap('#rideHud [data-ac="'+id+'"]')
+ const wait=fn=>page.waitForFunction(fn,null,{timeout:25000})
+ const mode=await page.evaluate(()=>world.is3d?'3d':'pixel')
+ const capture=name=>page.screenshot({path:'output/playwright/boarding-'+mode+'-'+name+'.png'})
+ await wait(()=>$('daybreak').hidden)
+ await page.evaluate(()=>{S.calm=false;S.textSize=150;S.audio=false;hud()})
+ await page.setViewportSize({width:390,height:844})
+ await tap('#goclothes')
+ for(const k of ['slot5','item2','wear'])await tap('[data-fit="'+k+'"]')
+ await tap('#gopark');await tap('#skip')
+ await wait(()=>$('landfall').hidden)
+ const checks=[],rides=['wheel','lantern','boat','coaster','ship']
+ const sizes=[[320,480],[320,568],[420,320],[479,360],[512,342],[568,320],[360,740],[740,360],[390,844],[844,390],[430,932],[768,1024],[1024,768],[1280,720],[1920,1080]]
+ let frames=0,screenshots=0
+ for(const id of rides){
+  const pier=id==='coaster'||id==='ship'
+  await page.setViewportSize({width:390,height:844})
+  if(id!=='wheel')await tap('#gopark')
+  await tap('#parkBar [data-ac="'+id+'"]')
+  await wait(()=>activeRide?.time>.2&&activeRide.rider)
+  const initial=await page.evaluate(()=>[activeRide.id,S.x,S.z,S.life.closet.worn,!!S.pier,S.flights])
+  assert.equal(initial[0],id);assert.deepEqual(initial.slice(3),['22222',pier,1])
+  if(id==='wheel'){await ride('seat2');await ride('sky1')}
+  if(id==='lantern'){await ride('lamp0');await ride('lamp5')}
+  if(id==='boat'){await ride('dir0');await ride('dir1')}
+  if(pier){
+   await ride(id==='coaster'?'answer0':'answer2')
+   assert.equal(await page.evaluate(()=>activeRide.level),1)
+  }
+  await capture(id+'-portrait');screenshots++
+  await ride('wave');await wait(()=>activeRide.wave>.4)
+  await ride('pause')
+  const clock=await page.evaluate(()=>activeRide.time)
+  await page.waitForTimeout(150)
+  assert.equal(await page.evaluate(()=>activeRide.time),clock)
+  await ride('zoom');await page.waitForTimeout(540)
+  await capture(id+'-wide');screenshots++
+  await ride('fold');await ride('fold')
+  await changeLanguage(page,'ride','tap');await changeLanguage(page,'ride','tap')
+  for(const [width,height] of sizes){
+   await page.setViewportSize({width,height})
+   const row=await page.evaluate(()=>{
+    const r=activeRide,fail=[],W=innerWidth,H=innerHeight
+    const check=(ok,reason)=>{if(!ok)fail.push(reason)}
+    check(r&&r.board===1&&!modal.open&&$('world').getClientRects().length,'no world')
+    check(!target&&valid(S.x,S.z)&&!S.room&&S.d===2,'moved off deck')
+    world.resize();midwayPlay.measure()
+    const top=r.top,end=H-r.bottom
+    check(end-top>=Math.max(96,.36*H),'too little scene '+[top,end])
+    for(const node of [$('rideTop'),$('rideBottom')]){
+     check(node.scrollWidth<=node.clientWidth+1,'overflow '+node.id+' '+node.scrollWidth+'/'+node.clientWidth)
+     for(const b of node.querySelectorAll('button')){
+      if(!b.getClientRects().length)continue
+      const box=b.getBoundingClientRect()
+      check(box.x>=-1&&box.right<=W+1&&box.top>=-1&&box.bottom<=H+1,b.dataset.ac+' outside viewport')
+      check(b.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)),b.dataset.ac+' obscured')
+      check(!!b.getAttribute('aria-label'),b.dataset.ac+' label')
+     }
+    }
+    const project=({x,y,z})=>world.is3d?world.project(x,y,z):[x,y]
+    let count=0,time=prevTime
+    const pier=r.id==='coaster'||r.id==='ship'
+    const lap={wheel:15.55,boat:10.1,lantern:13.7,coaster:14,ship:6.4}[r.id]
+    // Include the two extremes of the swing at 1.6 and 4.8 seconds.
+    const samples=W===390||W===1280?(pier?24:18):4
+    check(!!S.pier===pier&&(!pier||r.level===1),'lost pier or puzzle state')
+    for(const wide of [false,true]){
+     r.wide=wide
+     r.time=0
+     const track=[],faces=[]
+     if(world.is3d)for(let i=0;i<7;i++)world.draw(time+=.1,false)
+     for(let i=0;i<samples;i++){
+      r.time=i*lap/samples
+      world.draw(time+=.1,false)
+      if(world.is3d){
+       check(r.attached,'not parented to vehicle')
+       if(pier){
+        const expected=r.id==='ship'?pirateSeat(r.time):coasterTrack(r.time)
+        const {x,y,z}=r.vehicle
+        check(Math.hypot(x-expected.x,y-expected.y,z-expected.z)<.001,'wrong seat at '+r.time)
+       }
+      }
+      const [x,y]=project(r.rider),[u,v]=project(r.vehicle)
+      track.push(u);faces.push(x)
+      check(x>0&&x<W&&y>top-3&&y<end+3,'face '+[x,y,top,end,wide])
+      check(u>0&&u<W&&v>top-3&&v<end+3,'seat '+[u,v,top,end,wide])
+      check(Math.hypot(x-u,y-v)>.5&&Math.hypot(x-u,y-v)<(end-top)*.5,'face to seat')
+      count++
+     }
+     if(wide&&pier)for(const path of [track,faces]){
+      check(Math.max(...path)-Math.min(...path)>10,'missing movement across pier')
+     }
+    }
+    return {fail:[...new Set(fail)].slice(0,6),count}
+   })
+   if(row.fail.length)checks.push([id,width,height,row.fail])
+   frames+=row.count
+   if(width===479||width===568||width===1280){await capture(id+'-'+width);screenshots++}
+  }
+  await ride('leave')
+  await wait(()=>!activeRide)
+  const after=await page.evaluate(()=>[S.x,S.z,S.life.closet.worn,!!S.pier,S.flights])
+  assert.deepEqual(after,initial.slice(1))
+ }
+ assert.deepEqual(checks,[])
+ return {mode,frames,viewports:sizes.length,screenshots}
+}

@@ -1,0 +1,111 @@
+// Reach both arenas through 2P. Use real targets and keys, including
+// a shared centre lane, both languages, a change of size and a second visit.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=q=>p.locator(q).tap({timeout:6500})
+ const step=k=>p.keyboard.press(k)
+ const change=()=>changeLanguage(p,'dialog','tap')
+ const shot=k=>p.screenshot({path:dir+'/defence-'+mode+'-'+k+'.png'})
+ const sizes=[[1350,850],[568,320],[844,390],[320,568],[390,844],[480,338],[600,400],[420,754],[760,460],[400,580],[932,430],[640,506]]
+ const issues=[]
+ const inspect=async tag=>{
+  for(const [width,height] of sizes){
+   await p.setViewportSize({width,height})
+   const flags=await p.evaluate(()=>{
+    S.textSize=innerWidth>1000?100:150
+    hud();translatePanel()
+    const all=[modal,$('body'),...document.querySelectorAll('#body button,#actions button,.fighterKeys,.guardLane,.watchMeter,.duoPower')]
+    const overflow=all.filter(b=>b.offsetWidth>0&&b.scrollWidth>b.clientWidth+1).map(b=>b.className||b.innerText.slice(0,11))
+    const top=modal.querySelector('header').getBoundingClientRect().bottom,bottom=modal.getBoundingClientRect().bottom
+    const field=document.querySelector('.guardField').getBoundingClientRect(),pad=document.querySelector('.twoKeys').getBoundingClientRect()
+    const power=document.querySelector('.duoPower').getBoundingClientRect()
+    const fold=Math.round(Math.max(0,pad.bottom-bottom,power.bottom-bottom,top-field.top))
+    const noAim=Array.from(document.querySelectorAll('.twoKeys button')).filter(b=>b.offsetWidth<35||b.offsetHeight<41).length
+    const extra=overflow.length?[...document.querySelectorAll('.guardLane')].flatMap(n=>{
+     if(n.scrollWidth<=n.clientWidth+1)return []
+     const r=n.getBoundingClientRect()
+     return [n,...n.querySelectorAll('*')].map(x=>{
+      const b=x.getBoundingClientRect()
+      return [x.className.baseVal||String(x.className)||x.tagName,x.clientWidth,x.scrollWidth,Math.round(b.left-r.left),Math.round(b.right-r.left)]
+     })
+    }):[]
+    return {overflow,fold,noAim,extra}
+   })
+   if(flags.overflow.length||flags.fold||flags.noAim)issues.push([tag,width,flags])
+   if([1350,568,844,320,390].includes(width)){
+    await p.evaluate(()=>new Promise(y=>requestAnimationFrame(()=>requestAnimationFrame(()=>y()))))
+    await shot(tag+'-'+width)
+   }
+  }
+  await p.setViewportSize({width:1350,height:850})
+  await p.evaluate(()=>{S.textSize=100;hud();translatePanel()})
+ }
+ const markers=()=>p.evaluate(()=>[0,1].map(i=>{
+  const a=[...document.querySelectorAll('.guardLane')]
+  return [a.findIndex(b=>b.querySelector('.f'+i)),a.findIndex(b=>b.querySelector('div').querySelector('[fill="'+(i?'#64daf8':'#ffdc4a')+'"]'))]
+ }))
+ await p.evaluate(()=>{S.audio=false;S.calm=true;S.transitions=false;S.islandWear='292929292929';refresh()})
+ for(const id of ['arena','keep']){
+  await step('2')
+  await p.selectOption('#guestSet','!343434343434')
+  await tap('[data-duel='+id+']')
+  await tap('#skip')
+  await p.waitForSelector('.guardLane',{timeout:14500})
+  if(id==='arena'){
+   await inspect('arena')
+   await step('a');await step('ArrowLeft')
+   await inspect('left')
+   for(let i=0;i<2;i++){await step('d');await step('ArrowRight')}
+   await inspect('right')
+  }
+  const count=id==='arena'?4:6
+  for(let round=0;round<count;round++){
+   const initial=await markers()
+   for(const i of [1,0]){
+    const [x,to]=initial[i]
+    for(let n=0;n<Math.abs(x-to);n++)await step(i?x>to?'ArrowLeft':'ArrowRight':x>to?'a':'d')
+    await tap('[data-play="'+i+'!"]')
+    if(round===1&&i){const before=await markers();await change();assert.deepEqual(await markers(),before)}
+   }
+   assert.ok(await p.locator('[data-play="fire"]').isVisible())
+   const hands=await p.evaluate(()=>[0,1].map(i=>document.querySelector('.f'+i+' .palm')).map(v=>{
+    const g=v.getBoundingClientRect(),b=v.closest('.fighter').getBoundingClientRect()
+    return [(g.x+g.width*.5-b.x)/b.width*100,(g.y+g.height*.5-b.y)/b.height*100]
+   }))
+   assert.equal(hands.length,2)
+   for(let i=0;i<2;i++){
+    const [x,y]=hands[i]
+    assert.ok((i?x>64&&x<100:x<36&&x>0)&&y>32&&y<89,JSON.stringify(hands))
+   }
+   if(round===0)await shot(id+'-charged')
+   if(id==='keep'&&round===5)await inspect('crown')
+   await tap('[data-play="fire"]')
+  }
+  await shot(id+'-win')
+  const speech=new Set()
+  for(let j=0;j<count;j++){
+   const n=j===count-1?5:j
+   await tap('[data-imp="'+n+'"]')
+   const words=await p.locator('.watchThanks').innerText()
+   assert.ok(words.length>14)
+   speech.add(words)
+   if(j===2){
+    await change()
+    assert.equal(await p.locator('[aria-pressed=true][data-imp]').getAttribute('data-imp'),String(n))
+    assert.notEqual(await p.locator('.watchThanks').innerText(),words)
+    await change()
+   }
+  }
+  assert.equal(speech.size,count)
+  await tap('#close')
+ }
+ assert.deepEqual(await p.evaluate(()=>[S.money,S.receipts.length,S.stamps]),[30,0,['arena','keep']])
+ fs.writeFileSync(dir+'/watch-'+mode+'.json',JSON.stringify(issues,null,1))
+ console.log(JSON.stringify(issues))
+ assert.deepEqual(issues,[])
+ return [mode,'10 waves']
+}

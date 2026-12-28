@@ -1,0 +1,68 @@
+// Fresh town profiles receive a cap for work experience. The uniform
+// requires the badge. A pre-town profile keeps its existing uniforms.
+const assert=require('node:assert/strict')
+const {cases,solve,control}=require('./shift-paths.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+const {file,inspect,ready,seed}=require('./town-fixtures.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(10600)
+ const btn=(name)=>p.getByRole('button',{name,exact:true}).click()
+ const tap=s=>p.locator(s).click()
+ const close=()=>tap('#close')
+ const wardrobe=async()=>{
+  await tap('#gobag');await btn('Wardrobe');await btn('Work & Studio')
+ }
+ const results=()=>p.evaluate(()=>[[0,1,2].map(jobXP),S.receipts.map(v=>v.amount),S.money,S.n,town.xp()])
+ const jobs=['Police','Painter','Doctor']
+ for(const [index,row] of [...cases,cases[0]].entries()){
+  const [id,d]=row
+  await tap('#gojobs');await control(p,'desk'+d).click()
+  await solve(p,row,'click',true)
+  const first=index<9
+  const reward=first?6:2
+  assert.match(await p.locator('.ac').innerText(),first?/\+10 XP/:/\+3 XP/)
+  const paid=await results()
+  assert.equal(paid[1].length,index+1)
+  assert.equal(paid[1].at(-1),reward)
+  assert.equal(await p.evaluate(()=>S.receipts.at(-1).caseId),id)
+  await changeLanguage(p,'dialog');await changeLanguage(p,'dialog')
+  assert.deepEqual(await results(),paid,'translation or late click on '+id)
+  await close()
+ }
+ const stats=[[30,30,30],[6,6,6,6,6,6,6,6,6,2],86,0,93]
+ assert.deepEqual(await results(),stats)
+ await p.reload();await ready(p)
+ assert.deepEqual(await results(),stats)
+ const prior=await inspect(p)
+ assert.deepEqual(prior.town.badges,[])
+ assert.deepEqual(prior.town.jobs,[])
+ await wardrobe()
+ for(const [i,job] of jobs.entries()){
+  assert.equal(await p.getByRole('button',{name:job+' uniform',exact:true}).count(),0)
+  await btn(job+' cap')
+  assert.equal(await p.evaluate(()=>S.life.cap),i)
+ }
+ await btn('Job badges & uniforms')
+ await p.locator('[data-job="0"]').getByText('Choose this job').click()
+ await btn('Take the badge test')
+ await tap('[data-exam="1"]');await tap('[data-exam="0"]')
+ assert.deepEqual(await p.evaluate(()=>[S.town.badges,S.money,town.xp(),lifeStyle().work]),[[0],96,103,0])
+ await close();await wardrobe();await btn('Police uniform')
+ assert.equal(await p.evaluate(()=>lifeStyle().wear.patch.length),64)
+ assert.equal(await p.getByRole('button',{name:/^(Painter|Doctor) uniform$/}).count(),0)
+ await close()
+
+ // The same earned case files without the new optional S.town field
+ // represent the previous wardrobe. Only the migration uses a fixture.
+ delete prior.town
+ await seed(p,file(prior,1,await p.evaluate(()=>generation+6)))
+ assert.deepEqual(await p.evaluate(()=>[S.town.legacy,S.town.classic,S.money,S.receipts.length]),[true,[0,1,2],86,10])
+ await wardrobe()
+ for(const [i,job] of jobs.entries()){
+  await btn(job+' uniform')
+  assert.deepEqual(await p.evaluate(()=>[lifeStyle().wear.patch.length,S.life.uniform,S.money]),[64,i,86])
+ }
+ await close();await p.reload();await ready(p)
+ assert.deepEqual(await p.evaluate(()=>[S.life.uniform,S.money,S.receipts.length]),[2,86,10])
+ return 'Nine first shifts, a 3 XP replay, duplicate clicks, 56 Shells, badge requirement and three legacy uniforms'
+}

@@ -1,0 +1,97 @@
+/* Pop-up book at the low window of each resident's room. */
+#readTogether{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;width:100%;text-align:left;padding:12px;margin:11px 0;color:#fff8d0;background:#65478c;border-color:#422e5e}
+#readTogether span{font-size:.86em;font-weight:900}
+#pins .bookLamp{color:#fff5ce;background:#65478c;border-color:#462964}
+#modal:has(#pageBook){width:min(834px,97vw);max-width:calc(100vw - 10px);max-height:calc(98dvh - 8px)}
+#modal:has(#pageBook) :is(#body,#actions,header){padding:7px 12px}
+#modal:has(#pageBook) header{background:#ffe3a6}
+#modal:has(#pageBook) #title{font-size:1.14em;line-height:1.14}
+#modal:has(#pageBook) #actions{padding-bottom:13px;padding-top:0;gap:7px;justify-content:center}
+#pageBook{position:relative;line-height:1.24;overflow-wrap:anywhere}
+.storyArt{width:min(100%,max(485px,88dvh));margin:auto;position:relative}
+#pageBook .playPicture{position:absolute;display:block;transform:translate(-50%,-50%);border-radius:40%;box-shadow:none;background:none;color:transparent;border:none;touch-action:manipulation;padding:0}
+#pageBook .playPicture.finger{background:#ffe45b66;box-shadow:0 0 0 3px white}
+#paperSky{display:block;box-sizing:border-box;width:100%;height:auto;aspect-ratio:16/9;margin:auto;box-shadow:0 3px #86503d;border-radius:17px;background:#36668c}
+.storyCue{display:flex;align-items:center;justify-content:center;font-size:.98em;gap:10px;line-height:1.32;margin:10px auto}
+.storyCue span{flex:none;display:inline-grid;place-items:center;color:#fff5d0;background:#5c4078;padding:4px 9px;font-size:.92em;border-radius:9px 17px 17px 9px}
+#bothPages{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 0 4px}
+.storyTab{--ink:#973d33;--wash:#ffe1b4;--tab:#e9633b;background:var(--wash);border:2px solid #e7b76e;border-radius:18px;padding:4px 7px 9px;min-width:0;color:var(--ink);display:flex;flex-direction:column;gap:3px}
+.storyTab.tab1{--ink:#2a4d86;--wash:#dcedff;--tab:#438de9;border-color:#9ecbe6}
+.storyTab.current{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.storyLead{display:flex;justify-content:center;text-align:center;align-items:center;gap:3px 12px;flex-wrap:wrap;font-size:.92em;font-weight:900;flex:1}
+.storyLead output{background:#fffbe4;min-width:4.6em;font-weight:800;padding:3px 7px;border-radius:14px}
+.ruler{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:5px;touch-action:none}
+.ruler label{display:block;min-width:0;position:relative;height:44px}
+.ruler i{position:absolute;inset:19px min(10%,12px) auto;display:flex;align-items:center;justify-content:space-between;height:6px;background:var(--tab);border-radius:10px}
+.ruler i b{background:var(--ink);width:7px;height:13px;border-radius:4px}
+.ruler input{appearance:none;-webkit-appearance:none;position:relative;display:block;width:100%;height:44px;cursor:pointer;z-index:1;min-width:0;box-sizing:border-box;background:none;padding:0;margin:0;border:none;touch-action:none}
+.ruler input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:28px;height:32px;background:var(--tab);border:2px solid var(--ink);border-radius:15px 15px 8px 8px;box-shadow:inset 0 0 0 4px #fff4c7,0 3px #483147}
+.ruler input::-moz-range-thumb{width:24px;height:28px;background:var(--tab);border:2px solid var(--ink);border-radius:15px 15px 8px 8px;box-shadow:inset 0 0 0 4px #fff4c7,0 3px #483147}
+.storyTab button{touch-action:manipulation;color:var(--ink);border-color:var(--ink);box-shadow:0 3px var(--ink)}
+.ruler button{min-width:44px;height:44px;padding:0;border-radius:15px;font-size:1.34em;line-height:1}
+.ruler button[aria-disabled=true]{background:var(--wash);opacity:.65}
+.storyTab button.finger{transform:translateY(2px);box-shadow:0 1px var(--ink)}
+#pageBook [data-ready]{padding:6px 10px;min-height:44px;border-radius:15px;line-height:1.13}
+.storyTab [aria-pressed=true]{color:#fff9de;background:var(--ink)}
+.storyApply,#pageAfter{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin:6px 0 8px}
+#pageBook [data-ready].primary{min-width:min(10em,48%)}
+#popTip,#pageAfter button{padding:7px 12px;min-height:44px}
+#popTip[aria-expanded=true]{background:#ffdc65}
+#paperMsg.more{color:#593887;font-weight:800}
+.storyCue{min-height:2.67em}
+@media (max-height:625px){.storyCue{min-height:2.14em}}
+.paperKeys{text-align:center;font-size:.82em;font-weight:700;padding-top:5px;color:#72462e}
+#bookmarkPrint{text-align:center}
+#bookmarkPrint img{display:block;margin:auto;width:min(100%,400px)}
+@media (max-width:590px){
+ #modal:has(#pageBook) :is(#body,#actions,header){padding:5px 7px 8px}
+ #modal:has(#pageBook) #actions button{font-size:.9em;padding:5px 12px}
+ #pageBook .storyCue{margin:9px 0 7px;font-size:.91em;gap:6px}
+ #bothPages{gap:5px}
+ .storyTab{padding:4px 5px 8px;gap:5px}
+ .storyLead{font-size:.87em;gap:3px}
+ .ruler{gap:3px;grid-template-columns:1fr 1fr;justify-items:center}
+ .ruler label{grid-column:1/-1;grid-row:1;width:100%}
+ .ruler button{width:100%;border-radius:11px;height:44px}
+ #popTip,#pageAfter button,#pageBook [data-ready]{font-size:.88em}
+ .paperKeys{line-height:1.19}
+}
+@media (max-height:625px) and (min-width:660px){
+ #modal:has(#pageBook){width:min(1135px,98vw)}
+ #modal:has(#pageBook) :is(#body,#actions,header){padding:5px 9px 7px}
+ #pageBook{display:grid;grid-template-columns:minmax(260px,1fr) minmax(354px,49%);gap:10px}
+ .storyArt{position:sticky;top:62px;align-self:start;max-width:min(100%,calc(163dvh - 117px));margin:0 auto}
+ #pageBook .storyCue{margin:0 0 5px;font-size:.91em}
+ #pageBook :is(#pageAfter,.storyApply){margin:3px 0}
+ #bookmarkPrint{grid-column:1/-1}
+ .paperKeys{font-size:.75em}
+ .storyTab{padding:3px 5px 8px}
+ .ruler{gap:2px}
+}
+.paperMove{cursor:grab;touch-action:none}
+.paperMove:active{cursor:grabbing}
+#pageBook[data-story="0"][data-leaf="0"] .storyTab.tab0{--ink:#2a4d86;--wash:#dcedff;--tab:#438de9;border-color:#9ecbe6}
+#pageBook[data-story="0"][data-leaf="0"] .storyTab.tab1{--ink:#973d33;--wash:#ffe1b4;--tab:#e9633b;border-color:#e7b76e}
+#storySteps,#scoreButtons{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin:9px 0}
+#storySteps>div{font-size:1.08em;min-width:1.55em;min-height:1.55em;padding:3px;border-radius:11px;font-weight:800;color:#59324a;background:#f6dfb1;display:grid;place-items:center}
+#storySteps .thisBeat{background:#ffcb47;color:#4a2438;box-shadow:0 0 0 3px #a7572d;transform:translateY(-3px)}
+#storySteps .heard{background:#d6e9cf;color:#24754b}
+#scoreButtons button{min-height:52px;flex:1 0 40%;background:#ffc495;color:#663028;border-color:#9e3e35}
+#scoreButtons button+button{background:#b8eaff;color:#293669;border-color:#3a5186}
+#scoreButtons [aria-pressed="true"]{box-shadow:inset 0 0 0 4px #278643;background:#e4fdc8}
+#scoreButtons .finger{transform:translateY(3px)}
+/* In a short landscape keep the pop-up in view while the two hands
+   scroll. Keep the painted lanterns reachable on the smallest page. */
+#pageBook .playPicture{min-width:44px;min-height:44px}
+@media (max-height:625px) and (min-width:520px) and (max-width:659px){
+ #modal:has(#pageBook){width:98vw}
+ #pageBook{display:grid;grid-template-columns:44% minmax(0,1fr);gap:8px}
+ #pageBook .storyArt{position:sticky;top:62px;align-self:start;margin:0 auto;max-width:100%}
+ #pageBook .storyCue{margin-top:0}
+ #bookmarkPrint{grid-column:1/-1}
+ .ruler{gap:3px;grid-template-columns:1fr 1fr;justify-items:center}
+ .ruler label{grid-column:1/-1;grid-row:1;width:100%}
+ .ruler button{width:100%;border-radius:11px}
+ .storyLead{font-size:.87em;gap:3px}
+ .storyTab{padding-inline:4px}
+}

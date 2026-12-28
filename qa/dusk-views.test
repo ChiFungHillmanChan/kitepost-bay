@@ -1,0 +1,73 @@
+// Every day, sunset and lantern-night view shares the same geometry and
+// interactive locations. Render all 210 plates in each painter.
+const fs=require('node:fs')
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.setViewportSize({width:1152,height:704})
+ const shoot=id=>'output/playwright/dusk-'+mode+'-'+id+'.png'
+ const totals=await p.evaluate(()=>{
+  Object.assign(S,{transitions:false,audio:false,calm:true,stroll:false,detail:true,floats:Array(10).fill('12121')})
+  crew.join('r')
+  const cv=document.createElement('canvas')
+  cv.width=10*82;cv.height=89
+  const pen=cv.getContext('2d');pen.fillStyle='#283260';pen.fillRect(0,0,cv.width,cv.height)
+  for(let i=0;i<10;i++){
+   const item=document.createElement('canvas')
+   item.width=item.height=144
+   portPixels(item.getContext('2d'),null,null,72,123,{lamp:i+1})
+   pen.drawImage(item,i*82,2,81,81)
+  }
+  return cv.toDataURL().split(',')[1]
+ })
+ fs.writeFileSync(shoot('lights'),Buffer.from(totals,'base64'))
+ for(let part=0;part<2;part++){
+  const album=await p.evaluate(part=>{
+   const labels=new Set(),issues=[]
+   const figures=[0,1,2].map(()=>{
+    const c=document.createElement('canvas')
+    c.width=320*7;c.height=196*5
+    return c
+   })
+   let delta=0
+   for(const [y,w] of farLands.slice(5*part,5+5*part).entries()){
+    for(const [x,r] of viewEntries(w).entries()){
+     Object.assign(S,{d:w.d,room:r?.id||'',x:18.91,z:r&&!outdoor(r.id)?20.45:19.6,theta:0,islandWear:attireCode(roleOutfits(w.d)[3])})
+     const before=JSON.stringify([S.d,S.room,S.money,S.floats,S.receipts])
+     const values=[]
+     let position=''
+     for(let phase=0;phase<3;phase++){
+      S.islandSky=phase;refresh()
+      moveCourier(performance.now(),.056,0);crew.move(0)
+      world.draw(4,false)
+      const xy=JSON.stringify(markers.map(m=>[m.o.id,m.o.front]))
+      if(phase&&xy!==position)issues.push(['targets',x,y,phase])
+      position=xy
+      const pen=figures[phase].getContext('2d',{willReadFrequently:true})
+      pen.drawImage($('world'),x*320,y*196,320,196)
+      const img=pen.getImageData(x*320,y*196,320,196)
+      const sample=[]
+      let brightness=0,n=0
+      for(let k=0;k<img.data.length;k+=4*53){
+       const rgb=img.data[k]+img.data[k+1]*2+img.data[k+2]
+       sample.push(rgb)
+       brightness+=rgb;n++
+      }
+      if(sample.every(v=>v===sample[0]))issues.push(['empty',x,y,phase])
+      labels.add(sample.join('.'))
+      values.push(brightness/(n*4))
+     }
+     if(JSON.stringify([S.d,S.room,S.money,S.floats,S.receipts])!==before)issues.push(['state',x,y])
+     delta+=values[0]-values[2]
+     if(values[2]<37||values[2]>values[0]-4)issues.push(['shade',w.d,r?.id,values])
+    }
+   }
+   return {issues,delta:delta/35,views:labels.size,sheets:figures.map(c=>c.toDataURL().split(',')[1])}
+  },part)
+  for(const [i,b] of album.sheets.entries())fs.writeFileSync(shoot(part+'-'+i),Buffer.from(b,'base64'))
+  console.log(mode,part,album.views,Math.round(album.delta),JSON.stringify(album.issues.slice(0,7)))
+  assert.equal(album.views,105)
+  assert.deepEqual(album.issues,[])
+ }
+ return {mode,lit:210}
+}

@@ -1,0 +1,92 @@
+// A fruit travels from the orchard to a distant island, back home and to
+// the community blanket. Synthetic stock is used only for the full-table view.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=id=>p.screenshot({path:'output/playwright/fruit-'+mode+'-'+id+'.png'})
+ const click=q=>p.locator(q).click({timeout:6300})
+ const hit=id=>click('[data-club="'+id+'"]')
+ const pin=id=>click('[data-pin="'+id+'"]')
+ const idle=async()=>p.waitForFunction(()=>!target&&!travelTimer&&!modal.open&&$('landfall').hidden)
+ const near=async()=>p.waitForFunction(()=>modal.open&&$('clubMsg')!==null)
+ await p.evaluate(()=>{S.audio=false;S.transitions=false;S.calm=true})
+ await p.keyboard.press('l');await hit('tab2');await hit('seed2');await hit('walkpots')
+ await near()
+ assert.equal(await p.evaluate(()=>S.d),1)
+ assert.ok(await p.evaluate(()=>Math.hypot(S.x-gardenRail.x,S.z-gardenRail.z)<3&&valid(S.x,S.z)))
+ await hit('plot0');await hit('plot0');await hit('seed1');await hit('plot1');await hit('plot1');await hit('seed0');await hit('plot2')
+ await click('#close');await idle();await shot('watered')
+ const stages=await p.evaluate(()=>{
+  const tour=()=>{
+   startPortGame(venue('gallery'))
+   $('actions').lastElementChild.click()
+   for(let n=0;n<36&&$('portPlay');n++)document.querySelector('.portTiles button.suggest')?.click()
+   if(!$('firstToy'))throw Error('No prize')
+   const out=[S.club.beds.slice(),$('body').innerText.includes('Rain Orchard')]
+   closePanel()
+   return out
+  }
+  enterRoom('gallery');$('skip')?.click()
+  return [tour(),tour(),S.stamps]
+ })
+ assert.deepEqual(stages,[[[9,6,2],true],[[9,6,2],false],['gallery']])
+ await p.keyboard.press('l');await hit('tab2');await hit('walkpots');await near()
+ await click('#close');await idle()
+ assert.ok((await p.locator('[data-pin=pots]').getAttribute('aria-label')).includes('2/3'))
+ await shot('ripe')
+ await pin('pots');await near();await hit('plot0');await hit('plot1')
+ assert.deepEqual(await p.evaluate(()=>S.club.food),[0,1,1])
+ await click('#close')
+ for(const [r,id,head] of [['post','gifts','Gift post'],['bakery','stall','Farm stall'],['jobs','clubdesk','Club jobs']]){
+  await p.evaluate(r=>{enterRoom(r);$('skip')?.click()},r)
+  await idle()
+  await p.waitForFunction(id=>markers.some(m=>m.b.dataset.pin===id),id)
+  await shot(r)
+  await pin(id);await near()
+  assert.ok((await p.locator('#title').innerText()).includes(head))
+  if(id==='stall'){await hit('1');await hit('sell')}
+  await click('#close');await pin('exit');await idle()
+  assert.equal(await p.evaluate(()=>S.room),'')
+ }
+ assert.deepEqual(await p.evaluate(()=>[S.money,S.club.food,S.receipts.at(-1).source]),[33,[0,0,1],'harvest'])
+ const share=await p.evaluate(async()=>{
+  const check=(ok,label)=>{if(!ok)throw Error(label)}
+  const c=S.club
+  S.x=26;S.z=23
+  c.food=[4,4,4]
+  const old={...c,donated:3}
+  check(!('table' in old)&&townLife.valid(old)&&migrateProfile({...S,club:old}),'legacy save')
+  for(const table of [null,4,{},[.5],[3],[2,2,2,2],['1']])check(!migrateProfile({...S,club:{...old,table}}),'bad plate '+table)
+  check(save(),'fixture')
+  const write=Storage.prototype.setItem
+  const before=JSON.stringify(S)
+  townLife.picnic()
+  const share=()=>document.querySelector('[data-club="2"]').onclick
+  const stale=share()
+  Storage.prototype.setItem=function(k,v){
+   if(k.startsWith(keyname+slot+'-'))throw Error('quota')
+   return write.call(this,k,v)
+  }
+  try{stale();await Promise.resolve()}finally{Storage.prototype.setItem=write}
+  stale()
+  check(!canSave&&JSON.stringify(S)===before&&!$('saveNote').hidden,'failed donation')
+  check(save(),'retry')
+  townLife.picnic()
+  const once=share()
+  once();once();closePanel()
+  check(!document.querySelector('[data-pin=blanket]'),'covering story clue')
+  const m=markers.find(m=>m.b.dataset.pin==='I06')
+  walk(m.o,m.fn)
+  for(let i=0;target&&i<400;i++)advance(.09)
+  $('reveal').click();closePanel()
+  return [S.club.table,S.club.donated,S.club.food,S.money]
+ })
+ assert.deepEqual(share,[[2],1,[4,4,3],33])
+ await pin('blanket');await near()
+ for(let n=1;n<12;n++)await hit([2,1,0][n%3])
+ await click('#close');await idle();await p.reload();await p.waitForFunction(()=>$('daybreak').hidden)
+ await shot('party')
+ assert.deepEqual(await p.evaluate(()=>[S.club.table,S.club.donated,S.club.food,S.money]),[Array.from({length:12},(_,n)=>2-n%3),12,[0,0,0],33])
+ return [mode,'three walkable shops, island stamp, pot stages, legacy picnic, rollback, 12 saved plates']
+}
+

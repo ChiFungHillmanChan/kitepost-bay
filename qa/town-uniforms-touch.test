@@ -1,0 +1,55 @@
+// Start with the case stamps from a long play session. Complete all six
+// badge trials via the controls. No examination or reward handler is called.
+const assert=require('node:assert/strict')
+const {ready,setup,range,club}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(8300)
+ const slots=range(6),tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const shot=name=>p.screenshot({path:dir+'/uniform-'+tag+'-'+name+'.png',animations:'disabled'})
+ const tap=s=>p.locator(s).tap()
+ const action=(i,name)=>p.locator('[data-job="'+i+'"]').getByRole('button',{name,exact:true}).tap()
+ const read=()=>p.evaluate(()=>[S.money,town.xp(),S.town.jobs.slice(),S.town.badges.slice(),S.receipts.length,S.mascot,lifeStyle().work??null,lifeStyle().little??null])
+ const wins=Object.fromEntries('P1 P2 P3 A1 A2 A3 D01 D02 D03'.split(' ').map(k=>[k,1]))
+ const answers=[[1,0],[2,1],[0,2],[1,0],[2,1],[0,2]]
+ await setup(p,{calm:true,mascot:'ward',nests:range(10).map(()=>[2,3,1,1]),jobs:{wins,partial:{}},club:{...club(),wins:range(15),words:range(8),pet:1,full:3}},{bonus:900,told:20})
+ assert.deepEqual(await read(),[30,1156,[],[],0,'ward',null,0])
+ await tap('#myLevel')
+ for(const i of slots){
+  await action(i,'選擇這份職業')
+  await action(i,'考取徽章')
+  const before=await read()
+  for(const [step,choice] of answers[i].entries()){
+   await tap('[data-exam="'+(choice+1)%3+'"]')
+   assert.ok((await p.locator('#badgeClue').innerText()).length>3)
+   assert.deepEqual(await read(),before)
+   await changeLanguage(p,'dialog','tap')
+   assert.ok((await p.locator('.townSeal').innerText()).includes((step+1)+' / 2'))
+   await tap('[data-exam="'+choice+'"]')
+  }
+  await p.locator('#kidView canvas').waitFor()
+  await shot('job'+i)
+  const expected=[40+10*i,1166+10*i,range(i+1),range(i+1),i+1,'ward',i,null]
+  assert.deepEqual(await read(),expected)
+  assert.equal(await p.evaluate(()=>lifeStyle().wear.patch.length),64)
+  await tap('#close')
+  await p.reload();await ready(p)
+  assert.deepEqual(await read(),expected,'badge reload '+i)
+  await tap('#myLevel')
+  await action(i,'脫下制服')
+  assert.deepEqual((await read()).slice(-3),['ward',null,0])
+  await action(i,'穿上制服')
+  assert.deepEqual(await read(),expected,'wear '+i)
+ }
+ await tap('#close')
+ await p.keyboard.press('z')
+ await shot('inventor')
+ await p.setViewportSize({width:320,height:568})
+ await tap('#myLevel')
+ await shot('phone')
+ await tap('#close')
+ await p.reload();await ready(p)
+ assert.deepEqual(await read(),[90,1216,slots,slots,6,'ward',5,null])
+ return [tag,'Six jobs, 12 clues, 12 language changes, 6 reloaded rewards, reversible mascot overlay']
+}

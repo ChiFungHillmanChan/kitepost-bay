@@ -1,0 +1,90 @@
+// Observe a minute of the real render loop, then use the same map, name
+// book, profiles and controls as a player. No direct movement or time steps.
+const assert=require('node:assert/strict')
+const {ready,choose,inspect}=require('./town-fixtures.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(18000)
+ const click=s=>p.locator(s).click()
+ const close=()=>click('#close')
+ const waitForStreet=()=>p.waitForFunction(()=>!travelTimer&&!modal.open&&!target&&!S.room&&players.here().length>=3)
+ const go=async d=>{
+  const current=(await inspect(p)).d
+  await click('#gomap')
+  await click('[data-zone="'+d+'"]')
+  if((current>>1)!==(d>>1))await click('#actions .primary')
+  await waitForStreet()
+  const row=await p.evaluate(()=>{
+   const a=players.here()
+   return [S.d,a.length,townRules.neighbours.filter(k=>k.home===S.d).every(k=>a.some(v=>v.person===k.key)),a.every(v=>valid(v.x,v.z))]
+  })
+  assert.equal(row[0],d)
+  assert.ok(row[1]>=3&&row[2]&&row[3],JSON.stringify(row))
+ }
+ await ready(p)
+ await click('#help')
+ if((await inspect(p)).calm)await click('#calm')
+ if((await inspect(p)).transitions)await click('#transitions')
+ await click('[data-language=zh]')
+ await close()
+ await p.waitForFunction(()=>players.here().length>=5&&document.querySelectorAll('.kidTag').length>=5&&[...document.querySelectorAll('.kidTag')].every(b=>b.textContent.includes('電腦朋友')))
+ assert.ok((await p.locator('.kidTag').allTextContents()).every(n=>n.includes('電腦朋友')))
+ const walk=await p.evaluate(()=>new Promise(resolve=>{
+  const from=new Map(),moved=new Set()
+  const start=performance.now()
+  let off=0,crowd=0,orphans=0,nearest=100,steps=0,frames=0,min=99
+  const sample=()=>{
+   const kids=players.here()
+   frames++;min=Math.min(min,kids.length)
+   for(const k of kids){
+    if(!valid(k.x,k.z))off++
+    if(world.kidReady&&!world.kidReady(k)&&document.querySelector('[data-kid="'+k.id+'"]:not([hidden])'))orphans++
+    if(!from.has(k.id))from.set(k.id,[k.x,k.z])
+    const [x,z]=from.get(k.id)
+    if(Math.hypot(x-k.x,z-k.z)>1)moved.add(k.id)
+   }
+   for(let i=0;i<kids.length;i++)for(let j=0;j<i;j++){
+    steps++
+    const d=Math.hypot(kids[i].x-kids[j].x,kids[i].z-kids[j].z)
+    nearest=Math.min(nearest,d)
+    if(d<1.24)crowd++
+   }
+   if(performance.now()-start<60000)requestAnimationFrame(sample)
+   else resolve({off,crowd,orphans,nearest,steps,frames,min,moved:moved.size,seen:from.size})
+  }
+  sample()
+ }))
+ console.log(walk)
+ assert.ok(walk.off===0&&walk.crowd===0&&walk.orphans===0&&walk.moved>=3&&walk.min>=5&&walk.frames>200,JSON.stringify(walk))
+ for(const d of [1,2,3,4,0])await go(d)
+ await click('[data-pin=post]')
+ await p.waitForFunction(()=>S.room==='post'&&players.here().length===0)
+ await click('#roomExit');await waitForStreet()
+ const friends=async()=>{
+  await p.keyboard.press('6')
+  assert.equal(await p.locator('#lineTabs button').count(),5)
+  assert.equal(await p.locator('#modal input,#modal textarea,#modal [contenteditable]').count(),0)
+  await p.locator('#actions').getByRole('button',{name:'附近的朋友'}).click()
+  await p.locator('[data-visit]').last().click()
+  await p.waitForSelector('#kidLines button')
+  assert.match(await p.locator('.kindMark').textContent(),/電腦朋友/)
+ }
+ await friends()
+ await p.locator('#kidLines button').first().click()
+ await p.waitForFunction(()=>document.querySelector('.streetBubble.mine')?.textContent==='你好！')
+ await p.waitForFunction(()=>players.here().some(p=>p.line&&[0,1,2].includes(p.line.line)))
+ await friends()
+ const before=await inspect(p)
+ await p.locator('#kidLines button').first().evaluate(b=>{window.stale=b})
+ await close()
+ await choose(p,2)
+ await p.evaluate(()=>stale.click())
+ assert.deepEqual(await p.evaluate(()=>[slot,S.town.kind,S.receipts.length]),[2,0,0])
+ await choose(p,1)
+ assert.deepEqual((await inspect(p)).town,before.town)
+ await click('#help');await click('#calm');await close()
+ await waitForStreet()
+ await p.waitForTimeout(1500)
+ assert.equal(await p.evaluate(()=>players.here().filter(v=>v.m.walk||v.m.drive||v.m.feel).length),0)
+ await friends()
+ return walk
+}

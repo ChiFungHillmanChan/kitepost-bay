@@ -1,0 +1,60 @@
+// The stamp owns a visible scene inside the shop too. Locate the physical
+// wall, compare actual pixels, and use a real tap on a finished display.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const folder=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(folder,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const rooms=['hospital','hotel','lost','aquarium','palace','train','workshop','water','air','sled','dive','gallery','loom','camp','tea','oven','nursery',
+  'shell','cafe','candy','robot','forge','bell','stage','dojo','press','signal','library']
+ const sample=id=>p.evaluate(id=>{
+  const r=venues[id]
+  const {x}=venueProps(r)[0]
+  const b=$('world'),s=b.width/innerWidth,h=b.height/innerHeight
+  const c=document.createElement('canvas')
+  c.width=224;c.height=170
+  const pen=c.getContext('2d',{willReadFrequently:true})
+  const frame=time=>{
+   world.draw(time,false)
+   const [u,v]=world.project(x-1.869,5.027,10.362)
+   const [r,l]=world.project(x+1.869,2.527,10.571)
+   pen.clearRect(0,0,c.width,c.height)
+   pen.drawImage(b,s*u,h*v,s*(r-u),h*(l-v),0,0,c.width,c.height)
+   return new Uint32Array(pen.getImageData(0,0,c.width,c.height).data.buffer)
+  }
+  const count=(a,b)=>a.reduce((q,i,j)=>q+(i!==b[j]),0)
+  const aim=(mask,calm)=>{
+   Object.assign(S,{lang:'zh',audio:false,d:r.d,room:id,x:20,z:20.4,theta:0,stamps:mask,calm,detail:true,transitions:false})
+   refresh()
+  }
+  aim([],true)
+  const before=frame(.23)
+  aim([id],true)
+  const after=frame(.23)
+  const hold=count(after,frame(4.171))
+  aim([id],false)
+  const moved=count(frame(.231),frame(2.063))
+  const [X,Y]=world.project(x,3.79,10.38)
+  return {id,hold,moved,change:count(before,after),X,Y}
+ },id)
+ const results=[]
+ for(const name of rooms){
+  const {X,Y,...m}=await sample(name)
+  results.push(m)
+  await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))))
+  await p.screenshot({path:folder+'/wall-'+mode+'-'+name+'.png'})
+  await p.screenshot({path:folder+'/display-'+mode+'-'+name+'.png',clip:{x:Math.round(X-111),y:Math.round(Y-76),width:222,height:150}})
+  {
+   const hit=await p.evaluate(([x,y])=>document.elementFromPoint(x,y)?.id,[X,Y])
+   assert.equal(hit,'world',name+JSON.stringify([X,Y,hit]))
+   await p.touchscreen.tap(X,Y)
+   await p.waitForSelector('#modelGlass canvas',{timeout:11000})
+   const s=await p.evaluate(()=>[document.querySelector('[data-model][aria-pressed=true]').dataset.model,S.room,S.stamps,S.money,S.receipts.length])
+   assert.deepEqual(s,[name,name,[name],30,0])
+   await p.locator('#close').tap()
+  }
+ }
+ console.log(JSON.stringify(results))
+ assert.deepEqual(results.filter(r=>r.change<560||r.moved<25||r.hold),[])
+ return [mode,rooms.length+' counter displays, stamp-dependent display, active, still and walk-up']
+}

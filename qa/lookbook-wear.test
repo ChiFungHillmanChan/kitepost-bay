@@ -1,0 +1,47 @@
+// All the new sets must be equipable, not just renderable in the mirror.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pixel')
+ const results=await p.evaluate(async()=>{
+  const money=S.money,before=JSON.stringify(S.receipts),equipped=[]
+  S.calm=true;S.audio=false
+  for(const set of lookSets){
+   const code=set.id.repeat(5)
+   clothes(set.key)
+   document.querySelector('[data-fit=wear]').click()
+   const slotCode=loadProfile(slot).life.closet?.worn
+   if(modal.open||S.life.closet?.worn!==code||slotCode!==code||!lifeStyle().items.every(p=>p===set))throw Error(set.key)
+   if(S.money!==money||JSON.stringify(S.receipts)!==before)throw Error('Cost on '+set.key)
+   await new Promise(requestAnimationFrame)
+   equipped.push(slotCode)
+  }
+  return equipped
+ })
+ assert.equal(new Set(results).size,54)
+ await p.reload()
+ assert.equal(await p.evaluate(()=>S.life.closet.worn),'88888')
+ await p.evaluate(()=>{
+  S.calm=false;S.textSize=100;S.zoom=1.2
+  clothes('dragon')
+  document.querySelector('[data-fit=wear]').click()
+ })
+ await p.waitForTimeout(2200)
+ await p.screenshot({path:'output/playwright/dragon-'+mode+'-town.png'})
+ const tap=sel=>p.locator(sel).click({timeout:5500})
+ await tap('#gopark');await tap('#skip')
+ for(const id of ['wheel','lantern','boat']){
+  if(id!=='wheel')await tap('#gopark')
+  await tap('#parkBar [data-ac="'+id+'"]')
+  await p.evaluate(()=>{for(let i=0;target&&i<450;i++)advance(.075)})
+  await p.waitForFunction(id=>activeRide?.id===id&&activeRide.time>.4&&activeRide.rider,id,{timeout:12000})
+  await tap('#rideHud [data-ac=wave]')
+  await p.waitForFunction(()=>activeRide.wave>.42)
+  await tap('#rideHud [data-ac=pause]')
+  await p.screenshot({path:'output/playwright/dragon-'+mode+'-'+id+'.png'})
+  assert.equal(await p.evaluate(()=>S.life.closet.worn),'AAAAA')
+  await tap('#rideHud [data-ac=leave]')
+  await p.waitForFunction(()=>!activeRide&&valid(S.x,S.z))
+  assert.equal(await p.evaluate(()=>lifeStyle().items[0].key),'dragon')
+ }
+ return mode+' 54 wear confirmations, profile read-backs, wallet and three rides with the Jade dragon passed'
+}

@@ -1,0 +1,52 @@
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const sizes=[[1350,850],[320,568],[568,320],[390,844],[844,390],[480,350],[740,470],[412,767],[673,377]]
+ const issues=[],seen=[]
+ const settle=()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+ await p.evaluate(()=>{
+  S.transitions=false;S.calm=true;S.audio=false
+  S.islandWear='171717171717'
+  crew.join('!323232323232')
+ })
+ for(const kind of ['press','signal','library']){
+  await p.evaluate(kind=>{
+   closePanel();travel(venue(kind).d);$('skip')?.click();enterRoom(kind)
+   // Select the widest P1 word so a lucky draw cannot hide overflow.
+   const rand=shuffled
+   shuffled=a=>a.slice().sort((a,b)=>b[0].length-a[0].length)
+   try{startPortGame(venues[kind])}finally{shuffled=rand}
+  },kind)
+  for(const [width,height] of sizes){
+   await p.setViewportSize({width,height})
+   for(const [textSize,lang] of [[100,'en'],[150,'zh'],[150,'en']]){
+    await p.evaluate(([textSize,lang])=>{
+     S.textSize=textSize;S.lang=lang;hud();translatePanel();modal.scrollTop=0
+    },[textSize,lang])
+    await settle()
+    const test=await p.evaluate(()=>{
+     const checks=[modal,$('body'),...$('body').querySelectorAll('button,.typist,.wordCard,.typedWord,.letterKeys,.pastPhrase,.recallBar')]
+     const overflow=checks.filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>[b.id||b.className||b.textContent,b.clientWidth,b.scrollWidth])
+     const keys=[...document.querySelectorAll('.letterKeys button')]
+     const lo=modal.getBoundingClientRect().bottom,hi=modal.querySelector('header').getBoundingClientRect().bottom
+     const bottom=Math.ceil(keys.reduce((n,b)=>Math.max(n,b.getBoundingClientRect().bottom-lo),0))
+     const top=Math.ceil(Math.max(hi-document.querySelector('.typedWord').getBoundingClientRect().y,0))
+     const touch=keys.filter(b=>b.offsetWidth<38||b.offsetHeight<43).length
+     return {overflow,bottom,top,touch}
+    })
+    const name=[kind,mode,width,textSize,lang].join('-')
+    if(test.overflow.length||test.bottom||test.top||test.touch)issues.push([name,test])
+    seen.push(name)
+    if((kind==='press'||width===1350||width===320||width===568)&&((width>1000&&textSize===100)||(width<=1000&&textSize===150))){
+     await p.screenshot({path:dir+'/proof-'+name+'.png'})
+    }
+   }
+  }
+ }
+ fs.writeFileSync(dir+'/relay-seat-'+mode+'.json',JSON.stringify(issues,null,1))
+ console.log(JSON.stringify(issues))
+ assert.deepEqual(issues,[])
+ return [seen.length,'both sets of keys reachable']
+}

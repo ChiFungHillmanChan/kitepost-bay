@@ -1,0 +1,37 @@
+// Fixed workplace views. Real touch/keyboard journeys live in jobs-day-touch.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const sample=[
+  ['P1','bag1 clue0'],['P2','tile13 tile9'],['P3','part0 part1'],
+  ['A1','cell11'],['A2','pick1 pick0 pick1 star0'],['A3','part0 part1 part2 ink1 m1 ink3 m14'],
+  ['D01','pick0 pick1 pick0'],['D02','turn'],['D03','gift2 gift0']]
+ for(const [w,h,lang,size] of [[1350,850,'en',100],[320,568,'zh',150]]){
+  await p.setViewportSize({width:w,height:h})
+  await p.evaluate(({lang,size})=>{
+   Object.assign(S,{lang,textSize:size,audio:false,transitions:false,calm:true,d:0,room:'jobs',x:20,z:20})
+   refresh();hud()
+  },{lang,size})
+  for(let i=0;i<sample.length;i++){
+   const [id,moves]=sample[i]
+   const info=await p.evaluate(({i,id,moves})=>{
+    const tap=k=>{
+     const b=document.querySelector('[data-ac="'+k+'"]')
+     if(!b||b.disabled)throw Error('Unexpected scene '+id+' '+k)
+     b.click()
+    }
+    const role=Math.floor(i/3)
+    jobDesk(role)
+    delete S.jobs.partial[id]
+    tap(id)
+    for(const k of moves.split(' '))tap(k)
+    return [modal.scrollWidth,modal.clientWidth,$('title').textContent]
+   },{i,id,moves})
+   await p.screenshot({path:dir+'/shift-'+tag+'-'+w+'-'+id+'.png'})
+   assert.ok(info[0]<=info[1]+1,'overflow '+info)
+  }
+ }
+ return tag+' nine workstations on phone and desktop'
+}

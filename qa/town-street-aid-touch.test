@@ -1,0 +1,95 @@
+// One whole day of real requests, using only the buttons and the built-in
+// street children. No slot data, provider or job flag is injected.
+const assert=require('node:assert/strict')
+const {ready}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(19500)
+ await ready(p)
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=name=>p.screenshot({path:(process.env.KITEPOST_SEQUENCE||'output/playwright')+'/signal-'+mode+'-'+name+'.png'})
+ const tap=s=>p.locator(s).tap()
+ const flip=()=>changeLanguage(p,'dialog','tap')
+ const action=name=>p.locator('#actions').getByRole('button',{name}).tap()
+ const street=()=>p.waitForFunction(()=>!modal.open&&!target&&!travelTimer&&$('landfall').hidden&&$('daybreak').hidden)
+ const book=async()=>{await street();await tap('#goQuest');await tap('[data-page="3"]')}
+ const progress=()=>p.evaluate(()=>[town.calls(),S.town.helps,town.xp(),S.money,S.receipts.length,S.town.items.tea||0,S.town.kind,S.town.paid.filter(k=>k.startsWith('help:')).length])
+ const fit=async name=>{
+  const issues=await p.evaluate(()=>[modal,$('body'),$('actions'),...modal.querySelectorAll('.askScene,.kidCard,.kidCard>div,.townPage,.mended,.townCard,.askLine,button')].filter(el=>el?.clientWidth&&el.scrollWidth>el.clientWidth+3).map(el=>[el.id,el.className,el.scrollWidth,el.clientWidth,el.innerText?.slice(0,42)]))
+  if(issues.length)await shot('layout-'+name)
+  assert.deepEqual(issues,[],name)
+ }
+ await tap('#help')
+ if(await p.evaluate(()=>S.audio))await tap('#audio')
+ if(!await p.evaluate(()=>S.calm))await tap('#calm')
+ await tap('[data-language=zh]')
+ await p.locator('#settings').getByRole('button',{name:'150%',exact:true}).tap()
+ await tap('#close')
+ await p.setViewportSize({width:320,height:568})
+ await tap('#goQuest');await action('道具')
+ for(let i=0;i<6;i++)await tap('[data-buy="tea"]')
+ await tap('#close')
+ const records=[[0,0,0,0,6,6,0,0],[1,1,8,4,7,5,3,1],[2,2,11,6,8,5,4,2],[3,3,14,8,9,5,5,3]]
+ const ids=new Set()
+ for(const [i,[job,width,height]] of [[2,320,568],[4,568,320],[1,390,844]].entries()){
+  await p.setViewportSize({width,height})
+  await book()
+  assert.deepEqual(await progress(),records[i])
+  await tap('#questList button')
+  const issue='.askScene [data-moth-case="'+job+'"]'
+  await p.waitForSelector(issue)
+  const id=await p.evaluate(()=>players.here().find(v=>v.ask).ask.id)
+  assert.equal(ids.has(id),false)
+  ids.add(id)
+  assert.match(await p.locator('.askLine').innerText(),/墨影/)
+  assert.equal(await p.locator('#actions').getByRole('button',{name:/我來幫忙/}).count(),0)
+  const below=await p.evaluate(()=>{
+   const more=$('kidMore'),call=$('actions').querySelector(':scope>button')
+   return [!more.closest('.kidCard'),more.clientWidth>80,more.getBoundingClientRect().top>=call.getBoundingClientRect().bottom]
+  })
+  assert.deepEqual(below,[true,true,true],'the request actions come before more chat, with space for a full label')
+  await fit('request-'+i)
+  await shot('ask-'+width)
+  await flip()
+  assert.match(await p.locator('.askLine').innerText(),/Ink Moth/)
+  await fit('request-en-'+i)
+  await flip()
+  await tap('#close');await street()
+  await shot('walk-'+width)
+  const nameTag=p.locator('.kidTag.asking:visible')
+  await nameTag.tap()
+  await p.waitForSelector(issue)
+  assert.equal(await p.evaluate(()=>players.here().find(v=>v.ask).ask.id),id)
+  await tap('#close')
+  await book()
+  await p.waitForSelector('#questList [data-moth-case="'+job+'"]')
+  await fit('list-'+i);await shot('book-'+width)
+  await tap('#questList .ready button')
+  await p.waitForSelector(issue)
+  assert.equal(await p.evaluate(()=>players.here().find(v=>v.ask).ask.id),id)
+  if(i===0){
+   await action(/送暖薑茶/)
+  }else{
+   await action(/找人幫忙/)
+   await p.waitForSelector('[data-arrived="'+job+'"]')
+   await fit('thanks-'+i);await shot('thanks-'+width)
+   await flip();await fit('thanks-en-'+i);await flip()
+   assert.deepEqual(await progress(),records[i])
+   await action('謝謝你！')
+  }
+  await street()
+  assert.deepEqual(await progress(),records[i+1])
+  await p.waitForFunction(()=>!document.querySelector('.kidTag.asking:not([hidden])'))
+  await p.reload();await ready(p)
+  assert.deepEqual(await progress(),records[i+1])
+  console.log({job,width,record:records[i+1]})
+ }
+ await book()
+ for(let i=0;i<2;i++){
+  assert.match(await p.locator('#questSummary').innerText(),/3\/3/)
+  assert.equal(await p.locator('#questList button').count(),0)
+  await flip()
+ }
+ await shot('done')
+ return [mode,'three visits and reloads at 150%, tea, two real helpers, no fourth reward',await progress()]
+}

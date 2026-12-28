@@ -1,0 +1,99 @@
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const click=q=>p.locator(q).click({timeout:6300})
+ const shot=name=>p.screenshot({path:'output/playwright/toys-'+mode+'-'+name+'.png'})
+ await p.keyboard.press('x')
+ await click('[data-port="7"]')
+ await click('#shelfDoor')
+ assert.equal(await p.locator('#modelGlass canvas').count(),0)
+ assert.equal(await p.locator('#actions .primary').innerText(),'Go play')
+ await click('#close')
+ const stats=await p.evaluate(async()=>{
+  S.transitions=false;S.audio=false;S.calm=true
+  const check=(ok,m)=>{if(!ok)throw Error(m)}
+  check(!migrateProfile({...S,memento:'gallery'}),'unearned model')
+  S.stamps=Object.keys(venues)
+  check(save(),'fixture')
+  check(!migrateProfile({...S,memento:['gallery']})&&!migrateProfile({...S,memento:'ward'}),'invalid model')
+  const money=S.money,receipts=JSON.stringify(S.receipts)
+  const results=new Set()
+  for(const r of Object.values(venues)){
+   modelShelf(r)
+   const c=$('modelGlass').firstChild
+   const original=c.toDataURL()
+   results.add(original)
+   for(let j=0;j<8;j++){
+    const cv=$('modelGlass').firstChild,ctx=cv.getContext('2d')
+    const n=cv.width
+    check(n===(world.is3d?512:144),'actual painter')
+    const pixels=ctx.getImageData(0,0,n,n).data
+    let total=0
+    for(let k=3;k<pixels.length;k+=4)if(pixels[k]>128){
+     const x=(k>>2)%n,y=Math.floor((k>>2)/n)
+     check(x>0&&x<n-1&&y>0&&y<n-1,r.id+' crop '+j)
+     total++
+    }
+    check(total>n*n*.08,r.id+' blank')
+    $('toyForward').click()
+   }
+   check($('modelGlass').firstChild.toDataURL()===original,r.id+' turn')
+   $('actions').lastChild.click()
+   check(S.memento===r.id&&S.money===money&&JSON.stringify(S.receipts)===receipts,r.id+' placement')
+  }
+  modelShelf(venues.hotel)
+  const stale=$('actions').lastChild.onclick,previous=JSON.stringify(S),write=Storage.prototype.setItem
+  Storage.prototype.setItem=function(key,value){
+   if(key.startsWith(keyname+slot+'-'))throw Error('quota')
+   return write.call(this,key,value)
+  }
+  try{$('actions').lastChild.click();await Promise.resolve()}finally{Storage.prototype.setItem=write}
+  stale()
+  check(JSON.stringify(S)===previous&&!canSave&&!$('saveNote').hidden,'failed placement changed shelf')
+  check(save(),'restore writes')
+  return results.size
+ })
+ assert.equal(stats,30)
+ await p.keyboard.press('b');await click('#toyShelf')
+ await p.locator('#modelIsland').selectOption('10')
+ await click('[data-model="train"]')
+ await click('#toyBack')
+ await p.setViewportSize({width:320,height:568})
+ await changeLanguage(p,'dialog')
+ await shot('small')
+ assert.ok(await p.evaluate(()=>document.querySelector('#modelGlass canvas').getAttribute('aria-label').endsWith('315°')&&modal.scrollWidth<=modal.clientWidth+1&&$('body').scrollWidth<=$('body').clientWidth+1))
+ await click('#actions .primary')
+ await click('#actions button:nth-child(2)')
+ await p.waitForFunction(()=>S.room==='cottage'&&!modal.open)
+ await p.reload()
+ await p.waitForFunction(()=>S.room==='cottage'&&S.memento==='train'&&$('daybreak').hidden)
+ await p.setViewportSize({width:1400,height:875})
+ await shot('house')
+ await p.keyboard.press('b');await click('#toyShelf')
+ await shot('train')
+ await click('#actions .primary')
+ assert.ok(await p.evaluate(()=>!S.memento&&S.stamps.length===30))
+ await click('#close')
+ for(let d=6;d<=15;d++){
+  await p.evaluate(d=>{S.patrols=farLands.map(v=>v.id);travel(d);$('skip')?.click()},d)
+  await p.waitForFunction(()=>prevTime>0&&$('landfall').hidden)
+  await shot('plaza-'+d)
+ }
+ // A summary of real turntable frames, useful for reviewing the paintwork.
+ await p.setViewportSize({width:1500,height:1160})
+ await p.evaluate(()=>{
+  const tray=document.createElement('div')
+  tray.style='position:fixed;inset:0;z-index:200;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,1fr);background:#ffefcf'
+  document.body.append(tray)
+  for(const r of Object.values(venues)){
+   const el=document.createElement('div')
+   tray.append(el)
+   if(world.is3d)world.preview(el,{collectible:r},-.106)
+   else el.append(pixelModel(r,-.106))
+   el.firstChild.style='display:block;width:226px;height:226px;margin:auto;'+(!world.is3d?'image-rendering:pixelated':'')
+  }
+ })
+ await shot('tray')
+ return [mode,stats,'240 rotations, unlocks, cottage, quota rollback, bilingual turntable']
+}

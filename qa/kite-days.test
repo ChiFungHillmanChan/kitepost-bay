@@ -1,0 +1,120 @@
+// Synthetic endgame with no pet, no studio and no money to start.
+// Independently laid out answers. Accelerate the walking clock. The tests
+// below complement the normal-speed invitation in kite-picnic-touch.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=s=>p.screenshot({path:'output/playwright/kite-days-'+tag+'-'+s+'.png'})
+ const enter=async(h,d,f=0)=>p.evaluate(({h,d,f})=>{
+  closePanel()
+  const step=()=>{
+   if(travelTimer)$('skip').click()
+   for(let k=0;k<760&&target;k++){
+    advance(.042)
+    if(crew.on&&!modal.open&&!travelTimer)crew.move(.042)
+   }
+   if(target)throw Error('walk did not end')
+  }
+  const hit=sel=>{
+   const b=document.querySelector(sel)
+   if(!b||b.disabled)throw Error(sel+' not available on '+$('title').innerText)
+   b.click()
+  }
+  const mark=n=>hit('[data-kday="'+n+'"]')
+  album();hit('#partyLetter');step()
+  if(!document.querySelector('.dotLetter'))throw Error('missing post '+S.d+' '+S.room+' '+$('title').innerText)
+  mark(h);mark('d'+d);mark('f'+f);hit('#actions .primary')
+  mark(0);hit('#actions .primary')
+  if(f&&S.club.food[f-1]===0)throw Error('fruit consumed before meeting')
+  hit('#actions .primary');step()
+  if(!document.querySelector('#kiteKnots'))throw Error('missing challenge '+h+' '+d+' '+$('title').textContent)
+  const {x,z}=kitePicnic.area
+  if(crew.on&&Math.hypot(crew.x-x,crew.z-z)>4.3)throw Error('guest left at landing')
+  if(valid(x,z)||!valid(S.x,S.z)||!valid(24.3,17)||!valid(28.1,17))throw Error('basket footprint')
+  return [S.d,S.windMail.bag.h,S.windMail.bag.step,S.windMail.bag.food,S.money,S.receipts.length]
+ },{h,d,f})
+ const answers=['021','102','201','201','2110','131']
+ const ties=async h=>p.evaluate(([h,line])=>{
+  const tie=k=>{
+   const el=document.querySelector('[data-kday="'+k+'"]')
+   if(!el)throw Error('Missing knot '+h+'/'+k)
+   el.click()
+  }
+  for(const [i,k] of [...line].entries()){
+   tie((+k+1)%3)
+   if(!document.querySelector('.correction')||S.windMail.bag.step!==i)throw Error('miss '+h+'/'+k)
+   $('actions').firstChild.click()
+   tie(k)
+   if(S.windMail.bag.step!==i+1)throw Error('lost progress '+h+'/'+k)
+  }
+  return !!$('kiteKnots')
+ },[h,answers[h]])
+ const share=()=>p.evaluate(()=>{
+  const b=document.querySelector('#actions .primary')
+  b.click();b.click()
+  if(!$('bayPicture'))throw Error('no picture')
+  return [S.windMail.cards.length,!!S.windMail.bag,S.money,S.receipts.length]
+ })
+ const snap=async name=>{
+  const value=await p.evaluate(()=>$('bayPicture').toDataURL().split(',')[1])
+  fs.writeFileSync('output/playwright/kite-days-'+tag+'-'+name+'.png',Buffer.from(value,'base64'))
+ }
+ await p.evaluate(()=>{
+  Object.assign(S,{audio:false,calm:true,n:12,found:finds.map(f=>f.i),festival:{color:'#fa614e'},money:0,transitions:false})
+  storeState();refresh()
+ })
+ let n=0
+ for(let d=4;d<=5;d++)for(let i=0;i<6;i++){
+  if(i===4&&d===4)await p.evaluate(()=>crew.join('!'+attireCode(islandRoles[19])))
+  if(i===1&&d===5)await p.evaluate(()=>{crew.leave();refresh()})
+  await p.evaluate(zh=>S.lang=zh?'zh':'en',(i+d)%2)
+  assert.deepEqual(await enter(i,d),[d,i,0,0,0,0])
+  await shot('task'+d+i)
+  assert.ok(!await ties(i))
+  assert.deepEqual(await share(),[++n,false,0,0])
+  if([0,4,5].includes(i))await snap('meal'+d+i)
+  await p.evaluate(()=>closePanel())
+  if(i===4)await shot('duo'+d)
+ }
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.windMail.cards.length,!!S.windMail.bag,S.money,S.receipts.length,!!S.club?.pet]),[12,false,0,0,false])
+ // If an apple is given to somebody before lunch, use free buns without
+ // losing a single knot. Changing the card never erases the previous trip
+ // before the meal is actually served.
+ await p.evaluate(()=>{townLife.garden();S.club.food[0]=1;save()})
+ await enter(3,4,1)
+ await p.evaluate(()=>{S.club.food[0]=0;save()})
+ await ties(3)
+ await p.locator('#actions .primary').click()
+ assert.equal(await p.locator('#bayPicture').count(),0)
+ assert.deepEqual(await share(),[12,false,0,0])
+ assert.deepEqual(await p.evaluate(()=>[S.club.food[0],S.windMail.cards[0].food]),[0,0])
+ // Confirm a fruit meal while the read-back is refused. The false record
+ // has a numerically later generation. It must not replace the settled one.
+ await p.evaluate(()=>{S.club.food[2]=1;save()})
+ await enter(2,4,3);await ties(2)
+ const before=await p.evaluate(()=>JSON.stringify([S.windMail,S.club.food,S.receipts]))
+ const failure=await p.evaluate(()=>{
+  const store=Storage.prototype,set=store.setItem,get=store.getItem
+  let written=false
+  store.setItem=function(k,v){set.call(this,k,v);written=true}
+  store.getItem=function(k){if(written&&k.startsWith(keyname))throw Error('failed read-back');return get.call(this,k)}
+  const node=document.querySelector('#actions .primary')
+  node.click();store.getItem=get;store.setItem=set;node.click()
+  return [canSave,JSON.stringify([S.windMail,S.club.food,S.receipts])]
+ })
+ assert.deepEqual(failure,[false,before])
+ await p.reload()
+ assert.equal(await p.evaluate(()=>JSON.stringify([S.windMail,S.club.food,S.receipts])),before)
+ await p.evaluate(()=>{kitePicnic.arrive()})
+ assert.deepEqual(await share(),[12,false,0,0])
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.club.food[2],S.windMail.cards[0].food,S.windMail.cards.length]),[0,3,12])
+ // Card keys are unique. Paid designs cannot be replaced by malformed flags.
+ assert.ok(await p.evaluate(()=>{
+  const bad=fn=>{const x=JSON.parse(saved);fn(x.windMail.cards);return migrateProfile(x)===null}
+  return bad(a=>a[0].h=-1)&&bad(a=>a.push(a[1]))&&bad(a=>a[0].d=2)&&bad(a=>a[0].kite={patch:['#066'],id:21,color:'#fc8ab6'})
+ }))
+ return [tag,n,'free meals, corrections, both shores, retakes, fruit fallback, rollback, card validation']
+}
+

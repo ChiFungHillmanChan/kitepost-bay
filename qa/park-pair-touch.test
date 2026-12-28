@@ -1,0 +1,111 @@
+// Seed just the beach. Invite a real guest via the menu, cancel one walk
+// from each side, board on foot, take turns winning the five postcards, leave.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shots=[],visited=[]
+ const shot=async k=>{await p.screenshot({path:dir+'/twoseat-'+tag+'-'+k+'.png'});shots.push(k)}
+ const tap=s=>p.locator(s).tap({timeout:7700})
+ const pin=id=>tap('[data-pin="'+id+'"]')
+ const ac=k=>tap('#rideHud [data-ac="'+k+'"]')
+ const key=k=>p.keyboard.press(k)
+ const idle=()=>p.waitForFunction(()=>!target&&!activeRide&&!modal.open&&!travelTimer&&$('daybreak').hidden&&$('landfall').hidden,null,{timeout:15000})
+ const goto=async id=>{await tap('#gomap');await tap('#near [data-walk="'+id+'"]')}
+ const boarded=async id=>{
+  await p.waitForFunction(id=>activeRide?.id===id&&activeRide.board===1&&activeRide.guest,id,{timeout:17000})
+  const view=await p.evaluate(()=>{
+   const q=activeRide
+   return [valid(S.x,S.z),valid(crew.x,crew.z),Math.hypot(crew.x-S.x,crew.z-S.z)>1,!!q.together,crew.on,crew.code,S.money,S.receipts.length]
+  })
+  assert.deepEqual(view,[true,true,true,true,true,'k',30,0])
+ }
+ const done=async id=>{
+  await p.waitForFunction(()=>activeRide.done,null,{timeout:4500})
+  visited.push(id)
+  assert.deepEqual(await p.evaluate(()=>Object.keys(S.rides.cards)),visited)
+  const pos=()=>p.evaluate(()=>[S.x,S.z,crew.x,crew.z])
+  const base=await pos()
+  await shot(id)
+  await ac('leave')
+  await idle()
+  assert.deepEqual(await pos(),base)
+ }
+ const cancel=async k=>{
+  await goto('wheel')
+  await p.waitForFunction(()=>target?.pair,null,{timeout:3400})
+  await p.keyboard.down(k)
+  try{await p.waitForFunction(()=>!target,null,{timeout:2600})}finally{await p.keyboard.up(k)}
+  assert.ok(await p.evaluate(()=>!activeRide&&!target&&!route.length))
+ }
+ try{
+  await p.setViewportSize({width:1270,height:856})
+  await p.evaluate(()=>{
+   stop()
+   Object.assign(S,{lang:'en',d:2,x:10.7,z:23.66,room:'',walkIn:true,stroll:false,audio:false,calm:false,transitions:false,textSize:150})
+   if(!save())throw Error('bad fixture')
+   refresh()
+  })
+  await idle()
+  await tap('#crew');await p.locator('#guestSet').selectOption('k')
+  await tap('#actions .primary');await idle()
+  await cancel('ArrowDown')
+  await cancel('a')
+  await goto('wheel');await boarded('wheel')
+  await key('0')
+  await p.waitForFunction(()=>activeRide.pair.wave>.52)
+  assert.equal(await p.evaluate(()=>activeRide.wave),0)
+  await key('g');await p.waitForFunction(()=>activeRide.wave>.52)
+  await shot('hi')
+  await ac('pause')
+  await key('ArrowRight')
+  assert.equal(await p.locator('.visitorPick').getAttribute('data-ac'),'seat0')
+  await changeLanguage(p,'ride','tap')
+  assert.equal(await p.locator('.visitorPick').getAttribute('data-ac'),'seat0')
+  await key('ArrowRight');await key('/')
+  assert.equal(await p.evaluate(()=>activeRide.seat),1)
+  await key('d');await key('e')
+  assert.equal(await p.evaluate(()=>activeRide.p.stage),1)
+  await key('/');await ac('spot2')
+  await done('wheel')
+  await p.setViewportSize({width:390,height:844})
+  await goto('lantern');await boarded('lantern')
+  await ac('lamp0');await ac('lamp1')
+  await key('/')
+  assert.deepEqual(await p.evaluate(()=>activeRide.p.seen),[])
+  await ac('lamp0');await key('ArrowLeft');await key('/')
+  assert.deepEqual(await p.evaluate(()=>activeRide.p.seq),[0,5])
+  await shot('moon')
+  await ac('lamp1');await ac('lamp3');await ac('lamp2');await key('/')
+  await done('lantern')
+  await p.setViewportSize({width:844,height:390})
+  await goto('boat');await boarded('boat')
+  await key('d');await key('ArrowUp');await key('d')
+  await done('boat')
+  await p.setViewportSize({width:1376,height:906})
+  await pin('pier');await p.waitForFunction(()=>!!S.pier);await idle()
+  await pin('coaster');await boarded('coaster')
+  await key('/');await ac('answer1');await key('ArrowLeft');await key('/')
+  await done('coaster')
+  await pin('ship');await boarded('ship')
+  await ac('answer2');await key('/');await key('ArrowRight');await key('/')
+  await done('ship')
+  // From the mate's spot at starboard, P2 starts a second crossing.
+  await key('/');await boarded('ship')
+  await ac('answer2');await ac('answer0');await ac('answer1')
+  await p.waitForFunction(()=>activeRide.done)
+  assert.equal(await p.evaluate(()=>activeRide.first),false)
+  await key('Escape');await idle()
+  const final=()=>p.evaluate(()=>[Object.keys(S.rides.cards),S.rides.turn,S.money,S.receipts.length,S.n,!!activeRide,valid(S.x,S.z)])
+  assert.deepEqual(await final(),[visited,1,30,0,0,false,true])
+  await p.reload();await idle()
+  assert.deepEqual(await final(),[visited,1,30,0,0,false,true])
+  assert.ok(await p.evaluate(()=>!crew.on))
+  return {tag,visited,shots}
+ }catch(e){
+  await shot('fail')
+  console.log(visited,await p.evaluate(()=>[S.x,S.z,crew.x,crew.z,!!target,crew.on,S.pier,activeRide?.id,activeRide?.p,activeRide?.pair,$('title').textContent,document.activeElement?.dataset?.ac]));throw e
+ }
+}

@@ -1,0 +1,63 @@
+// The older game could save the final P3 answer before paying. Opening
+// this state, even through a language redraw, must not count as a claim.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const ready=()=>p.waitForFunction(()=>$('daybreak').hidden)
+ const ac=k=>p.locator('[data-ac="'+k+'"]')
+ const press=k=>ac(k).click({timeout:4800})
+ const money=()=>p.evaluate(()=>[S.money,jobXP(0),workshopStock().available,S.receipts.map(r=>[r.amount,r.caseId,r.balance])])
+ await ready()
+ const valid=await p.evaluate(()=>{
+  S.calm=true;S.audio=false
+  townLife.garden();closePanel()
+  S.jobs={partial:{P3:{stage:2,seq:[0,1,2],marks:[],errors:0}},wins:{}}
+  if(!save())throw Error('fixture')
+  const jobs=[
+   S.jobs,{},null,{partial:{D03:{stage:2,seq:[2,0]}}},{partial:{P2:{stage:0,seq:[13,9,5,9]}}},
+   {partial:{P3:{stage:2,seq:[0]}}},{partial:{P2:{stage:0,seq:[13,9,5,6]}}},
+   {partial:{A1:{stage:2,seq:[11,3]}}},{partial:{P1:{stage:1,seq:[2]}}},{partial:{D02:{stage:3,seq:[]}}},
+   {mural:[[2,'🐦'],[2,'🦋']]},{mural:[[15,'⭐']]},{mural:[[1,'xx']]},{corners:[0,0]},{wins:{D01:-1}},{wins:{P4:1}}]
+  const checks=jobs.map(jobs=>!!migrateProfile({...S,jobs}))
+  for(const [wins,placard] of [[[46],46],[[46],47],[[45,46],44],[[45],51]])checks.push(!!migrateProfile({...S,club:{...S.club,wins,placard}}))
+  jobDesk(0)
+  return checks
+ })
+ assert.deepEqual(valid,[...Array(5).fill(true),...Array(11).fill(false),true,false,false,false])
+ const start=[30,0,0,[]]
+ await press('P3')
+ assert.deepEqual(await money(),start)
+ const stale=await ac('return').elementHandle()
+ await changeLanguage(p,'dialog')
+ await stale.evaluate(el=>el.click())
+ assert.deepEqual(await money(),start)
+ await changeLanguage(p,'dialog')
+ await ac('return').evaluate(el=>{el.click();el.click()})
+ const once=[36,10,1,[[6,'P3',36]]]
+ assert.deepEqual(await money(),once)
+ await press('caps')
+ assert.match(await p.locator('#title').innerText(),/Work & Studio/)
+ assert.match(await p.locator('#body').innerText(),/Police cap/)
+ await p.locator('#close').click()
+ await p.evaluate(()=>jobDesk(0))
+ for(const k of ['P1','bag1','clue0'])await press(k)
+ const fail=await ac('clue1').evaluate(el=>{
+  const s=Storage.prototype,set=s.setItem
+  s.setItem=function(k,v){if(k.startsWith(keyname+slot+'-'))throw Error('disk full');return set.call(this,k,v)}
+  el.click();el.click()
+  return [canSave,$('saveNote').hidden,S.jobs.partial.P1.seq]
+ })
+ assert.deepEqual(fail,[false,false,[0]])
+ assert.deepEqual(await money(),once)
+ await p.reload();await ready()
+ assert.deepEqual(await money(),once)
+ await p.evaluate(()=>jobDesk(0))
+ await press('P1')
+ const old=await ac('clue1').elementHandle()
+ await changeLanguage(p,'dialog')
+ await old.evaluate(e=>e.click())
+ assert.deepEqual(await money(),once)
+ await press('clue1')
+ assert.deepEqual(await money(),[42,20,2,[...once[3],[6,'P1',42]]])
+ return [valid.length,'legacy P3 awaiting explicit return, stale + double click, full disk and correct retry']
+}

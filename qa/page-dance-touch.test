@@ -1,0 +1,68 @@
+// Chrome two-finger contacts, a cancelled drum chord, either hand first
+// and the last half of a chord surviving a language switch.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=id=>p.screenshot({path:dir+'/dance-'+tag+'-'+id+'.png'})
+ const tap=s=>p.locator(s).tap({timeout:4500})
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ await p.setViewportSize({width:1100,height:890})
+ await p.evaluate(()=>{
+  stop()
+  Object.assign(S,{d:8,room:'backstage',x:13,z:21,lang:'zh',audio:false,calm:false,transitions:false})
+  S.nests=hideaways.map(a=>[...a.props.map(p=>p.wish),1])
+  save();refresh();crew.join('k')
+ })
+ const client=await p.context().newCDPSession(p)
+ const send=(type,...touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints})
+ const pair=async(selector,abort=false,reverse=false)=>{
+  const points=await p.evaluate(selector=>[...document.querySelectorAll(selector)].map((b,i)=>{
+   const r=b.getBoundingClientRect()
+   const x=r.left+r.width*.5,y=r.top+r.height*.5
+   if(document.elementFromPoint(x,y)?.closest('button')!==b)throw Error('covered '+[x,y,selector])
+   return {x,y,id:21+33*i}
+  }),selector)
+  assert.equal(points.length,2)
+  if(reverse)points.reverse()
+  await send('touchStart',points[0])
+  await send('touchStart',...points)
+  await send(abort?'touchCancel':'touchEnd')
+ }
+ const heard=()=>p.evaluate(()=>[...$('storySteps').children].filter(b=>b.classList.contains('heard')).length)
+ try{
+  await p.keyboard.press('e')
+  await p.waitForSelector('#paperTab1')
+  for(let i=0;i<2;i++)await pair('[data-tab$="+"]')
+  await shot('fan')
+  await pair('[data-ready]')
+  await p.waitForSelector('#storySteps')
+  await p.waitForTimeout(615)
+  await shot('first')
+  const hit=i=>tap('.playPicture[data-knock="'+i+'"]')
+  await hit(1);assert.equal(await heard(),0)
+  await hit(0);await hit(1);await hit(1)
+  assert.equal(await heard(),3)
+  await pair('.playPicture',true)
+  assert.equal(await heard(),3)
+  await pair('.playPicture',false,true)
+  assert.equal(await heard(),4)
+  await hit(0);await hit(1)
+  assert.equal(await heard(),5)
+  await tap('#dialogSettings');await tap('[data-language=en]');await tap('#preferencesClose')
+  await p.setViewportSize({width:390,height:844})
+  await shot('beat')
+  assert.equal(await heard(),5)
+  assert.equal(await p.locator('#scoreButtons button:last-child').getAttribute('aria-pressed'),'true')
+  await hit(0)
+  assert.equal(await heard(),6)
+  await tap('#turnOver')
+  await p.waitForTimeout(637)
+  await shot('leap')
+  await pair('[data-tab$="+"]')
+  await pair('[data-ready]',false,true)
+  await shot('down')
+  assert.deepEqual(await p.evaluate(()=>[S.money,S.foldouts[2],S.lang]),[30,4,'en'])
+ }finally{await client.detach()}
+ return tag
+}

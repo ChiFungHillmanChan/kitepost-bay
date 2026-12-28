@@ -1,0 +1,39 @@
+// Every learnable pair must make an actual sentence using the assigned
+// hands. Draw and scan the art in the browser from the shipped script.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const {mode,png,issues,words}=await p.evaluate(()=>{
+  const sheet=document.createElement('canvas'),c=sheet.getContext('2d',{willReadFrequently:true})
+  sheet.width=1164;sheet.height=678
+  const k=portInk(c)
+  k.rect(0,0,sheet.width,sheet.height,'#f4d595',0,null)
+  const issues=[],words=new Set(),drawings=new Set()
+  for(const [group,cards] of Object.entries(relayWords)){
+   if(cards.length!==5)issues.push(group)
+   for(const row of cards)for(let side=0;side<2;side++){
+    const [en,zh]=row.slice(2*side)
+    if(!zh||!row[5]||!/^[A-Z]+$/.test(en)||words.has(en)||![...en].every(l=>relayHands[side].includes(l)&&!relayHands[1-side].includes(l)))issues.push(en+' keys')
+    if(!row[4].toUpperCase().split(/[^A-Z]+/).includes(en))issues.push(row[4])
+    const n=words.size,x=15+(n%10)*114,y=12+Math.floor(n/10)*220
+    words.add(en)
+    k.rect(x-3,y,106,210,'#fff9e1',8,null)
+    k.put(x+2,y+5,1,0,()=>relayDrawing(k,en))
+    k.put(x+26,y+110,.5,0,()=>relayDrawing(k,en))
+    k.print(en,x+50,y+169,16,side?'#1a4596':'#a43625')
+    k.print(zh,x+50,y+191,16)
+    const data=new Uint32Array(c.getImageData(x+2,y+5,96,96).data.buffer)
+    if(new Set(data).size<88||[...data].filter(v=>v!==data[0]).length<680)issues.push(en+' sparse '+new Set(data).size+' '+[...data].filter(v=>v!==data[0]).length)
+    if([...data].some((v,j)=>v!==data[0]&&(j<96||j>=95*96||j%96===0||j%96===95)))issues.push(en+' clipped')
+    drawings.add(data.join(','))
+   }
+  }
+  if(drawings.size!==30)issues.push('distinct '+drawings.size)
+  return {mode:world.is3d?'3d':'pix',png:sheet.toDataURL().split(',')[1],issues,words:words.size}
+ })
+ fs.writeFileSync(dir+'/vocabulary-'+mode+'.png',Buffer.from(png,'base64'))
+ assert.equal(words,30)
+ assert.deepEqual(issues,[])
+ return [mode,words]
+}

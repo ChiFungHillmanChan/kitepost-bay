@@ -1,0 +1,62 @@
+// Watch the two heads through a complete lap and a complete swing. The
+// composite magnifies the part where the two projections approach most.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.setViewportSize({width:806,height:524})
+ const {strips,total,marks}=await p.evaluate(()=>{
+  const canvas=document.createElement('canvas'),W=294,H=207,shots=5
+  canvas.width=shots*W;canvas.height=6*H
+  const ctx=canvas.getContext('2d'),src=$('world')
+  const mark=[]
+  let now=prevTime,total=0
+  stop();Object.assign(S,{lang:'zh',d:2,x:10,z:16.8,room:'',pier:true,calm:false,audio:false,transitions:false})
+  refresh();crew.join('k')
+  const projection=o=>world.is3d?world.project(o.x,o.y,o.z):[o.x,o.y]
+  for(const [j,[id,lap,x]] of [['coaster',14,10],['ship',6.4,30],['lantern',13.15,10]].entries()){
+   Object.assign(S,{x,z:j===2?12.32:16.8,pier:j!==2})
+   refresh();world.resize()
+   for(const wide of [false,true]){
+    let nearest=1e5,t=-1,clash=0,off=0
+    midwayPlay.mount(id)
+    const r=activeRide
+    r.wide=wide;r.board=1
+    const draw=time=>{
+     r.time=time
+     world.draw(now+=.05,false)
+     const [x,y]=projection(world.is3d?r.portraitCentre:r.rider)
+     const [u,v]=projection(world.is3d?r.partnerCentre:r.guest)
+     const diff=Math.hypot(x-u,y-v)/r.photoUnit
+     return {x,y,u,v,diff}
+    }
+    for(let s=0;s<Math.round(lap*17);s++){
+     const phase=s/17
+     const {x,y,u,v,diff}=draw(phase)
+     total++
+     if(diff<nearest){nearest=diff;t=phase}
+     if(diff<.83)clash++
+     if(Math.min(x,u)<0||Math.min(y,v)<r.top||Math.max(x,u)>innerWidth||Math.max(y,v)>innerHeight-r.bottom)off++
+    }
+    mark.push({id,wide,nearest,t,clash,off})
+    const line=H*(j*2+Number(wide))
+    for(let i=-2;i<3;i++){
+     const phase=(t+i*.162+lap)%lap,k=(i+2)*W
+     const {x,y,u,v,diff}=draw(phase)
+     const scale=src.width/innerWidth
+     const width=r.photoUnit*5.57*scale,h=width*H/W
+     ctx.imageSmoothingEnabled=world.is3d
+     ctx.drawImage(src,(x+u)*scale*.5-width*.5,(y+v)*scale*.5-h*.42,width,h,k,line,W,H)
+     ctx.fillStyle='#253045';ctx.fillRect(k,line+H-19,W,19)
+     ctx.fillStyle='white';ctx.font='bold 12px monospace';ctx.fillText(id+' '+(wide?'wide':'close')+'  '+phase.toFixed(3)+'  '+diff.toFixed(2),k+5,line+H-5)
+    }
+    midwayPlay.end(r)
+   }
+  }
+  return {strips:canvas.toDataURL().split(',')[1],total,marks:mark}
+ })
+ fs.writeFileSync(dir+'/tight-'+tag+'.png',Buffer.from(strips,'base64'))
+ console.log(JSON.stringify(marks))
+ assert.ok(marks.every(m=>!m.off&&!m.clash))
+ return {tag,total}
+}

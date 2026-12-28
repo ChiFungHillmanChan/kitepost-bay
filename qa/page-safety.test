@@ -1,0 +1,133 @@
+// Close before the second player is ready, interrupt the commit, or give
+// a confirmation left in an old page to a different player.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const init=()=>p.waitForFunction(()=>$('daybreak').hidden&&prevTime)
+ const state=()=>p.evaluate(()=>[S.room,S.money,S.receipts.length,S.foldouts?.[9],S.nests?.[9]?.[0],slot,protectedSlot])
+ await init()
+ const result=await p.evaluate(()=>{
+  const check=(v,msg)=>{if(!v)throw Error(msg)}
+  stop()
+  Object.assign(S,{d:15,room:'aerie',x:27,z:21,audio:false,calm:true,transitions:false,lang:'en'})
+  S.nests=hideaways.map(a=>[...a.props.map(p=>p.wish),1])
+  const a=hideaways[9]
+  const empty=Array(10).fill(0),good=empty.slice()
+  good[9]=3
+  const tryIt=v=>migrateProfile({...S,foldouts:v})
+  const bad=[-1,true,5,1.1,'3',{},null].map(v=>[...empty.slice(0,-1),v])
+  bad.push(null,Array(10),empty.slice(1),[...good,0],{})
+  for(const v of bad)check(!tryIt(v),'accepted '+JSON.stringify(v))
+  for(const v of [empty,undefined,good,Array(10).fill(4)])check(!!tryIt(v),'rejected '+v)
+  const art=Array.from({length:64},(_,n)=>studioPalette[(n*7)%12])
+  const flag={color:'#abbccc',patch:art}
+  check(migrateProfile({...S,festival:flag}),'early cover')
+  for(const v of [false,'hi',{...flag,patch:art.slice(1)},{...flag,id:-1},{...flag,patch:Array(64)},{...flag,color:0},{...flag,patch:art.map((x,i)=>i===3?'!':x)}]){
+   check(!migrateProfile({...S,festival:v}),'broken festival accepted')
+  }
+  S.nests[9]=[0,0,0,0]
+  check(!tryIt(good),'ending without friendship')
+  check(tryIt(empty),'zero save')
+  refresh()
+  check(!markers.some(m=>m.o.id==='bedtime'),'early stand')
+  roomWishes(a)
+  check(!$('readTogether'),'early route')
+  closePanel()
+  S.nests[9]=[3,1,2,1];S.foldouts=good.slice()
+  check(save(),'save original');refresh()
+  roomWishes(a)
+  const early=$('readTogether')
+  switchLanguage()
+  early.click()
+  check(modal.open&&$('readTogether')&&!target,'stale route')
+  closePanel()
+  crew.join('k')
+  const open=()=>markers.find(m=>m.o.id==='bedtime').fn()
+  open();$('anotherEnd').click()
+  const book=$('pageBook')
+  book.key('d');book.key('/')
+  check(S.foldouts[9]===3,'only P2')
+  closePanel();book.key('e')
+  check(S.foldouts[9]===3,'closed before commit')
+  open();$('anotherEnd').click()
+  const previous=$('pageBook')
+  previous.key('d');previous.key('/')
+  switchLanguage()
+  previous.key('e');previous.pad(0,i=>i===0)
+  check(S.foldouts[9]===3,'old language')
+  const now=$('pageBook')
+  const first=S,player=slot
+  slot=2;now.key('e');now.pad(0,i=>i===0);slot=player
+  check(S.foldouts[9]===3,'other slot')
+  S=JSON.parse(JSON.stringify(first))
+  now.key('e')
+  check(S.foldouts[9]===3,'new player object')
+  S=first
+  protectedSlot=true;now.key('e');protectedSlot=false
+  check(S.foldouts[9]===3,'protected save')
+  closePanel();crew.leave();save()
+  open();$('anotherEnd').click()
+  const before=generation
+  profiles()
+  document.querySelectorAll('#profiles button')[1].click()
+  now.key('e');previous.pad(1,i=>i===0)
+  check(slot===2&&!S.foldouts&&S.money===30&&!S.receipts.length,'account switch')
+  profiles()
+  document.querySelectorAll('#profiles button')[0].click()
+  check(slot===1&&S.foldouts[9]===3,'original context')
+  check(generation===before,'extra writes')
+  return [bad.length,before]
+ })
+ console.log({reject:result[0],before:result[1]})
+ const base=['aerie',30,0,3,3,1,false]
+ assert.deepEqual(await state(),base)
+ const enter=()=>p.evaluate(()=>{
+  markers.find(m=>m.o.id==='bedtime').fn()
+  $('anotherEnd').click()
+  window.confirmBook=$('pageBook').key
+  confirmBook('d')
+ })
+ for(const fault of ['fail','read','short','stamp']){
+  await enter()
+  const lost=await p.evaluate(async fault=>{
+   const st=Storage.prototype,set=st.setItem,get=st.getItem,n=generation
+   const key=keyname+slot+'-'+(generation%2?'b':'a')
+   let first=false,failed=false
+   st.setItem=function(k,v){
+    if(k===key)first=true
+    if(failed||fault==='fail'||fault==='stamp'&&k===key+'-ok'){
+     failed=true;throw Error('storage full')
+    }
+    if(k===key&&fault==='short'){failed=true;v=v.slice(0,-17)}
+    return set.call(this,k,v)
+   }
+   st.getItem=function(k){
+    if(k===key&&first&&fault==='read'){failed=true;return null}
+    return get.call(this,k)
+   }
+   confirmBook('e');confirmBook('e')
+   await Promise.resolve()
+   return [first,failed,!canSave,!$('saveNote').hidden,!modal.open,n===generation]
+  },fault)
+  assert.deepEqual(lost,[true,true,true,true,true,true],fault)
+  assert.deepEqual(await state(),base)
+  await p.reload();await init()
+  assert.deepEqual(await state(),base,fault+' survived')
+ }
+ await enter()
+ const saves=await p.evaluate(()=>{
+  const before=generation
+  confirmBook('e');confirmBook('e')
+  const first=generation
+  $('anotherEnd').click();$('pageBook').key('e')
+  const again=generation
+  closePanel()
+  chooseDecor(hideaways[9],0)
+  document.querySelector('[data-finish="1"]').click()
+  closePanel()
+  return [first-before,again-first]
+ })
+ assert.deepEqual(saves,[1,0])
+ await p.reload();await init()
+ assert.deepEqual(await state(),['aerie',30,0,4,1,1,false])
+ return {saves,after:await state(),faults:4}
+}

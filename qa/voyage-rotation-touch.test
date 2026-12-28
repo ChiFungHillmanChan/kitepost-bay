@@ -1,0 +1,92 @@
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix'),{width,height}=p.viewportSize()
+ const wait=test=>p.waitForFunction(test,null,{timeout:12500})
+ const tap=s=>p.locator(s).tap({timeout:5500})
+ const shot=async id=>{
+  await wait(()=>prevTime>0&&!document.querySelector('#daybreak:not([hidden]),#landfall:not([hidden])'))
+  const info=await p.evaluate(()=>{
+   const rect=modal.getBoundingClientRect(),body=$('body')
+   if(!modal.open)return []
+   const out=[]
+   if(rect.left<0||rect.right>innerWidth||modal.scrollWidth>modal.clientWidth+1||body.scrollWidth>body.clientWidth+1)out.push('panel')
+   for(const b of body.querySelectorAll('button,select,.typedWord,.typist,.guardLane')){
+    if(!b.clientWidth||b.matches('.outpost'))continue
+    if(b.scrollWidth>b.clientWidth+1)out.push(b.id||b.className||b.innerText.slice(0,15))
+   }
+   return out
+  })
+  await p.screenshot({path:'output/playwright/tour-touch-'+mode+'-'+width+'-'+id+'.png',scale:'css'})
+  assert.deepEqual(info,[],id+' overflow')
+ }
+ const rotate=async horizontal=>{await p.setViewportSize(horizontal?{width:height,height:width}:{width,height});await p.waitForTimeout(260)}
+ await p.evaluate(()=>{S.textSize=150;S.transitions=false;hud()})
+ await tap('#worldMap');await shot('worlds')
+ await tap('[data-port="6"]');await shot('forest')
+ await tap('#wearLocal')
+ await shot('local')
+ await tap('#close')
+ await tap('#crew')
+ await changeLanguage(p,'dialog','tap')
+ await shot('join')
+ await tap('#twins')
+ await tap('[data-stars="6"]')
+ await tap('#skip')
+ await wait(()=>S.d===6&&!travelTimer&&crew.on)
+ await shot('field')
+ await tap('#twin1')
+ await tap('#twin2')
+ await wait(()=>S.tandems?.length===1)
+ await tap('#close')
+ await tap('#worldMap')
+ await tap('[data-port="6"]')
+ await tap('[data-venue=hospital]')
+ await wait(()=>S.room==='hospital'&&!target)
+ await shot('room')
+ await rotate(true);await shot('room-side')
+ await tap('[data-pin=service]')
+ await wait(()=>modal.open)
+ await shot('doctor')
+ await tap('#close')
+ await rotate(false);await tap('[data-pin=passage]')
+ await wait(()=>S.room==='gallery')
+ await tap('#roomExit')
+ await wait(()=>!S.room)
+ await tap('#crew');await tap('[data-duel=press]');await tap('#skip')
+ await wait(()=>$('portPlay'))
+ await shot('typing')
+ for(let n=0;n<4;n++){
+  const words=await p.locator('.typedWord').allTextContents()
+  const letters=[...words.join('')]
+  for(const [j,k] of letters.entries()){
+   if(n===1&&j===1){await changeLanguage(p,'dialog','tap');await rotate(true);await shot('typing-side')}
+   if(n===2&&j===2)await rotate(false)
+   await tap('[data-play="'+k+'"]')
+  }
+ }
+ await shot('typing-pass')
+ await tap('#close')
+ await p.evaluate(()=>{S.calm=true})
+ await tap('#crew')
+ await tap('[data-duel=keep]')
+ await tap('#skip')
+ await wait(()=>$('portPlay'))
+ await shot('keep')
+ const state=()=>p.evaluate(()=>[0,1].map(i=>{
+  const lanes=[...document.querySelectorAll('.guardLane')]
+  return [lanes.findIndex(el=>el.querySelector('.f'+i)),lanes.findIndex(el=>el.querySelector('div').querySelector('[fill="'+(i?'#64daf8':'#ffdc4a')+'"]'))]
+ }))
+ for(let n=0;n<6;n++){
+  const pos=await state()
+  for(const [i,[x,z]] of pos.entries()){
+   for(let s=0;s<Math.abs(x-z);s++)await tap('[data-play="'+i+(x<z?'R':'L')+'"]')
+   await tap('[data-play="'+i+'!"]')
+  }
+  if(n===2){await rotate(true);await shot('beam-side');await rotate(false)}
+  await tap('[data-play=fire]')
+ }
+ assert.deepEqual(await p.evaluate(()=>[S.room,S.stamps,S.tandems]),['keep',['press','keep'],['forest']])
+ await shot('keep-pass')
+ return [mode,width,height,'2P route, auto-walk, door, service, passage, relay, defence, language, orientation']
+}

@@ -1,0 +1,84 @@
+// No system emoji or unresolved art tags in translated activities and prizes.
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const sources=fs.readdirSync('.').filter(n=>n.endsWith('.js')&&n!=='three-bundle.js'&&n!=='illustrations.js')
+ const glyphs=[...new Set(sources.flatMap(n=>fs.readFileSync(n,'utf8').match(/\p{Extended_Pictographic}[\uFE0E\uFE0F]?/gu)||[]))]
+ const result=await p.evaluate(async glyphs=>{
+  const faces=npcs.map(n=>n.en).concat('Dot','Player')
+  const sheet=document.createElement('div')
+  sheet.style='position:absolute;z-index:10;inset:0;overflow:auto;padding:8px;text-align:center;background:#fff4da'
+  document.body.append(sheet)
+  sheet.innerHTML=faces.map(k=>portrait(k,110)).join('')+'<br>'+['bag','home','studio','map','market','park','jobs','coin','book','kite','sound','help','star','dot'].map(k=>icon(k,66)).join('')+'<br>'+pictures.concat(keeps).map(k=>art(k,71)).join('')+'<br>'+glyphs.map(k=>art(k,55)).join('')
+  const original=S.life
+  const looks=[]
+  for(let costume=1;costume<skinCatalog.length;costume++){
+   S.life={...original,workshop:{...original.workshop,costume}}
+   looks.push(portrait('Player',110))
+  }
+  S.life=original
+  sheet.insertAdjacentHTML('beforeend','<br>'+looks.join(''))
+  const errors=[]
+  // Variants can share a hood even when the patch or sole is different.
+  if(new Set(looks.slice(0,4)).size!==4||looks.some(markup=>!markup.includes('<svg')))errors.push('Hood portraits')
+
+  for(let k of [...glyphs,...pictures,...keeps])if(!art(k))errors.push(k)
+  const shapeCount=arr=>new Set(arr.map(k=>art(k).split('stroke="none">').slice(1).join(''))).size
+  for(let el of sheet.querySelectorAll('svg[role="img"]')){
+   if(!el.getAttribute('aria-label')||!el.firstElementChild)errors.push(el.outerHTML.slice(0,100))
+  }
+  sheet.id='artSheet'
+  return {errors,finds:shapeCount(pictures),prizes:shapeCount(keeps),portraits:faces.length,clues:glyphs.length}
+ },glyphs)
+ await p.locator('#artSheet').screenshot({path:'output/playwright/illustrations.png'})
+ assert.deepEqual(result.errors,[])
+ assert.equal(result.finds,36)
+ assert.equal(result.prizes,12)
+ await p.evaluate(()=>document.getElementById('artSheet').remove())
+ const checked=await p.evaluate(async()=>{
+  const fail=[],seen=[]
+  function check(){
+   const m=$('modal').innerText.match(/⟨[IK]\d\d⟩|\p{Extended_Pictographic}/gu)
+   if(m)fail.push(m)
+   for(const v of document.querySelectorAll('svg.bayArt[role="img"]'))if(!v.getAttribute('aria-label'))fail.push(v.outerHTML.slice(0,80))
+  }
+  for(let i=0;i<36;i++){
+   itemDetails(i,bag)
+   await Promise.resolve()
+   const el=$('body').querySelector('.prize svg')
+   if(!el||el.getAttribute('aria-label')!==itemName(i)||!el.getBoundingClientRect().width)fail.push(i)
+   seen.push(el?.innerHTML)
+   check()
+  }
+  for(const lang of ['en','zh']){
+   S.lang=lang
+   for(let n=0;n<12;n++){
+    souvenir(n);await Promise.resolve();check()
+    solve(n,true);await Promise.resolve();check()
+   }
+   serveBuns(3,6);await Promise.resolve();check()
+   if($('body').querySelectorAll('.tray svg').length!==9)fail.push('buns')
+  }
+  return [fail,new Set(seen).size]
+ })
+ assert.deepEqual(checked,[[],36])
+ await p.evaluate(()=>{hud();itemDetails(0,bag)})
+ await p.screenshot({path:'output/playwright/illustrations-apple.png'})
+ await p.evaluate(()=>serveBuns(3,6))
+ await p.screenshot({path:'output/playwright/illustrations-tray.png'})
+ await changeLanguage(p,'dialog')
+ await p.locator('#close').click()
+ const choose=k=>p.locator('[data-ac="'+k+'"]').click()
+ await p.locator('#gojobs').click()
+ await choose('desk0');await choose('P1')
+ assert.equal(await p.locator('[data-ac^=bag] .acpic svg').count(),3)
+ await p.screenshot({path:'output/playwright/illustrations-clasp.png'})
+ await choose('bag1');await choose('clue0');await choose('clue1')
+ await p.locator('#close').click()
+ await p.locator('#gojobs').click();await choose('desk1');await choose('A2');await choose('pick1')
+ const cups=await p.locator('[data-ac^=pick] svg').evaluateAll(set=>set.map(s=>s.innerHTML))
+ assert.equal(cups.length,2);assert.notEqual(...cups)
+ await p.screenshot({path:'output/playwright/illustrations-cups.png'})
+ return result
+}

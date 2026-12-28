@@ -1,0 +1,12 @@
+# Built by build.py
+Kitepost-Bay-Next.html
+Skin-Designer.html
+# Test captures and logs
+output/
+__pycache__/
+node_modules/
+.DS_Store
+.env
+.env.*
+.claude/settings.local.json
+.claude/worktrees/

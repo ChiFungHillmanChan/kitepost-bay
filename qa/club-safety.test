@@ -1,0 +1,88 @@
+// Synthetic single-player records, only in the runner's temporary context.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ const previous=await p.evaluate(()=>{
+  // Emulate the record from a partially completed pre-club release.
+  S.audio=false; S.n=1; S.found=[0,1,2,35]; S.money=55; S.calm=true; storeState()
+  const data=JSON.parse(localStorage.getItem(keyname+'1-'+(generation%2?'a':'b'))).data
+  return [data.club===undefined,data.n,data.found]
+ })
+ assert.deepEqual(previous,[true,1,['I01','I02','I03','I36']])
+ await p.reload()
+ const pad=await p.evaluate(()=>{
+  const pad={mapping:'standard',index:0,buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0]}
+  Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]});connectPad({gamepad:pad})
+  function press(i){
+   pad.buttons[i].pressed=true;padInput()
+   pad.buttons[i].pressed=false;padInput()
+  }
+  function hit(selector){
+   const el=document.querySelector(selector)
+   for(let i=0;i<55&&document.activeElement!==el;i++)press(5)
+   if(!el||document.activeElement!==el)throw Error('Focus '+selector)
+   press(0)
+  }
+  hit('#bayLife');hit('[data-club=tab2]');hit('[data-club=plot0]');hit('[data-club=plot0]');press(1)
+  // One story discovery should ripen exactly one watered bed.
+  document.querySelector('[data-pin=I04]').click()
+  for(let i=0;target&&i<750;i++)advance(.08)
+  $('specimen').click()
+  closePanel()
+  return [S.found,S.club.beds,S.money,S.receipts.length]
+ })
+ assert.deepEqual(pad,[[0,1,2,35,3],[3,0,0],55,0])
+ const check=await p.evaluate(()=>{
+  townLife.words()
+  const hit=k=>document.querySelector('[data-club="'+k+'"]').click()
+  hit('lens')
+  // Collected landmarks also become words, without returning a story item.
+  const b=document.querySelector('[data-pin=I01].wordPin')
+  b.click()
+  for(let i=0;target&&i<750;i++)advance(.08)
+  ;[...document.querySelectorAll('.guessRow button')].find(el=>el.textContent==='mailbox').click();closePanel()
+  townLife.open();hit('stopLens')
+  townLife.garden();hit('plot0');hit('stall');hit('0')
+  const set=Storage.prototype.setItem
+  try{
+   Storage.prototype.setItem=()=>{throw Error('Blocked test write')}
+   hit('sell')
+  }finally{Storage.prototype.setItem=set}
+  return [canSave,S.money,S.club.food,S.club.words,S.receipts.map(r=>r.source),S.found]
+ })
+ assert.deepEqual(check,[false,56,[1,0,0],[0],['word'],[0,1,2,35,3]])
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.money,S.club.food,S.club.words,S.receipts.length]),[56,[1,0,0],[0],1])
+ const challenge=await p.evaluate(()=>{
+  townLife.trails()
+  const hit=k=>document.querySelector('[data-club="'+k+'"]').click()
+  hit(0);hit(0)
+  for(let i=0;target&&i<750;i++)advance(.08)
+  for(let n=0;n<2;n++)hit(clubGames.round(0,n).key)
+  const set=Storage.prototype.setItem
+  try{
+   Storage.prototype.setItem=()=>{throw Error('Blocked test write')}
+   hit(clubGames.round(0,2).key)
+  }finally{Storage.prototype.setItem=set}
+  return [canSave,S.money,S.club.moves[0],S.club.wins,S.receipts.length]
+ })
+ assert.deepEqual(challenge,[false,56,2,[],1])
+ await p.reload()
+ const invalid=await p.evaluate(()=>{
+  const rejected=[{words:[0,0]},{words:[53]},{wins:[50]},{moves:{0:3}},{moves:{50:1}},
+   {mail:[8]},{pet:4},{beds:[10,1,0]},{donated:13},{food:[-1,0,0]},{style:4},{lens:'x'},{full:10}]
+  const n=rejected.filter(fields=>!migrateProfile({...S,club:{...S.club,...fields}})).length
+  // Newest record is internally consistent but contains an impossible bed.
+  S.club.pet=2;save()
+  const key=keyname+'1-'+(generation%2?'a':'b'),record=JSON.parse(localStorage.getItem(key))
+  record.data.club.beds=[1,2,10]
+  record.check=recordCheck(record.rev+'|'+JSON.stringify(record.data))
+  localStorage.setItem(key,JSON.stringify(record))
+  return n
+ })
+ assert.equal(invalid,13)
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.n,S.club.pet,S.club.moves[0],S.money,S.receipts.length,S.club.words,S.club.food,protectedSlot]),
+  [1,0,2,56,1,[0],[1,0,0],false])
+ return {pad,invalid,failedSale:check,failedReward:challenge,recovered:true}
+}

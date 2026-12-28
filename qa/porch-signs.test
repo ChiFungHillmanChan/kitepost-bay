@@ -1,0 +1,71 @@
+// Probe every working entrance from the path in wide and close views.
+// Check actual centre taps and that the label doesn't cross either player's
+// eyes. Captures contain only in-game UI, with no temporary collision masks.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dest=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dest,{recursive:true})
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ let positions=0,checks=0
+ const doors=new Set,fail=[]
+ for(const [w,h] of [[320,568],[844,390],[1350,850],[390,844],[568,320]]){
+  await p.setViewportSize({width:w,height:h})
+  const stats=await p.evaluate(()=>{
+   const names=[],errors=[]
+   let count=0,heads=0
+   stop()
+   Object.assign(S,{lang:'zh',audio:false,transitions:false,walkIn:true,dotRest:true,
+    room:'',pier:false,theta:0,calm:true,stroll:false,textSize:150,zoom:1,labels:true})
+   for(const dual of [false,true]){
+    if(dual)crew.join('k')
+    else crew.leave()
+    for(let d=0;d<16;d++){
+     const n=Math.min(12,d*3+2)
+     Object.assign(S,{d,x:20,z:20.5,n,found:finds.slice(0,n*3).map(f=>f.i),stroll:false})
+     refresh()
+     const list=markers.filter(m=>m.b.matches('.door,.portDoor,.flightDoor'))
+     if(list.length!==[4,1,1,1][d]&&!(d>=4&&list.length===3))throw Error('doors '+[d,list.map(o=>o.o.id)])
+     for(const m of list){
+      const {id,x,z}=m.o
+      names.push(id)
+      const at=(person,offset,depths)=>{
+       const place=depths.find(v=>valid(x+offset,z+v))
+       if(!place)throw Error('no approach '+[id,offset,depths])
+       person.x=x+offset;person.z=z+place
+      }
+      at(S,0,[1.175,1.36,1.56,1.9,2.115,2.36])
+      if(dual)at(crew,1.814,[1.274,1.61,2.07,2.564,2.869,3.31])
+      for(let k=0;k<4;k++){
+       Object.assign(S,{lang:k%2?'zh':'en',stroll:k>1})
+       refresh();world.resize();world.draw(3.6,false);updateMarkers(false)
+       const b=markers.find(row=>row.o.id===id).b
+       const r=b.getBoundingClientRect()
+       const here=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+       const issue=reason=>errors.push([id,dual?2:1,k,reason,...[r.x,r.y,r.width,r.height].map(Math.round)])
+       if(!b.contains(here)||b.hidden)issue(b.hidden?'hidden':here?.closest('button')?.id||here?.closest('button')?.dataset.pin||here?.id||'hit')
+       if(r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)issue('clip')
+       for(const person of dual?[S,crew]:[S]){
+        const [u,v]=world.project(person.x,world.is3d?1.786:1.988,person.z)
+        const h=world.project(person.x,0,person.z)[1]-v
+        if(r.left<u+h*.377&&r.right>u-h*.377&&r.top<v+h*.22&&r.bottom>v-h*.286)issue(['eyes',person===S?1:2,Math.round(u),Math.round(v)])
+        const on=document.elementFromPoint(u,v)?.closest?.('button')
+        if(on&&!on.matches('.door,.portDoor,.flightDoor'))issue(['cover',on.id||on.dataset.pin||on.parentElement?.id,person===S?1:2,Math.round(u),Math.round(v)])
+        heads++
+       }
+       count++
+      }
+     }
+    }
+   }
+   return {names,errors,count,heads}
+  })
+  for(const name of stats.names)doors.add(name)
+  for(const fault of stats.errors)fail.push([w,...fault])
+  positions+=stats.count;checks+=stats.heads
+ }
+ fs.writeFileSync(dest+'/porch-'+tag+'.json',JSON.stringify({positions,checks,fail}))
+ console.log({tag,positions,checks,entrances:doors.size,faults:fail.length})
+ assert.equal(doors.size,43)
+ assert.deepEqual(fail.slice(0,3),[])
+}

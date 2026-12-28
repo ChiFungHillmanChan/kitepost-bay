@@ -1,0 +1,54 @@
+// Render actual town frames rather than deforming a still or changing camera
+// height. Samples from the fixed walking track can be inspected side by side.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.setViewportSize({width:1210,height:864})
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ for(const [id,look] of [['walk',''],['trail','262626262626'],['studio','444444444444']]){
+  const {img,coverage}=await p.evaluate(({id,look})=>{
+   const control=document.createElement('canvas')
+   const W=242,H=294,cols=6,rows=5
+   control.width=W*cols;control.height=H*rows
+   const pen=control.getContext('2d')
+   const src=$('world'),zoom=src.width/innerWidth
+   stop();Object.assign(S,{audio:false,transitions:false,d:4,room:'',x:15,z:17,theta:Math.PI*.5,calm:false,stroll:true,zoom:.87})
+   if(look)S.islandWear=look;else delete S.islandWear
+   refresh();world.resize()
+   let frames=0,coverage=[]
+   const dt=1/60,base=performance.now()
+   for(let j=0;j<121;j++){
+    const m=courierMotion
+    keys.clear()
+    const key=j<35?'d':j<52?'w':j<79?'a':j<93?'s':''
+    if(key)keys.add(key)
+    const x=S.x,z=S.z,moving=advance(dt)
+    const stride=moving?Math.hypot(S.x-x,S.z-z):0
+    moveCourier(base+1000*dt*j,dt,stride)
+    if(j%4===1){
+     if(!valid(S.x,S.z))throw Error('invalid step '+j)
+     const u=frames%cols*W,v=Math.floor(frames/cols)*H
+     world.draw(12.04+dt*j,moving)
+     const [mx,my]=world.project(S.x,1.527,S.z)
+     const cx=mx-W/2,cy=my-H/2
+     if(cx<0||cy<0||cx+W>innerWidth||cy+H>innerHeight)throw Error('outside '+j+' '+[mx,my])
+     pen.drawImage(src,Math.round(cx*zoom),Math.round(cy*zoom),Math.round(W*zoom),Math.round(H*zoom),u,v,W,H)
+     pen.fillStyle='#162941';pen.fillRect(u,v,32,19)
+     pen.fillStyle='#fff2ca';pen.font='bold 12px system-ui';pen.fillText(''+j,u+4,v+14)
+     pen.fillStyle='#ffeaaf';pen.fillRect(u,v,W,2);pen.fillRect(u,v,2,H)
+     coverage.push([j,m.yaw.toFixed(2),m.walk.toFixed(3),m.foot])
+     frames++
+    }
+   }
+   keys.clear()
+   return {img:control.toDataURL().split(',')[1],coverage}
+  },{id,look})
+  assert.equal(coverage.length,30)
+  assert.ok(coverage.filter(f=>+f[2]>.85).length>=15)
+  assert.ok(coverage.filter(f=>+f[2]<.02).length>=1)
+  fs.writeFileSync(dir+'/stride-'+tag+'-'+id+'.png',Buffer.from(img,'base64'))
+ }
+ return tag+' straight, corners, north view, planted stance, winding down'
+}
+

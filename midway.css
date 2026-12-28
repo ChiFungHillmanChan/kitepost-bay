@@ -1,0 +1,273 @@
+/* The midway replaces the walking controls, leaving the world interactive. */
+.parkOpen #dock,.parkOpen #tip,.parkOpen #hint,
+.riding #hud>:not(#saveNote),.riding #pins,.riding #track,.riding #stick{display:none!important}
+.riding #world{cursor:pointer}
+#parkBar,#rideHud{--gap:7px;--base:15px;--edge:max(13px,env(safe-area-inset-bottom));--top:max(14px,env(safe-area-inset-top));--side:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));font-size:calc(var(--base) * var(--reader,1));user-select:none;line-height:1.16}
+#parkBar,.rideName,#rideBottom,.rideUtilities{border:3px solid var(--line);background:#fff5d7;box-shadow:0 3px #aa5c35,0 7px #38173835,inset 0 -5px #ffd47c,inset 0 3px white;border-radius:26px}
+#parkBar:not([hidden]),#rideBottom,#rideTop{display:flex;position:fixed;z-index:4;align-items:center;gap:var(--gap)}
+#parkBar,#rideBottom{bottom:var(--edge);left:50%;transform:translateX(-50%);max-width:calc(100vw - var(--side) * 2);padding:9px 13px 13px;width:max-content}
+#parkBar button,#rideHud button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:42px;line-height:1.13;padding:4px 9px;border-radius:15px;pointer-events:auto;flex-shrink:0}
+#parkBar button:focus-visible,#rideHud button:focus-visible{outline:3px solid #1946ad;outline-offset:1px}
+#parkBar button.parkPick{flex:1 1 92px;flex-direction:column;position:relative;background:#ffebaf;border-color:transparent;box-shadow:none;font-size:.92em;padding:3px 5px 6px}
+#parkBar button.parkPick:hover{border-color:#c47146}
+#parkBar .parkPick:nth-child(2){background:#fcd7df;flex-basis:125px}
+#parkBar .parkPick:nth-child(3){background:#a4e8eb}
+#parkBar .parkPick:nth-child(n+4){background:transparent}
+#parkBar .parkPick svg{width:50px;height:44px;filter:drop-shadow(0 2px #fff5cc)}
+#parkBar .parkPick i{position:absolute;top:-5px;right:-3px;background:#136563;border-radius:50%;color:white;font-size:13px;width:20px;height:20px;line-height:20px}
+#rideHud .rideGroup,.rideName,.lampTitle,.rideRail,.rideQuestion,.rideWin,.helm{display:flex;align-items:center;justify-content:center;gap:var(--gap)}
+#rideHud .rideTool,#parkBar .rideTool{width:43px;height:43px;min-height:43px;padding:0;border-radius:50%;font-size:.91em}
+#rideHud .rideTool svg,#parkBar .rideTool svg{max-width:70%;max-height:70%}
+#rideHud [aria-pressed=true]{background:#14586c;color:#fff4bf}
+#rideTop{top:var(--top);left:var(--side);right:var(--side);justify-content:space-between;pointer-events:none}
+.rideUtilities{padding:6px 9px 10px;pointer-events:auto}
+.rideName{padding:5px 18px 9px 9px;font-size:1.26em}
+.rideName svg{width:46px;height:45px}
+#rideHud .rideExit{background:#ffcd60;padding:5px 12px}
+#rideHud .rideExit svg{width:21px}
+#rideBottom{max-height:44vh;overflow:auto;overscroll-behavior:contain;scroll-padding:9px;gap:14px;scrollbar-width:thin}
+.rideQuiz{min-width:0;flex:1}
+.rideRail{flex-direction:column;flex-shrink:0}
+#rideBottom:not(.folded) .rideRail{border-left:2px dashed #cb9a6c;padding-left:14px}
+#rideHud .rideMore{background:#d6f4ef}
+#rideHud .skyPick{font-size:.89em;border-radius:24px;min-height:36px;flex:1;padding:3px 8px}
+.skies{width:100%}
+.skyPick i{display:block;width:18px;height:18px;border-radius:50%;background:linear-gradient(#85dcff 58%,#13aca8 58%);border:1.6px solid #69445a}
+.skyPick:nth-child(2) i{background:linear-gradient(#ff8672,#ffd65d)}
+.skyPick:nth-child(3) i{background:radial-gradient(circle at 66% 33%,#fffcea 20%,#424087 23%)}
+.rideQuestion{font-size:1em;font-weight:900;color:#4b3140;text-align:center;min-height:24px;margin:0 0 6px;overflow-wrap:anywhere}
+.rideQuestion b{background:#126870;color:white;padding:4px 9px;border-radius:16px;font-size:.87em}
+.rideChoices{width:360px;max-width:100%}
+#rideHud .rideChoices button{flex:1 1 0;padding:2px 6px;font-size:.88em;background:#ffddd8}
+#rideHud .rideChoices button:nth-child(2){background:#ede4ff}
+#rideHud .rideChoices button:nth-child(3){background:#c7f4eb}
+.rideChoices svg{width:46px;height:50px}
+#rideHud .rideChoices .spotChoice{background:#d9faff}
+#rideHud button.suggested{outline:3px solid #ec7737;outline-offset:0}
+.lampTitle{margin-bottom:5px}
+.lampTitle .rideQuestion{margin:0}
+#rideHud .lampTitle button{padding:3px 9px;min-height:32px;font-size:.9em}
+#rideHud .rideLamps{gap:5px;width:365px;max-width:100%}
+#rideHud .rideLamps button{position:relative;background:#513976;color:white;flex:1 1 0;padding:0 0 4px}
+#rideHud .rideLamps button.shown{background:#ffdf97;color:#612e43}
+#rideHud .rideLamps button.lit{background:#b5ebc8;color:#1a5a42}
+#rideHud .rideLamps button:disabled{opacity:1}
+.rideLamps svg{width:100%;max-width:49px;height:51px}
+.rideLamps b{position:absolute;bottom:1px;right:4px;font-size:.8em}
+.helm>.tideChart{display:grid!important;grid-template-columns:repeat(4,1fr);gap:1px!important;flex-shrink:0;border:2px solid #28567a;border-radius:11px;background:#309fad;overflow:hidden}
+#rideHud .tideChart button{background:#99edeb;border:0;border-radius:0;width:32px;height:32px;min-height:0;color:#792942;box-shadow:none;font-size:22px;padding:0}
+#rideHud .tideChart button:focus-visible{outline-offset:-3px}
+#rideHud .tideChart button.here{background:#fff3a4}
+#rideHud .tideChart button.next{background:#ffcf59}
+#rideHud .tideChart button.passed{background:#5adacc}
+.helm>div+div{min-width:0}
+.helm .rideQuestion{font-size:.96em}
+#rideHud .rideDirs .dir{font-size:23px;width:46px;padding:1px;background:#ffdb76}
+.boatTools{margin-top:5px}
+#rideHud .boatTools button{border-radius:12px;width:52px;min-height:36px;height:36px;font-size:22px}
+.rideWin .rideStamp{display:block;width:148px;flex-shrink:0;border:4px solid #fff;border-bottom-width:10px;outline:1px solid #c77742;border-radius:7px;transform:rotate(-3deg);overflow:hidden}
+.rideStamp svg{display:block;width:100%}
+.rideStamp .rearPony,.rideStamp .sparePony{display:none}
+.rideWin>div{text-align:center}
+#rideHud .ridePrize{background:#ffd667;font-size:.94em;max-width:100%}
+.ridePrize svg{width:33px;height:33px;flex:none}
+@media(max-width:960px){
+ #rideHud,#parkBar{--base:14px;--gap:5px;--side:max(8px,env(safe-area-inset-left),env(safe-area-inset-right))}
+ #rideBottom,#parkBar{padding:7px 9px 11px;gap:8px}
+ #rideBottom:not(.folded) .rideRail{padding-left:8px}
+ #rideHud .rideTool,#parkBar .rideTool{width:39px;height:39px;min-height:39px}
+ #rideHud .rideMore span{display:none}
+ #rideHud .rideMore{padding:3px 6px}
+ .rideName{font-size:1em;padding:5px 9px 8px}
+ .rideName svg{width:35px;height:36px}
+ #rideHud .cabinChoice{flex-direction:column;gap:1px}
+ .rideChoices{width:280px}
+ #rideHud .rideLamps{width:310px}
+ #rideHud .rideDirs .dir{width:39px}
+}
+@media(max-width:710px){
+ #rideHud,#parkBar{--base:13px;--top:max(8px,env(safe-area-inset-top))}
+ #rideBottom{flex-direction:column;gap:6px}
+ #rideBottom:not(.folded) .rideRail{border:0;padding:0}
+ .rideRail{width:100%;max-width:100%;gap:6px}
+ #rideHud .rideActions{width:100%;justify-content:space-evenly}
+ #rideHud .rideQuiz{width:100%;flex:auto}
+ #rideHud .rideChoices,#rideHud .rideLamps{width:100%}
+ #rideHud .rideChoices button{padding:2px}
+ #rideHud .rideChoices svg{height:44px}
+ #rideHud .rideName{display:none}
+ #rideTop{justify-content:center}
+ .rideUtilities{padding:5px 7px 9px}
+ #rideHud .rideUtilities .rideExit{font-size:.93em}
+ #rideHud .rideGroup.skies{max-width:100%}
+ #rideHud .skyPick{min-width:0;padding:2px;gap:2px}
+ .skyPick i{width:13px;height:13px}
+ #rideBottom:not(.folded){width:min(394px,calc(100% - 2 * var(--side)));max-height:46vh}
+ .rideWin .rideStamp{width:29%}
+ #parkBar{width:100%;gap:4px}
+ #parkBar button.parkPick{font-size:.83em;padding:3px 1px}
+ #parkBar .parkPick svg{height:36px;width:38px}
+ #parkBar .rideTool{flex:0 0 35px}
+ #rideHud .tideChart button{width:29px;height:29px}
+ #rideHud .rideDirs .dir{width:clamp(32px,9vw,42px)}
+ #rideHud .boatTools button{height:34px;min-height:34px}
+}
+@media(max-width:420px){
+ #rideHud,#parkBar{--base:12px;--side:max(5px,env(safe-area-inset-left),env(safe-area-inset-right));--gap:4px}
+ #rideHud .rideTool,#parkBar .rideTool{width:37px;height:37px;min-height:37px}
+ #rideHud .rideExit{padding:2px 7px}
+ #rideHud .rideExit svg{display:none}
+ #rideHud .rideUtilities{gap:4px}
+ #rideHud .rideDirs{gap:3px}
+ #rideHud .rideLamps svg{height:43px}
+ #rideHud .tideChart button{width:26px;height:26px;font-size:19px}
+ #parkBar button.parkPick{font-size:min(.9em,3vw)}
+ #parkBar{padding:5px 4px 9px;gap:2px}
+ #parkBar .parkPick svg{width:32px;height:33px}
+ #rideHud .rideMore{min-height:38px}
+ #rideBottom{padding:7px 6px 11px}
+}
+@media(max-width:355px){
+ #rideHud .rideExit{font-size:.81em;min-width:40px;max-width:67px}
+ #rideHud .rideTool{width:35px}
+ #rideHud .tideChart button{width:25px;height:25px}
+ .helm .rideQuestion{font-size:.88em}
+}
+@media(max-height:530px) and (min-width:420px){
+ #rideHud,#parkBar{--base:12px;--top:max(4px,env(safe-area-inset-top));--edge:max(8px,env(safe-area-inset-bottom));--gap:4px}
+ .rideName{padding:3px 8px 7px}
+ .rideUtilities{padding:3px 5px 7px}
+ #rideHud .rideTool,#rideHud .rideExit,#rideHud .rideMore{min-height:35px;height:35px;width:36px;padding:3px}
+ #rideHud .rideMore span,#rideHud .rideExit span{display:none}
+ #rideHud .rideExit svg{display:block}
+ #rideBottom{flex-direction:row;padding:4px 8px 8px;gap:7px;max-height:40vh!important;width:max-content!important}
+ #rideBottom .rideRail{width:auto;gap:4px}
+ #rideHud .rideQuiz{width:auto;flex:0 1 auto}
+ #rideHud .rideChoices{width:230px}
+ #rideHud .rideChoices button{flex-direction:row;min-height:36px}
+ #rideHud .rideChoices svg{height:31px;width:33px}
+ .rideQuestion{font-size:.96em;margin:0 0 2px;min-height:20px}
+ .rideQuestion b{padding:2px 5px}
+ #rideHud .rideLamps{width:265px;gap:3px}
+ #rideHud .rideLamps button{min-height:34px;padding:0}
+ #rideHud .rideLamps svg{height:32px}
+ #rideHud .rideLamps b{font-size:.72em;bottom:0;right:2px}
+ #rideHud .rideLamps button{flex-shrink:1}
+ #rideHud .lampTitle{margin:0 0 3px}
+ #rideHud .lampTitle button,#rideHud .skyPick{min-height:30px;padding:2px 4px}
+ #rideHud .tideChart button{height:23px;width:23px;font-size:16px}
+ #rideHud .rideDirs .dir{height:33px;min-height:33px;width:36px}
+ #rideHud .boatTools{margin:3px 0 0}
+ #rideHud .boatTools button{min-height:26px;height:26px}
+ .rideWin .rideStamp{width:95px}
+ #parkBar .parkPick svg{height:30px}
+}
+@media(max-height:530px) and (max-width:800px){
+ #rideHud .rideChoices .cabinChoice span,#rideHud .skyPick span{display:none}
+ #rideHud .rideChoices svg{width:38px}
+ .skyPick i{width:21px;height:21px}
+ #rideHud .rideChoices button{padding:1px 2px}
+}
+@media(max-height:530px){
+ #rideHud .rideChoices .cabinChoice{flex-direction:column}
+ #rideHud .boatTools button{padding:0}
+}
+@media(max-height:530px) and (min-width:420px) and (max-width:500px){
+ #rideHud .rideActions{display:grid;grid-template-columns:repeat(3,36px);gap:5px}
+ #rideHud .rideChoices,#rideHud .rideLamps{width:234px}
+ #rideBottom.wheel:not(.folded) .rideActions{display:flex}
+ #rideBottom.wheel:not(.folded) .rideChoices{width:176px}
+}
+@media(max-height:530px) and (max-width:540px){
+ .helm>.tideChart{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #rideHud button,#parkBar button{transition:none}
+}
+#rideHud [data-ac=leave]{white-space:nowrap;font-size:min(1em,15px)}
+
+/* Five illustrated tickets share one row. The album moves below on phones. */
+.parkRoutes,.parkTools,.clueRow,.pierClue,.pierClue span{display:flex;align-items:center;justify-content:center;gap:var(--gap)}
+.parkRoutes,.parkTools{min-width:0}
+.parkRoutes{flex:5}
+.parkTools{flex:2.65;padding-left:9px;border-left:2px dashed #cd925a}
+#parkBar .parkRoutes .parkPick:nth-child(4){background:#cbedff}
+#parkBar .parkRoutes .parkPick:nth-child(5){background:#dfd6ff}
+#parkBar .parkTools .parkPick{background:transparent}
+#parkBar .parkPick span{max-width:100%;overflow-wrap:anywhere}
+.parkExplore #task{padding:6px 10px 9px;gap:0}
+.parkExplore #task span,.parkExplore #task .chev{display:none}
+.parkExplore #task svg{display:block!important;width:30px;height:29px}
+.pierClue{font-size:1.23em;font-weight:900;gap:0;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pierClue b{display:inline-grid;place-items:center;border:2px dashed #1a7478;border-radius:7px;color:#104b62;background:#fffde7;padding:0 .32em}
+.pierClue svg{width:29px;height:31px;min-width:0}
+.clueRow{gap:18px}
+#rideHud .pierAnswer{background:#c6f3ed;padding:3px 7px;min-width:48px;font-size:1.05em}
+#rideHud .pierAnswer:nth-child(2){background:#ffd5dd}
+#rideHud .pierAnswer:nth-child(3){background:#d6e5ff}
+.pierAnswer svg{width:30px;height:30px}
+@media(max-width:960px){
+ .clueRow{gap:9px}
+ .pierClue svg{width:24px;height:24px}
+ #rideHud .pierAnswer{padding:2px 4px;min-width:43px}
+ .pierAnswer svg{width:26px}
+}
+@media(max-width:710px){
+ #parkBar:not([hidden]){flex-direction:column;width:min(100%,480px);--gap:3px}
+ .parkRoutes,.parkTools{width:100%;flex:auto}
+ .parkTools{border:0;padding:0;gap:9px}
+ #parkBar .parkTools .parkPick{flex-direction:row;min-height:38px;padding:0;gap:5px;font-size:.99em}
+ #parkBar .parkTools .parkPick svg{width:28px;height:28px}
+ #parkBar .parkRoutes .parkPick{font-size:min(.94em,3.2vw);padding:4px 0 6px;gap:2px}
+ #parkBar .parkRoutes .parkPick:nth-child(2){flex-basis:120px}
+ .clueRow{gap:6px}
+ .pierClue svg{width:min(6.45vw,24px)}
+ #rideHud .pierAnswer{min-width:41px;gap:2px;padding:2px 3px}
+ .ship .pierAnswer svg{width:20px}
+}
+@media(max-width:370px),(max-height:530px) and (max-width:610px){
+ .pierClue{font-size:1.06em}
+ .pierClue svg{width:19px}
+ #rideHud .pierAnswer{min-width:40px}
+ .ship .pierAnswer svg{display:none}
+ .pierAnswer svg{width:24px}
+}
+@media(max-height:530px) and (max-width:610px) and (min-width:420px){
+ #rideBottom:is(.ship,.coaster):not(.folded) .rideActions{display:grid;grid-template-columns:repeat(3,36px);gap:5px}
+ #rideHud .pierAnswer{min-height:36px}
+}
+.pierSeal svg{width:1.75em;height:1.75em;vertical-align:middle}
+.duckNote{pointer-events:none;position:absolute;top:0;left:0;width:28px;filter:drop-shadow(0 -2px white) drop-shadow(1px 2px white)}
+
+#rideBottom.rideReturning{max-height:unset;align-items:center;gap:14px;text-align:center}
+.rideReturning>div{font-weight:750;color:#5a3650;min-width:0;overflow-wrap:anywhere}
+.rideMeter{height:7px;margin-top:5px;border-radius:8px;overflow:hidden;background:#e0bb84}
+.rideMeter i{display:block;background:#16757b;width:100%;height:100%;transform-origin:left;transform:scaleX(0)}
+
+
+/* Four shape cues echo the workshop and stay visible in still or muted play.
+   Sit just outside the ride controls so no button or centred rider moves. */
+#rideCall{position:absolute;top:calc(100% + 10px);left:1px;display:flex;gap:3px;
+ background:#5a465c;border:2px solid #452a49;border-radius:25px;padding:3px;
+ box-shadow:0 3px #703a46,0 5px 8px #4d194537;pointer-events:none}
+#rideCall i{width:30px;height:30px;display:grid;place-items:center;
+ background:#edd9bf;border-radius:50%;box-shadow:inset 0 2px #967996}
+#rideCall i.heard{background:#fff7cf;box-shadow:0 2px #a04b48,inset 0 -2px #ffb65c}
+#rideCall i.tap{background:#ffda50;outline:3px solid #fff;outline-offset:0}
+#rideCall svg{width:87%;height:87%}
+@media(max-width:766px),(max-height:490px){
+ #rideCall{top:calc(100% + 7px);gap:2px;padding:2px}
+ #rideCall i{width:24px;height:24px}
+}
+@media(max-width:436px){
+ #rideCall{display:grid;grid-template-columns:1fr 1fr;border-radius:15px}
+}
+
+
+#rideHud .rideQuiz .visitorPick{position:relative;overflow:visible;box-shadow:inset 0 0 0 3px #2589dd,0 2px #66435d}
+#rideHud .rideQuiz .visitorPick:after{
+ content:'2';position:absolute;top:-5px;right:-5px;width:15px;height:15px;
+ font:900 12px/15px system-ui;color:white;background:#1265ad;border-radius:12px;
+ border:2px solid #fef2ce;box-shadow:0 1px #41314e;pointer-events:none
+}
+

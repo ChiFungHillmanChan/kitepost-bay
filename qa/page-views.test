@@ -1,0 +1,83 @@
+// Check the real controls after the longest prompts and both choices.
+// Geometry only, independent procedures in tree/move/pads/dance-touch.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const bugs=[],summary={pages:0,controls:0,short:0,cropped:0}
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ await p.evaluate(()=>{
+  stop()
+  Object.assign(S,{calm:true,audio:false,transitions:false,lang:'en',textSize:150,nests:hideaways.map(a=>[...a.props.map(r=>r.wish),1])})
+  window.storyLayout=(i,num,lang,team,scale=150)=>{
+   if(modal.open)closePanel()
+   const a=hideaways[i]
+   Object.assign(S,{room:a.id,d:a.d,x:20,z:20.61,lang,textSize:scale})
+   if(team!==crew.on){
+    if(team)crew.join('k')
+    else crew.leave()
+   }
+   refresh()
+   const s=bedtime.stories[i].pages[Math.min(2,num)]
+   const b=num===2?[1,1]:s.start.slice()
+   const pair=!!(team&&num<3)
+   bedtime.open(a,{num:Math.min(2,num),end:num===3?4:0,positions:b,turn:false,ready:[pair,false],hint:num!==3,miss:!s.beats&&num<2,hand:0,beat:s.beats?2:0})
+  }
+ })
+ for(const [width,height] of [[320,568],[390,844],[844,390],[568,320],[912,1148],[1350,850]]){
+  await p.setViewportSize({width,height})
+  for(const team of [false,true])for(const lang of ['en','zh']){
+   const found=await p.evaluate(([team,lang])=>{
+    let pages=0,controls=0,short=0,cropped=0
+    const bugs=[]
+    function measure(i,num,scale){
+     pages++
+     const issue=(key,...args)=>bugs.push([innerWidth,i,num,team,lang,scale,key,...args])
+     if(modal.scrollWidth>modal.clientWidth+2)issue('overflow',modal.scrollWidth-modal.clientWidth)
+     const d=modal.getBoundingClientRect()
+     if(d.x<-.5||d.y<-.5||d.right>innerWidth+.5||d.bottom>innerHeight+.5)issue('bounds')
+     const msg=$('paperMsg')
+     if(!msg.textContent.trim()||!$('paperSky').getAttribute('aria-label'))issue('missing')
+     if(msg.scrollWidth>msg.clientWidth+1)issue('cue')
+     for(const b of modal.querySelectorAll('button:enabled,input:enabled')){
+      if(!b.getClientRects().length)continue
+      const name=b.id||b.outerHTML.slice(0,45)
+      if(!b.getAttribute('aria-label')&&!b.getAttribute('aria-labelledby')&&!b.textContent.trim())issue('name',name)
+      b.scrollIntoView({behavior:'instant',block:'center',inline:'nearest'})
+      const r=b.getBoundingClientRect()
+      const x=r.x+r.width*.5,y=r.y+r.height*.5
+      if(!b.contains(document.elementFromPoint(x,y)))issue('covered',name,document.elementFromPoint(x,y)?.tagName)
+      if(b.tagName==='BUTTON'&&b.scrollWidth>b.clientWidth+2)issue('text',name,b.scrollWidth-b.clientWidth)
+      if(x<d.left||x>d.right)issue('off',name)
+      if(Math.min(r.height,r.width)<29.9)issue('small',name,r.width,r.height)
+      if(Math.min(r.height,r.width)<39.8)short++
+      controls++
+     }
+     modal.scrollTop=0
+     if($('paperSky').getBoundingClientRect().bottom>d.bottom)cropped++
+    }
+    for(let i=0;i<10;i++)for(let num=0;num<4;num++){
+     storyLayout(i,num,lang,team)
+     for(const scale of [100,125,150]){
+      document.documentElement.style.setProperty('--reader',scale/100)
+      measure(i,num,scale)
+     }
+    }
+    return {bugs,summary:{pages,controls,short,cropped}}
+   },[team,lang])
+   bugs.push(...found.bugs)
+   for(const key in summary)summary[key]+=found.summary[key]
+  }
+  for(const [i,num,lang,team] of [[9,1,'zh',true],[1,0,'en',true],[5,2,'en',false],[6,3,'zh',false]]){
+   await p.evaluate(([i,num,lang,team])=>storyLayout(i,num,lang,team),[i,num,lang,team])
+   await p.screenshot({path:dir+'/spread-'+tag+'-'+width+'-'+i+'.png'})
+  }
+  console.log({width,summary,n:bugs.length,first:bugs[0]})
+ }
+ fs.writeFileSync(dir+'/spread-'+tag+'.json',JSON.stringify({summary,bugs}))
+ assert.equal(bugs.length,0)
+ assert.equal(summary.short,0)
+ assert.equal(summary.cropped,0)
+ return {tag,summary}
+}

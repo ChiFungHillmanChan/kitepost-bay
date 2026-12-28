@@ -1,0 +1,89 @@
+// Exercise real buttons from an empty counter. The answers include three and
+// four pieces. Check the physical direction of tilt against canvas pins.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const {mode,prepare,move,tap,shot,change,resize,score,finish,measure}=await require('./counter-trip.cjs')(p)
+ const label=()=>p.locator('.workWindow').getAttribute('aria-label')
+ const issues=[]
+ const check=async name=>{
+  const {min,miss,overflow}=await measure()
+  if(min<43||miss.length||overflow.length)issues.push([name,min,miss,overflow])
+ }
+ const pins=()=>p.locator('.workWindow').evaluate(b=>{
+  const ctx=b.getContext('2d'),a=ctx.getImageData(0,0,b.width,b.height).data
+  // Sample the continuous gold inlay on each arm. Sampling the endpoint
+  // disks also caught sparks in the forge and the battery casings.
+  const inlay=x=>{
+   const weights=[]
+   for(let y=36;y<125;y++){
+    let hits=0
+    for(let i=x-9;i<=x+9;i++){
+     const n=(i+y*b.width)*8
+     if(a[n]===255&&a[n+1]===198&&a[n+2]===61)hits++
+    }
+    if(hits>=11)weights.push(y)
+   }
+   return weights.length?weights[Math.floor(weights.length/2)]:null
+  }
+  return [inlay(155),inlay(469)]
+ })
+ for(const [w,h] of [[320,568],[390,844],[568,320],[844,390],[810,1080],[1350,850]]){
+  await resize(w,h);await prepare('forge')
+  await check(w)
+  assert.equal(await label(),'Left 6 · Right 0')
+  const [left,right]=await pins()
+  assert.ok(Number.isInteger(right)&&left-right>54,'Empty right pan does not rise '+[left,right])
+  await move(8)
+  await check(w+'-wrong')
+  assert.match(await p.locator('.gameNote').innerText(),/heavy/)
+  const [l,r]=await pins()
+  assert.ok(Number.isInteger(l)&&r-l>21,'Loaded pan '+[l,r])
+  await shot('over-'+w)
+  await change()
+  await tap('#actions .primary')
+  assert.equal(await label(),'左邊 6 · 右邊 8 = 8')
+  await check(w+'-help')
+  assert.match(await p.locator('.portClue').innerText(),/拿走 8/)
+  await p.keyboard.press('8')
+  await p.keyboard.press('5')
+  assert.match(await p.locator('.portClue').innerText(),/放上 1/)
+  await shot('more-'+w)
+  await move(1)
+  assert.equal(await score(),'1/5')
+  await tap('#close')
+ }
+ const rooms=['candy','robot','forge']
+ for(const id of rooms){
+  await prepare(id,'en',id==='candy',false)
+  const picture=()=>p.locator('.workWindow').evaluate(c=>c.toDataURL())
+  const old=await picture()
+  await p.waitForTimeout(343)
+  assert.equal(old===await picture(),id==='candy')
+  for(const [i,row] of [[3,1,2],[5,2],[1,8],[2,1,3,5],[8,5]].entries()){
+   assert.equal(await score(),i+'/5')
+   const target=row.reduce((a,b)=>a+b)
+   assert.ok((await label()).includes(' '+target+' · '))
+   for(const [j,n] of row.entries()){
+    if(i===2&&j===1)await change()
+    if(i===3&&j===3){
+     await p.waitForTimeout(430)
+     await shot(id+'-three')
+     await move(8)
+     await shot(id+'-four')
+     await move(8)
+    }
+    await move(n)
+   }
+  }
+  await p.waitForSelector('#stampArt .workWindow')
+  await p.waitForTimeout(505)
+  const [l,r]=await pins()
+  assert.ok(l!==null&&Math.abs(l-r)<2,[l,r])
+  assert.match(await label(),/5 \+ 8 = 13/)
+  await shot(id+'-present')
+  await tap('#close')
+ }
+ await finish(rooms)
+ console.log(JSON.stringify(issues));assert.deepEqual(issues,[])
+ return [mode,'15 sums, over, remove, multiple solutions, 3+4 pieces, beam pixel tilt directions and level']
+}

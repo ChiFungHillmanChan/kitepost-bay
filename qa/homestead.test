@@ -1,0 +1,140 @@
+// Isolated profile. Use actual workshop buttons, saved records and door routes.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const click=name=>p.getByRole('button',{name,exact:true}).click({timeout:3500})
+ const sel=selector=>p.locator(selector).click({timeout:3500})
+ const close=()=>sel('#close')
+ const mode=await p.evaluate(()=>world.is3d?'3d':'flat')
+ const check=()=>p.evaluate(()=>({
+  money:S.money,stock:workshopStock(),w:S.life.workshop,wear:S.life.wear,
+  style:lifeStyle(),receipts:S.receipts.map(r=>r.amount),room:S.room,pos:[S.x,S.z]
+ }))
+ const double=()=>p.evaluate(()=>{
+  const confirm=$('actions').querySelector('.primary').onclick
+  confirm();confirm()
+ })
+ const route=id=>p.evaluate(id=>{
+  walkTo(id)
+  for(let i=0;target&&i<900;i++)advance(.075)
+  if(target||!valid(S.x,S.z))throw Error('Cannot reach '+id)
+ },id)
+ const shot=async name=>{
+  assert.ok(await p.evaluate(()=>$('modal').scrollWidth<=$('modal').clientWidth+1),name+' overflow')
+  await p.screenshot({path:'output/playwright/wh-'+name+'-'+mode+'.png'})
+ }
+ try{
+  const original=(await check()).style.floor
+  await sel('#gohome');await click('Place home');await click('By the bakery');await shot('plots')
+  assert.equal((await check()).style.plot,0)
+  await changeLanguage(p,'dialog');await click('搬到這裏');await changeLanguage(p,'dialog');await click('See my house')
+  assert.deepEqual((await check()).pos,[36.35,23.1])
+  await route('jobs');assert.equal((await check()).room,'jobs');await route('exit')
+  assert.deepEqual((await check()).pos,[3.65,23.1])
+  await route('cottage');assert.equal((await check()).room,'cottage')
+  await route('exit');await p.reload()
+  assert.deepEqual((await check()).pos,[36.35,23.1])
+  assert.deepEqual((await check()).style.floor,original)
+  await sel('#gohome');await click('Upgrade');await shot('plans')
+  await click('Moon tower');await click('Choose a job')
+  await p.evaluate(()=>{
+   for(const key of ['desk0','P1','bag1','clue0','clue1'])document.querySelector('[data-ac="'+key+'"]').click()
+  })
+  await close()
+  assert.deepEqual((await check()).stock,{wood:0,glass:0,available:1})
+  await sel('#gomarket');await click('Supplies')
+  await p.evaluate(()=>{
+   const el=document.querySelector('.wh-script button')
+   el.click();el.click()
+  })
+  assert.deepEqual((await check()).stock,{wood:1,glass:1,available:0})
+  await click('Workshop')
+  await shot('stock')
+  await click('Order 1 · 3 Shells');await click('Back')
+  assert.equal((await check()).money,36)
+  await click('Order 1 · 3 Shells');await double()
+  assert.deepEqual((await check()).stock,{wood:2,glass:1,available:0})
+  await click('Upgrade');await double()
+  const built=await check()
+  assert.deepEqual(built.stock,{wood:0,glass:0,available:0})
+  assert.deepEqual(built.w.built,[1]);assert.equal(built.style.theme,1)
+  assert.equal(built.style.house.color,'#de4f76')
+  await click('See my house')
+  await sel('#gostudio');await click('Sail');await click('Save design');await click('Wear');await close()
+  const jacket=(await check()).style.wear
+  await sel('#gohome');await click('Skins');await shot('skin')
+  await double()
+  await changeLanguage(p,'dialog');await changeLanguage(p,'dialog');await click('Wardrobe')
+  const combined=await check()
+  assert.deepEqual(combined.style.wear,jacket);assert.equal(combined.style.avatar.costume,1)
+  assert.deepEqual(combined.receipts,[6,-3,-10])
+  await click('Full suit')
+  const suit=(await check()).style.wear
+  assert.notDeepEqual(suit,jacket);assert.equal(suit.patch.length,64)
+  assert.ok(await p.evaluate(()=>skinCatalog.slice(1).every(c=>previewSuit(c.id).wear.patch.length===64)))
+  await click('Wear');await close();await p.reload()
+  assert.equal((await check()).style.avatar.costume,1);assert.deepEqual((await check()).style.wear,jacket)
+  await sel('#gomarket');await click('Skins');await click('Bamboo panda');await double()
+  await click('Wardrobe');await click('Full suit');await shot('wardrobe')
+  assert.equal((await check()).style.avatar.costume,2)
+  await click('Take off hood');assert.equal((await check()).style.avatar.costume,undefined)
+  await click('Skins');await click('Wear');await click('Go play')
+  await p.reload()
+  const result=await check()
+  assert.deepEqual(result.receipts,[6,-3,-10,-18])
+  assert.deepEqual(await p.evaluate(()=>S.receipts.map(r=>r.source)),['shift','workshop','workshop','workshop'])
+  assert.equal(result.money,5);assert.deepEqual(result.style.wear,suit)
+  assert.deepEqual(result.w.skins,[1,2]);assert.equal(result.style.plot,1)
+  await sel('#gohome');await click('Upgrade');await click('Get supplies')
+  await click('Order 3 · 9 Shells')
+  assert.ok((await p.locator('#body').innerText()).includes('You need 4 Shells'))
+  await close()
+  await p.evaluate(()=>{S.textSize=150;hud()});await p.setViewportSize({width:320,height:658})
+  await sel('#gohome');await click('Skins');await shot('narrow')
+  await changeLanguage(p,'dialog');await shot('narrow-zh')
+  await changeLanguage(p,'dialog');await close()
+  await p.evaluate(()=>{
+   const orig=Storage.prototype.setItem
+   Storage.prototype.setItem=function(k,v){if(k.startsWith(keyname))throw Error('simulated quota');return orig.call(this,k,v)}
+   homestead('plots',0)
+   $('actions').querySelector('.primary').click()
+  })
+  assert.equal((await check()).style.plot,1)
+  assert.equal(await p.evaluate(()=>canSave),false)
+  await p.reload()
+  assert.deepEqual((await check()).w,result.w)
+  assert.deepEqual((await check()).receipts,result.receipts)
+  await p.setViewportSize({width:1350,height:850})
+  // A synthetic well-funded wallet tests all remaining catalog entries.
+  await p.evaluate(()=>{
+   S.textSize=100;S.money=200
+   Object.assign(S.jobs.wins,{A1:1,P2:1,P3:1})
+   storeState();hud()
+  })
+  for(const [label,id] of [['Lantern fox',3],['Reef axolotl',4]]){
+   await sel('#gohome');await click('Skins');await click(label);await shot('skin-'+id)
+   await double();await click('Go play');await p.reload()
+   assert.equal((await check()).style.avatar.costume,id)
+   assert.ok(await p.evaluate(()=>JSON.stringify(lifeStyle().wear)===JSON.stringify(previewSuit(S.life.workshop.costume).wear)))
+  }
+  assert.equal((await check()).money,144)
+  await sel('#gomarket');await click('Supplies')
+  await click('Collect packs × 3');await click('Upgrade');await double()
+  assert.equal((await check()).style.theme,2)
+  assert.deepEqual((await check()).stock,{wood:0,glass:0,available:0})
+  await click('Workshop');await click('Berry cottage');await double()
+  assert.equal((await check()).style.theme,1)
+  assert.equal((await check()).money,144)
+  await click('Workshop');await click('Moon tower');await double();await click('See my house')
+  await sel('#gostudio');await click('House');await click('Star');await click('Save design')
+  await click('Apply');await close();await p.reload()
+  assert.equal((await check()).style.theme,2)
+  assert.equal((await check()).style.house.patch.length,64)
+  await sel('#gohome');await shot('custom')
+ }catch(e){
+  await p.screenshot({path:'output/playwright/wh-stuck.png'})
+  console.log(await p.evaluate(()=>$('modal').innerText))
+  throw e
+ }
+ return 'Address, job packs, materials, construction, receipts, skin mixing, guards, narrow layouts and save rollback passed'
+}

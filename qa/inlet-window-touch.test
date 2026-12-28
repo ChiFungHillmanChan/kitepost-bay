@@ -1,0 +1,113 @@
+// Windows above and below the walkable set. Check all 40 rooms at narrow
+// widths including the real button beneath each projected tap point. A
+// separate touch-only path plays the Forest Hospital, then walks to its boat.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const problems=[]
+ const tap=s=>p.locator(s).tap({timeout:7000})
+ const check=async()=>assert.ok(await p.evaluate(()=>[modal,$('body'),...modal.querySelectorAll('button')].every(e=>e.clientWidth===0||e.scrollWidth<=e.clientWidth+1)),'horizontal overflow')
+ const wait=fn=>p.waitForFunction(fn,null,{timeout:9000})
+ const settled=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))))
+ const shot=k=>p.screenshot({path:dir+'/buoy-'+tag+'-'+k+'.png'})
+ await wait(()=>$('daybreak').hidden)
+ let covered=0
+ for(const [width,height] of [[320,568],[390,844]]){
+  await p.setViewportSize({width,height})
+  const info=await p.evaluate(()=>{
+   const bad=[],hits=[]
+   Object.assign(S,{audio:false,calm:true,detail:true,stroll:false,zoom:1,textSize:150,transitions:false,lang:'zh'})
+   for(const pair of [0,1]){
+    if(pair)crew.join('R')
+    else crew.leave()
+    for(const w of farLands)for(const r of [...w.rooms,hideaways[w.d-6]]){
+     stop()
+     Object.assign(S,{room:r.id,d:r.d,x:20,z:20.6,theta:0})
+     refresh();world.resize();world.draw(4,false);updateMarkers(false)
+     for(const [what,x,y,z] of [['boat',windowVessel.x,.14,windowVessel.z],['lamps',20.65,-.59,-.87]]){
+      const [u,v]=world.project(x,y,z)
+      const b=document.elementFromPoint(u,v)
+      if(b!==$('world'))bad.push([r.id,what,pair,b?.id||b?.closest('button')?.dataset.pin||b?.parentElement?.id,Math.round(u),Math.round(v)])
+      hits.push(what)
+     }
+    }
+   }
+   return {bad,count:hits.length}
+  })
+  covered+=info.count
+  problems.push(...info.bad.map(v=>[width,...v]))
+ }
+ for(let i=0;i<10;i++){
+  await p.evaluate(i=>{
+   const w=farLands[i]
+   Object.assign(S,{d:w.d,room:hideaways[i].id,calm:true,islandSky:0,theta:0,stamps:[],sailings:[],lang:'zh'})
+   refresh();world.resize()
+  },i)
+  await settled();await shot(i+'-am')
+  await p.evaluate(i=>{
+   const w=farLands[i]
+   Object.assign(S,{calm:false,islandSky:2,theta:0,stamps:w.rooms.map(u=>u.id),sailings:[w.id]})
+   refresh();world.resize()
+  },i)
+  await settled();await shot(i+'-pm')
+ }
+ console.log({tag,covered,problems:problems.length,first:problems.slice(0,4)})
+ assert.deepEqual(problems.slice(0,3),[])
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{
+  stop()
+  Object.assign(S,{audio:false,calm:true,detail:true,transitions:false,stroll:false,x:20,z:20.6,theta:0,d:6,room:'ward',islandSky:0,textSize:150,stamps:[],sailings:[],lang:'zh'})
+  save();refresh();world.resize()
+ })
+ const boat=async upper=>{
+  await settled()
+  const [x,y]=await p.evaluate(upper=>upper?world.project(20.64,-.59,-.876):world.project(windowVessel.x,.171,windowVessel.z),upper)
+  await p.touchscreen.tap(Math.round(x),Math.round(y));await wait(()=>$('windowLights')&&modal.open)
+ }
+ await boat(true)
+ await changeLanguage(p,'dialog','tap')
+ await check()
+ await shot('phone')
+ assert.equal(await p.locator('[data-buoy]').count(),3)
+ await tap('#actions button:first-child')
+ assert.equal(await p.evaluate(()=>S.room),'ward')
+ await boat(false)
+ assert.equal(await p.locator('#windowLights .lit').count(),0)
+ await tap('[data-buoy="hospital"]')
+ await wait(()=>S.room==='hospital'&&$('portPlay')&&modal.open)
+ // Look at each face in turn, then replay the visible matches from memory.
+ const cards=new Map()
+ for(let n=0;n<12;n++){
+  const id='[data-play="'+n+'"]'
+  await tap(id)
+  if(await p.locator('.twinDone').count())break
+  const key=(await p.locator(id).getAttribute('aria-label')).split(' · ')[1]
+  if(!cards.has(key))cards.set(key,[])
+  cards.get(key).push(id)
+ }
+ for(const list of cards.values()){
+  if(await p.locator('.twinDone').count())break
+  if(await p.locator(list[0]+'.matched').count())continue
+  assert.equal(list.length,2)
+  for(const id of list)await tap(id)
+ }
+ await wait(()=>S.stamps?.includes('hospital'))
+ await tap('#close')
+ await boat(true)
+ assert.equal(await p.locator('#windowLights .lit').count(),1)
+ await p.setViewportSize({width:568,height:320})
+ await check()
+ await tap('#actions .primary')
+ await wait(()=>!target&&!S.room&&modal.open&&!!$('mailPier')&&!$('windowLights'))
+ assert.ok(await p.evaluate(()=>S.z>28.5),'did not approach pier')
+ await tap('#actions .primary')
+ await wait(()=>!!$('seaRun'));await tap('#close')
+ await p.reload()
+ await wait(()=>!modal.open&&$('daybreak').hidden)
+ const state=await p.evaluate(()=>[S.d,S.stamps,S.sailings,S.room])
+ assert.deepEqual(state,[6,['hospital'],[],''])
+ return {tag,covered,state}
+}

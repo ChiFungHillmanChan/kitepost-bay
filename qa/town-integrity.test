@@ -1,0 +1,65 @@
+// Deliberately malformed, correctly checksummed records in a disposable
+// browser. A future town must protect both sides even when the first is valid.
+const {file,seed,ready,prefix,choose}=require('./town-fixtures.cjs')
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ await ready(p)
+ const original=await p.evaluate(()=>JSON.parse(saved))
+ const data={...original,audio:false,calm:true,transitions:false,money:203}
+ const newer={...data,town:{...data.town,v:2},money:811}
+ const records={...file(data,1,41),...file(newer,1,42)}
+ await seed(p,records)
+ assert.equal(await p.evaluate(()=>protectedSlot),true)
+ const locked=async()=>{
+  for(const [k,v] of Object.entries(records))assert.equal(await p.evaluate(k=>localStorage.getItem(k),k),v,k)
+ }
+ await locked()
+ assert.equal(await p.locator('#profiles button').nth(0).isDisabled(),true)
+ await p.locator('#profiles button').nth(1).click()
+ await p.keyboard.down('ArrowRight')
+ await p.waitForFunction(()=>S.x>20.5)
+ await p.keyboard.up('ArrowRight')
+ await p.reload();await ready(p)
+ await locked()
+ await p.locator('#help').click()
+ await p.locator('#actions button').first().click()
+ assert.equal(await p.locator('#profiles button').nth(0).isDisabled(),true)
+ await p.locator('#close').click()
+ let rev=55
+ const invalid=[
+  {quests:{petals:{step:3,n:0}}},{quests:{petals:{step:0,n:7}}},{quests:{lost:{step:1,n:0}}},
+  {quests:{warm:{step:1,n:0}},done:['warm']},{done:['lost']},
+  {quests:Object.fromEntries(['warm','letters','acorns','glass'].map(k=>[k,{step:0,n:0}]))},
+  {quests:{words:{step:0,n:1,seen:[]}}},{calls:4},{days:{'2026-12-27':8}},
+  {badges:[1]},{worn:true},{items:{tea:10}},{items:{feed:-1}},{paid:['task:a','task:a']},
+  {paid:['story:Q01']},{paid:['badge:3']},{paid:['quest:words']},
+  {slips:{0:'item:tea'}},{slips:{12:'quest:absent'}},{slips:{7:'friend:-1'}},{slips:[]},
+  {sequence:-1},{gifts:{petals:{bubbles:1}}},{done:['petals'],gifts:{petals:{bubbles:3}}},
+  {done:['warm'],gifts:{warm:{lens:1}}},{done:['warm'],gifts:{warm:{tea:0}}}
+ ]
+ for(const [i,t] of invalid.entries()){
+  const bad={...data,money:204,town:{...data.town,...t}}
+  await seed(p,{...file(data,2,rev),...file(bad,2,rev+1)},2)
+  assert.deepEqual(await p.evaluate(()=>[slot,S.money,profileMeta.get(slot).recovered,protectedSlot]),[2,203,true,false],'damaged '+i)
+  rev+=2
+ }
+ await locked()
+ // Old in-progress counters can exceed 999 without a broken street.
+ const prior={...data.town,helps:1001,quests:{acorns:{step:1,n:1001}}}
+ delete prior.days;delete prior.sequence;delete prior.classic
+ await seed(p,file({...data,town:prior},2,rev+5),2)
+ await p.locator('#goQuest').click()
+ await p.locator('#questTabs button').nth(2).click()
+ assert.match(await p.locator('[data-quest=acorns]').textContent(),/0\/1/)
+ assert.equal(await p.evaluate(()=>canSave&&!protectedSlot),true)
+ await p.locator('#close').click()
+ const former={...prior,quests:{words:{step:0,n:2},acorns:{step:1,n:1000}}}
+ const club={...require('./town-fixtures.cjs').club(),words:[3,2,4]}
+ await seed(p,file({...data,town:former,club},2,rev+9),2)
+ assert.deepEqual(await p.evaluate(()=>S.town.quests),{words:{step:0,n:1,seen:['bay:4']},acorns:{step:2,n:0}})
+ assert.deepEqual(await p.evaluate(()=>[S.money,S.receipts.length,S.town.paid]),[203,0,[]])
+ await choose(p,3)
+ await locked()
+ assert.ok(!await p.evaluate(k=>localStorage.getItem(k+'4-a'),prefix))
+ return [invalid.length,'protected future slot, real movement, language-neutral quest progress, alternate v4 recovery']
+}

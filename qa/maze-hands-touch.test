@@ -1,0 +1,78 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const {mode,prepare,move,change,wait,tap,shot,resize,score,finish,measure}=await require('./counter-trip.cjs')(p)
+ const maps={
+  sled:[[15,10,5,0,1,2,7,12,17,22,23,24,19,14,9,4],[15,16,17,22,23,24,19,14,9,4]],
+  dive:[[3,2,7,6,5,10,15,20,21,22,23,24],[3,2,7,6,5,10,15,20,21,22,23,24]],
+  air:[[23,18,13,14,9,4,3,2,1,0],[23,18,13,14,9,4,3,2,1,0,5,10,15,20,15,10,5,0]]
+ }
+ const faults=[]
+ const coords=()=>p.locator('.trailKeys').evaluateAll(a=>a.map(b=>b.dataset.at))
+ const image=()=>p.evaluate(()=>document.querySelector('.trailMap').toDataURL())
+ const layout=async tag=>{
+  const s=await measure()
+  if(s.miss.length||s.overflow.length||s.min<43)faults.push([tag,s.miss,s.overflow,s.min])
+ }
+ await resize(390,844)
+ for(const [id,lists] of Object.entries(maps)){
+  await prepare(id)
+  for(const i of lists[id==='air'?1:0])await move(i)
+  assert.equal(await p.locator('#firstToy').count(),1,'solo '+id)
+  await tap('#close')
+ }
+ await p.evaluate(()=>crew.join('l'))
+ for(const [w,h] of [[320,568],[390,844],[568,320],[844,390],[810,1080],[1350,850]]){
+  await resize(w,h)
+  const tag='trail-'+w
+  await prepare('sled')
+  await layout(tag)
+  await shot(tag)
+  await move(24)  // no wrapping rows
+  await move('p03') // east blocked by ice
+  assert.deepEqual(await coords(),['A5','A5'])
+  await p.keyboard.press('w')
+  await p.keyboard.press('ArrowUp')
+  await move('p13');await move('p01')
+  assert.deepEqual(await coords(),['A3','B4'])
+  await tap('#actions .primary')
+  await layout(tag+'-hint')
+  await shot(tag+'-hint')
+  assert.equal(await p.locator('.suggest').getAttribute('data-play'),'5')
+  await move('h1')
+  await change()
+  await layout(tag+'-zh')
+  await shot(tag+'-zh')
+  assert.equal(await p.locator('.suggest').getAttribute('data-play'),'17')
+  await move(17)
+  assert.deepEqual(await coords(),['A3','C4'])
+  await tap('#close')
+ }
+ for(const [id,lists] of Object.entries(maps)){
+  await prepare(id,'en',id==='dive',false)
+  const still=await image()
+  await p.waitForTimeout(262)
+  assert.equal(still===await image(),id==='dive','motion '+id)
+  // Move the second player first, through the other star, then return
+  // without receiving a second stamp or being awarded at the first door.
+  await move('h1')
+  for(const [j,n] of lists[1].entries()){
+   await move(n)
+   if(n===(id==='dive'?5:id==='air'?4:-1)){
+    assert.equal(await score(),'★ 0/2')
+    assert.match(await p.locator('.gameNote').innerText(),/P1/)
+   }
+   if(n===0&&id==='air'&&j===9)assert.match(await p.locator('.gameNote').innerText(),/first/)
+  }
+  assert.equal(await score(),'★ 1/2')
+  await change()
+  await shot(id+'-waiting')
+  for(const n of lists[0])await move(n)
+  await p.waitForSelector('.trailHome')
+  await p.waitForTimeout(280)
+  await shot(id+'-home')
+  await tap('#close')
+ }
+ await finish(Object.keys(maps))
+ console.log(JSON.stringify(faults));assert.deepEqual(faults,[])
+ return [mode,'Solo and paired on all trails, wrong star, early home, walls, hint, shared keyboard, repeat and reload']
+}

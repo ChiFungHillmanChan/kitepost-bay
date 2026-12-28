@@ -1,0 +1,31 @@
+// The person behind each counter must be able to introduce the activity.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.setViewportSize({width:1500,height:1250})
+ const names=await p.evaluate(()=>{
+  S.calm=true
+  document.body.insertAdjacentHTML('beforeend','<div id="keepers" style="position:fixed;inset:0;z-index:220;background:#fff3e1;display:grid;grid-template-columns:repeat(6,250px)"></div>')
+  return Object.values(venues).map(r=>{
+   const o=keeper(r),el=document.createElement('div')
+   if(!o.name||!o.words)throw Error('missing text for '+r.id)
+   $('keepers').append(el)
+   castView(el,o.look,o.role,.16,'still')
+   const cv=el.firstChild,ctx=cv.getContext('2d')
+   cv.style='width:250px;height:250px;display:block;'+(world.is3d?'':'image-rendering:pixelated')
+   const pix=ctx.getImageData(0,0,cv.width,cv.height).data
+   if(pix.reduce((n,a,i)=>n+(i%4===3&&a>154),0)<cv.width*cv.height*.05)throw Error('empty '+r.id)
+   return o.name
+  })
+ })
+ assert.equal(names.length,30)
+ await p.screenshot({path:'output/playwright/hosts-'+mode+'.png'})
+ await p.evaluate(()=>{
+  $('keepers').remove();S.calm=false;S.transitions=false;travel(6);$('skip')?.click()
+  enterRoom('hospital');meetKeeper(venue(S.room))
+ })
+ await p.setViewportSize({width:980,height:775})
+ await p.waitForTimeout(282)
+ await p.screenshot({path:'output/playwright/bonnie-'+mode+'.png'})
+ return [mode,names]
+}

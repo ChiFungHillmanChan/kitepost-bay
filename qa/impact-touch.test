@@ -1,0 +1,56 @@
+// Verify that an impact is really decoded, obeys the effects setting and
+// releases the cue channel to Open.mp3. Check actual user actions and playback.
+const assert=require('node:assert/strict')
+const {toggleSound}=require('./preferences.cjs')
+module.exports=async p=>{
+ const {mode,prepare,move,tap}=await require('./counter-trip.cjs')(p)
+ const inventory=await p.evaluate(()=>['openfx','step','got'].map(id=>$(id).getAttribute('src').slice(-88)))
+ const before=await p.evaluate(()=>music.paused&&!hasInput)
+ assert.ok(before)
+ const probes=[]
+ for(const [name,entry,note,length] of [['bell','clink',0,.759],['stage','drum',2,.466],['dojo','block',3,.285]]){
+  await prepare(name,'zh',false,false)
+  await toggleSound(p,'dialog')
+  await move(note)
+  await p.waitForFunction(entry=>{
+   const a=$('openfx')
+   return a.dataset.current===entry&&a.src.startsWith('data:audio/wav')&&a.readyState>=2&&a.currentTime>0
+  },entry,{timeout:5500})
+  const r=await p.evaluate(()=>{
+   const a=$('openfx')
+   return [a.duration,a.playbackRate,a.muted,a.volume]
+  })
+  assert.ok(Math.abs(r[0]-length)<.012,[entry,r])
+  assert.notEqual(r[1],1);assert.equal(r[2],false)
+  probes.push([entry,...r])
+  await p.keyboard.press('4')
+  await p.keyboard.press('3')
+  await p.keyboard.press('2')
+  const hit=()=>p.evaluate(()=>{
+   const a=$('openfx')
+   return [a.playbackRate,a.muted,a.paused,document.querySelectorAll('audio[loop]').length]
+  })
+  assert.notEqual((await hit())[0],r[1])
+  await toggleSound(p,'dialog')
+  const muted=await hit()
+  await move(3)
+  assert.deepEqual(await hit(),[muted[0],true,true,1])
+  await toggleSound(p,'dialog')
+  await tap('#dialogSettings')
+  await p.locator('#preferences #fxLevel').press('Home')
+  await tap('#preferencesClose')
+  await move(1)
+  assert.equal(await p.evaluate(()=>$('openfx').paused&&$('openfx').muted&&S.fxLevel===0),true)
+  await tap('#dialogSettings')
+  await p.locator('#preferences #fxLevel').press('End')
+  await tap('#preferencesClose')
+  await move(note)
+  await p.waitForFunction(e=>$('openfx').dataset.current===e&&$('openfx').currentTime>0,entry,{timeout:3700})
+  await tap('#close')
+  await tap('#gobag')
+  await p.waitForFunction(()=>!$('openfx').dataset.current&&$('openfx').currentTime>0&&$('openfx').playbackRate===1,null,{timeout:4000})
+  assert.deepEqual(await p.evaluate(()=>['openfx','step','got'].map(id=>$(id).getAttribute('src').slice(-88))),inventory)
+  await tap('#close')
+ }
+ return [mode,probes,'impact sizes, spot mute, fx zero, cue released']
+}

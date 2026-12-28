@@ -1,0 +1,53 @@
+// Sample the actual furnishing through the room camera, deliberately
+// excluding the lectern. Both ending choices must make a visible change.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const result=await p.evaluate(()=>{
+  stop()
+  Object.assign(S,{audio:false,lang:'zh',transitions:false,detail:true,calm:true,zoom:1,
+   nests:hideaways.map(a=>[...a.props.map(r=>r.wish),1]),foldouts:Array(10).fill(0)})
+  const board=document.createElement('canvas'),cv=$('world')
+  const side=232,rows=hideaways.length
+  board.width=side*5;board.height=side*rows
+  const pen=board.getContext('2d',{willReadFrequently:true})
+  const changes=[],weak=[],index=[0,2,2,0,0,1,0,0,0,0]
+  const diff=(a,b)=>{
+   let n=0
+   for(let i=0;i<a.length;i+=4){
+    let d=0
+    for(let j=0;j<3;j++)d+=Math.abs(a[i+j]-b[i+j])
+    if(d>90)n++
+   }
+   return n
+  }
+  for(const [i,a] of hideaways.entries()){
+   const before=JSON.stringify(S.nests),frames=[]
+   const o=hideoutProps(a)[index[i]]
+   Object.assign(S,{room:a.id,d:a.d,x:20,z:20.952})
+   for(const choice of [0,1,2,3,4]){
+    S.foldouts[i]=choice
+    refresh();world.resize();world.draw(4.6,false);world.draw(4.612,false)
+    const [x,y]=world.project(o.x,[1.427,1.728,1.916,.681,1.722,2.483,2.463,2.227,2.104,2.356][i],o.z)
+    const [x1]=world.project(o.x+1,1,o.z)
+    const u=cv.width/innerWidth,v=cv.height/innerHeight,r=Math.abs(x1-x)*(i===6?3.2:2.37)
+    pen.drawImage(cv,(x-r)*u,(y-r)*v,2*r*u,2*r*v,choice*side,i*side,side,side)
+    const data=pen.getImageData(choice*side,i*side,side,side).data
+    if(data[3]!==255)throw Error('empty review '+a.id)
+    frames.push(data)
+    if(JSON.stringify(S.nests)!==before||S.money!==30||S.receipts.length)throw Error('saved toy mutated')
+   }
+   const scores=[[0,1],[1,2],[1,3],[2,4],[3,4]].map(([a,b])=>diff(frames[a],frames[b]))
+   changes.push([a.id,...scores])
+   if(Math.min(...scores)<170)weak.push(a.id)
+  }
+  closePanel()
+  return {changes,weak,sheet:board.toDataURL().split(',')[1]}
+ })
+ fs.writeFileSync(dir+'/bedside-'+tag+'.png',Buffer.from(result.sheet,'base64'))
+ delete result.sheet
+ console.log(result)
+ assert.deepEqual(result.weak,[])
+ return [tag,result.changes.length]
+}

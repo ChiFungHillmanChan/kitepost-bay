@@ -1,0 +1,33 @@
+// Fixed camera, HUD, empty and decorated views for ten pairs of rooms.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.setViewportSize({width:1272,height:854})
+ const files=[]
+ for(let j=0;j<10;j++)for(let inner of [0,1])for(let earned of [0,1]){
+  const shot=await p.evaluate(({j,inner,earned})=>{
+   stop()
+   const a=hideaways[j],room=inner?a.id:a.parent
+   const nests=hideaways.map(h=>earned?[...h.props.map(o=>o.wish),1]:[0,0,0,0])
+   Object.assign(S,{x:20,z:19.6,d:a.d,room,pier:false,stroll:false,nests,
+    zoom:1,lang:'zh',audio:false,detail:true,calm:true,theta:0,transitions:false})
+   refresh();world.resize()
+   if(!valid(S.x,S.z)||S.room!==room)throw Error('invalid '+[S.x,S.z,room])
+   const before=JSON.stringify(S)
+   world.draw(3.04,false);world.draw(3.25,false)
+   if(before!==JSON.stringify(S))throw Error('paint changed room')
+   return $('world').toDataURL().split(',')[1]
+  },{j,inner,earned})
+  const name=dir+'/home-'+tag+'-'+j+'-'+(inner?'in':'out')+earned
+  fs.writeFileSync(name+'.png',Buffer.from(shot,'base64'));files.push(name)
+  if(j<2){
+   await p.waitForFunction(()=>!modal.open&&!target&&$('daybreak').hidden&&$('landfall').hidden)
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))))
+   await p.screenshot({path:name+'hud.png'})
+  }
+ }
+ assert.equal(files.length,40)
+ return {tag,views:files.length}
+}

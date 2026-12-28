@@ -1,0 +1,68 @@
+// Inspect real buttons, not just canvas rectangles, with the in-game story,
+// movement and co-op controls present. No click is simulated in this sweep.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const lens=process.env.KITEPOST_LENS==='1'
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ const misses=[]
+ let totals=0,count=0
+ for(const [w,h] of [[320,568],[568,320],[844,390],[390,844],[1350,850]]){
+  await p.setViewportSize({width:w,height:h})
+  const data=await p.evaluate(lens=>{
+   stop()
+   if(lens){townLife.garden();closePanel();S.club.lens=true}
+   let samples=0,checks=0
+   const miss=[]
+   Object.assign(S,{stroll:false,zoom:1,nearby:false,labels:true,audio:false,calm:true,
+    detail:true,transitions:false,dotRest:true,room:'',pier:false,textSize:150})
+   for(let d=0;d<6;d++){
+    const n=Math.min(12,d*3+2)
+    Object.assign(S,{n,d,found:finds.slice(0,n*3).map(f=>f.i),x:20,z:20.5})
+    refresh()
+    const route=[[20,20.5],[20,28.692]]
+    for(const {o} of markers){
+     if(o.front)route.push(o.front)
+     else if(o.en||o.act)route.push([o.x,o.z+1.746])
+    }
+    for(const dual of [false,true]){
+     if(dual)crew.join('k');else crew.leave()
+     for(const lang of ['en','zh']){
+      S.lang=lang;refresh();world.resize()
+      for(const [x,z] of route){
+       if(!valid(x,z))continue
+       S.x=x;S.z=z
+       if(dual){
+        const spots=[1.814,-1.814,2.61,-2.61].map(dx=>[x+dx,z+.137]).find(([x,z])=>valid(x,z))
+        if(!spots)continue
+        ;[crew.x,crew.z]=spots
+       }
+       world.draw(74,false);updateMarkers(false)
+       samples++
+       for(const {o,b} of markers){
+        const r=b.getBoundingClientRect()
+        if(!r.width||!r.height)continue
+        checks++
+        const x1=r.left+r.width/2,y1=r.top+r.height/2
+        const el=document.elementFromPoint(x1,y1)
+        if(b.contains(el))continue
+        const other=el?.closest('button')
+        const important=distance(o)<4.115||b.matches('.main,.goal')
+        const box=b=>{if(!b)return null;const r=b.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)}
+        miss.push([d,dual?2:1,lang,x,z,b.dataset.pin,other?.dataset.pin||other?.id||other?.parentElement?.id||el?.tagName||'off',+important,Math.round(x1),Math.round(y1),box(b),box(other)])
+       }
+      }
+     }
+    }
+   }
+   return {miss,samples,checks}
+  },lens)
+  totals+=data.samples;count+=data.checks
+  misses.push(...data.miss.map(m=>[w,...m]))
+ }
+ fs.writeFileSync(dir+'/street-'+tag+'.json',JSON.stringify({totals,count,misses}))
+ console.log({tag,totals,count,misses:misses.length,near:misses.filter(v=>v[8]).length})
+ assert.deepEqual(misses.slice(0,3),[])
+}

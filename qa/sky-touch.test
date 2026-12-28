@@ -1,0 +1,93 @@
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=q=>p.locator(q).tap({timeout:7800})
+ const wait=f=>p.waitForFunction(f,null,{timeout:14500})
+ const press=k=>p.keyboard.press(k)
+ const shot=async id=>{await p.waitForTimeout(175);await p.screenshot({path:'output/playwright/sky-'+mode+'-'+id+'.png'})}
+ p.on('pageerror',e=>console.error(e.stack))
+ const prior=await p.evaluate(()=>{
+  S.calm=true;S.transitions=false;S.audio=false;save();crew.join('!'+attireCode(islandRoles[6]))
+  return [S.money,S.receipts,S.found,S.n]
+ })
+ await press('x');await tap('[data-port="7"]');await tap('[data-sight="2"]');await tap('#ticketVisit')
+ await wait(()=>S.room==='hotel'&&!target)
+ // The host's name is a nearby-only label. Tap the painted character.
+ const [x,y]=await p.evaluate(()=>{const a=markers.find(m=>m.o.id==='host').o;return world.project(a.x,1.28,a.z)})
+ await p.touchscreen.tap(x,y)
+ await wait(()=>!!$('meetHost'))
+ await tap('#actions button:first-child')
+ await tap('[data-lighting="2"]')
+ await tap('#lastLight')
+ await shot('preview')
+ assert.equal(await p.evaluate(()=>S.islandSky),undefined)
+ await tap('#actions button:first-child')
+ assert.equal(await p.evaluate(()=>S.islandSky),undefined)
+ await tap('[data-pin="host"]')
+ await tap('#actions button:first-child')
+ await tap('[data-lighting="2"]')
+ await tap('#actions .primary')
+ await wait(()=>S.islandSky===2&&!modal.open)
+ await shot('hotel')
+ await tap('#roomExit')
+ await shot('ice')
+ await press('n')
+ await tap('[data-lighting="1"]')
+ await changeLanguage(p,'dialog','tap')
+ assert.equal(await p.locator('#lightTabs [aria-pressed="true"]').innerText(),'黃昏')
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{S.textSize=150;hud();translatePanel()})
+ await tap('#nextLight')
+ await shot('phone')
+ assert.deepEqual(await p.evaluate(()=>[modal,...modal.querySelectorAll('button,#body')].filter(b=>b.clientWidth&&b.scrollWidth>b.clientWidth+1).map(b=>b.id||b.innerText)),[])
+ await tap('#actions .primary')
+ await p.setViewportSize({width:1350,height:850})
+ await shot('sunset')
+ await p.evaluate(()=>{S.textSize=100;S.lang='en';save()})
+ await p.reload()
+ await wait(()=>prevTime&&$('daybreak').hidden)
+ assert.deepEqual(await p.evaluate(()=>[S.d,S.islandSky]),[7,1])
+ await press('m');await tap('#skyDesk')
+ await tap('[data-lighting="2"]');await tap('#actions .primary')
+ await p.evaluate(()=>{
+  crew.join('!'+attireCode(islandRoles[4]));S.lang='en';S.calm=false;S.transitions=false
+  S.floats=Array(10).fill('12121')
+ })
+ for(const [d,room] of [[6,''],[6,'ward'],[6,'hollow'],[8,''],[9,''],[13,''],[14,''],[15,''],[15,'kiln']]){
+  await p.evaluate(([d,room])=>{
+   Object.assign(S,{d,room,x:18.03,z:19.23,theta:0,islandWear:attireCode(roleOutfits(d)[3])})
+   crew.code='!'+attireCode(roleOutfits(d)[4])
+   closePanel();crew.x=21.76;crew.z=S.z;crew.theta=0
+  },[d,room])
+  await shot(room||String(d))
+ }
+ const report=await p.evaluate(async()=>{
+  const check=(ok,id)=>{if(!ok)throw Error(id)}
+  const old=Storage.prototype.setItem
+  save()
+  const prior=saved
+  Storage.prototype.setItem=function(k,v){
+   if(k.startsWith(keyname+slot+'-'))throw Error('test quota')
+   return old.call(this,k,v)
+  }
+  try{
+   skyBook()
+   document.querySelector('[data-lighting="0"]').click()
+   $('actions').lastChild.click()
+   await Promise.resolve()
+  }finally{Storage.prototype.setItem=old}
+  check(!canSave&&S.islandSky===2&&saved===prior&&!$('saveNote').hidden,'full')
+  check(save(),'retry')
+  for(const sky of [true,{},'2',.5,3,-1])check(!migrateProfile({...newProfile(),islandSky:sky}),'sky '+sky)
+  for(const sky of [undefined,0,1,2])check(migrateProfile({...newProfile(),islandSky:sky}),'valid sky '+sky)
+  const distinct=new Set(farLands.map(w=>lightIcon(w)))
+  check(distinct.size===10,'lanterns')
+  return [S.money,S.receipts,S.found,S.n]
+ })
+ assert.deepEqual(report,prior)
+ await p.evaluate(()=>{travel(0);$('skip')?.click()})
+ await wait(()=>S.d===0&&!travelTimer)
+ assert.deepEqual(await p.evaluate(()=>[awayLight(),S.islandSky]),[0,2])
+ return {mode,preview:'hotel, cancellation, save, reload, rollback, home'}
+}

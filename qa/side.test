@@ -1,0 +1,40 @@
+const {changeLanguage}=require('./preferences.cjs')
+module.exports = async page=>{
+ let log=[],errors=[]
+ page.on('pageerror',e=>errors.push(String(e)))
+ const c=s=>page.locator(s).click({timeout:2500})
+ const name=s=>page.getByRole('button',{name:s,exact:true}).click({timeout:2500})
+ const shot=s=>page.screenshot({path:'output/playwright/'+s+'.png'})
+ try{
+ await c('#gostudio'); await name('Sail'); await shot('studio')
+ await name('Save design');await name('Sell a copy');await name('Sell for 9 Shells')
+ log.push(await page.evaluate(()=>[S.money,lifeStyle().pip,$('tune').paused]))
+ await c('#close');await c('#gohome');await shot('home');await c('#close')
+ for(const [id,track,solution] of [
+ ['P1',0,'bag1 clue0 clue1'],['P2',0,'tile13 tile9 tile5 tile1 tile2 tile3'],['P3',0,'part0 part1 part2 pick1 pick1'],
+ ['A1',1,'cell11 cell16 cell3'],['A2',1,'pick1 pick0 pick1 star0 star3'],['A3',1,'part0 part1 part2 m0 m3 m9 frame'],
+ ['D01',2,'pick0 pick1 pick0 pick1 pick0 done'],['D02',2,'turn scan2 turn scan0 turn scan1'],['D03',2,'gift2 gift0 gift1 read'],
+ ['wheel',3,'seat0 spot1 spot0 spot2'],['lantern',3,'lamp0 lamp5 lamp1 lamp3 lamp2 lamp4'],['boat',3,'dir0 dir1 dir0']]){
+  const a=k=>c((track===3?'#rideHud ':'#modal ')+'[data-ac="'+k+'"]')
+  if(track===3){
+   await c('#gopark');if(id==='wheel')await c('#skip')
+   await c('#parkBar [data-ac="'+id+'"]')
+   await page.waitForFunction(id=>!modal.open&&activeRide?.id===id&&!target&&(activeRide.time>0||activeRide.still),id,{timeout:15000})
+  }else{await c('#gojobs');await a('desk'+track);await a(id)}
+  if(id==='D02'||id==='wheel')await shot(id)
+  for(let k of solution.split(' '))await a(k)
+  if(track===3){
+   await page.waitForFunction(()=>!modal.open&&activeRide?.done,null,{timeout:2500})
+   await a('leave')
+   await page.waitForFunction(()=>!activeRide,null,{timeout:5000})
+  }else{
+   await page.waitForFunction(()=>$('title').innerText.includes('✓'),null,{timeout:1400})
+   await c('#close')
+  }
+  log.push(id)
+ }
+ await changeLanguage(page,'town'); await c('#task'); await shot('chinese')
+ await page.reload()
+ return [errors,log,await page.evaluate(()=>[S.lang,S.money,S.d,S.life.sales.length,S.jobs.wins,S.rides.cards])]
+ }catch(e){await shot('sidestuck');return [log,errors,String(e).slice(0,490),await page.evaluate(()=>[$('title').textContent,$('body').innerText.slice(0,170)])]}
+}

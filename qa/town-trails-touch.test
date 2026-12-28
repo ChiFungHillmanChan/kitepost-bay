@@ -1,0 +1,135 @@
+// A single public playthrough of all 50 challenges. Use all twelve route
+// suggestions, then the ordinary host desks. Read only the displayed puzzle.
+const {ready,range}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ p.setDefaultTimeout(18000)
+ await ready(p)
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=k=>p.screenshot({path:(process.env.KITEPOST_SEQUENCE||'output/playwright')+'/trails-day-'+tag+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap()
+ const hit=k=>tap('[data-club="'+k+'"]')
+ const flip=()=>changeLanguage(p,'dialog','tap')
+ const street=()=>p.waitForFunction(()=>!modal.open&&!travelTimer&&!target&&!activeRide&&$('daybreak').hidden&&$('landfall').hidden)
+ const pay=()=>p.evaluate(()=>[S.club?.wins.length||0,S.money,S.receipts.length,town.xp(),town.stats()[0]])
+ await tap('#help')
+ if(await p.evaluate(()=>S.audio))await tap('#audio')
+ if(!await p.evaluate(()=>S.calm))await tap('#calm')
+ await tap('[data-language=en]')
+ await p.locator('#settings').getByRole('button',{name:'150%',exact:true}).tap()
+ await tap('#close')
+ const hosts='06137'+'24506'+'72543'+'11111'+'33333'+'27272'+'00000'+'66666'+'55555'+'44444'
+ const games=[25,30,15,7,20,3,45,35,13,40,4,5]
+ const people=['sunny','tak','momo','bean','yu','chestnut','coral','finn','pearl','nova','mei','leaf']
+ const pick=async i=>{
+  const key=people[i],id=games[i]
+  await tap('#goSpeak');await tap('.friendIndexLink')
+  await tap('[data-friend-home="'+Math.floor(i/3)+'"]')
+  await tap('[data-friend-key="'+key+'"]')
+  assert.match(await p.locator('.friendHost').innerText(),/10 XP.*5 Shells/)
+  await tap('[data-friend-play="'+id+'"]')
+ }
+ const table=async id=>{
+  await p.waitForSelector('.workTable')
+  assert.ok((await p.locator('#title').innerText()).trim().endsWith(''+(id%5+1)))
+ }
+ const fromHost=async id=>{
+  await tap('#bayLife');await hit('tab1')
+  await hit(hosts[id]);await hit(id)
+ }
+ let replay=0,moves=0,n=0
+ const solve=async(id,again=false)=>{
+  await table(id)
+  const f=Math.floor(id/5),level=id%5
+  let notes=[]
+  if(f===5){
+   notes=await p.locator('[data-note] [aria-label]').evaluateAll(arr=>arr.map(e=>e.getAttribute('aria-label').split(' · ').at(-1)))
+   await hit('hide')
+  }
+  const lengths=f===9?[3,4,4,5,5][level]:f>=4&&f<=6?3+level:3
+  for(let turn=0;turn<lengths;turn++){
+   const [answer,opts]=await p.evaluate(([f,level,turn,note])=>{
+    const q=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s)),text=e=>e.textContent.trim()
+    const buttons=all('.trailChoices button'),opts=buttons.map(text)
+    let a=-1
+    if(f===0)a=opts.indexOf('apple sailboat shell table stripes clasp circle triangle square straight curve chute dot stripe plain'.split(' ')[3*level+turn])
+    if(f===1){
+     const row=all('.paneRow.working .paneTile')
+     const label=row[row.length-1-row.indexOf(q('.paneTile.repair'))].getAttribute('aria-label')
+     a=buttons.findIndex(b=>text(b.querySelector('small'))===label)
+    }
+    if(f===2){
+     const ends=q('.clubBoard [role=img]').getAttribute('aria-label').match(/(right|left|bottom|top)/g).sort().join('|')
+     a=opts.findIndex(o=>o.split(' + ').sort().join('|')===ends)
+    }
+    if(f===3){
+     const [coin,cost]=all('.trailTicket b').map(e=>+text(e))
+     a=opts.indexOf(String(coin-cost))
+    }
+    if(f===4)a=opts.indexOf(q('.crateNeeded [role=img]').getAttribute('aria-label'))
+    if(f===5)a=opts.indexOf(note)
+    if(f===6){
+     const cells=all('.paperMap>*'),delta=cells.indexOf(q('.nextStop'))-cells.indexOf(q('.postNow'))
+     a=opts.findIndex(o=>o.includes({1:'Right','-1':'Left',4:'Down','-4':'Up'}[delta]))
+    }
+    if(f===7){
+     const [limit,water,add]=all('.glassChart b').map(e=>+text(e))
+     a=opts.indexOf(String(limit-water-add))
+    }
+    if(f===8){
+     const gap=q('.sewHere'),i=Array.from(gap.parentNode.children).indexOf(gap)
+     a=opts.indexOf(q('.clothRepeat').children[i].firstChild.getAttribute('aria-label'))
+    }
+    if(f===9)a=opts.findIndex(o=>o[0]===['BAY','KITE','BOAT','SHELL','APPLE'][level][turn])
+    return [a,opts]
+   },[f,level,turn,notes[turn]])
+   assert.ok(answer>=0,id+' / '+turn+' '+opts.join(' | '))
+   const overflow=await p.evaluate(()=>[modal,$('body'),...modal.querySelectorAll('.clubBoard,.trailChoices,.trailChoices button')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+3).map(e=>[e.className,e.clientWidth,e.scrollWidth]))
+   if(overflow.length)await shot('width-'+id+'-'+turn)
+   assert.deepEqual(overflow,[],'case '+id+' at 150%')
+   const key=i=>p.locator('.trailChoices button').nth(i).tap()
+   if(!turn&&games.includes(id)&&!again){
+    const before=await pay()
+    await key((answer+1)%opts.length)
+    assert.ok((await p.locator('.trailFeedback').innerText()).length>5)
+    await hit('hint');await flip();await flip()
+    assert.deepEqual(await pay(),before)
+   }
+   await key(answer)
+   if(!again)moves++
+  }
+  await p.waitForSelector('.tableDone')
+  if(again)replay++
+  else n++
+  assert.deepEqual(await pay(),[n,30+5*n,n,n*10+replay*3,n],'case '+id)
+  assert.ok(await p.evaluate(id=>S.club.wins.includes(id)&&!S.club.moves[id],id))
+  console.log(n,id,again?'replayed':'solved',moves)
+ }
+ for(const [i,id] of games.entries()){
+  const [width,height]=[[390,844],[1350,850],[812,375],[1024,768]][Math.floor(i/3)]
+  await p.setViewportSize({width,height})
+  await street();await pick(i)
+  await solve(id)
+  await p.locator('#actions').getByRole('button',{name:'Friend book',exact:true}).tap()
+  assert.match(await p.locator('[data-friend-key="'+people[i]+'"] .favouriteTag').innerText(),/✓/)
+  assert.ok((await p.locator('.friendIntro small').innerText()).endsWith((i+1)+'/12'))
+  if(i===11)await shot('all')
+  await tap('#close')
+ }
+ await p.reload();await ready(p)
+ await p.setViewportSize({width:1090,height:758})
+ // Opening the same class from a different entrance is a replay.
+ for(const id of [25,13]){
+  await street();await fromHost(id);await solve(id,true);await tap('#close')
+ }
+ for(let host=0;host<8;host++){
+  for(const id of range(50).filter(id=>+hosts[id]===host&&!games.includes(id))){
+   await street();await fromHost(id);await solve(id);await tap('#close')
+  }
+ }
+ await p.reload();await ready(p)
+ assert.deepEqual(await pay(),[50,280,50,506,50])
+ assert.deepEqual(await p.evaluate(()=>S.club.wins.slice().sort((a,b)=>a-b)),range(50))
+ return [tag,'8 hosts, 10 families, 50 paid stages, 2 replays and 12 recommendations',moves,await pay()]
+}

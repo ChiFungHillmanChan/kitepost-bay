@@ -1,0 +1,35 @@
+// A contact sheet of the real reading stands in both painters. The public
+// balcony planters and the reading stands must have separate positions.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ await p.setViewportSize({width:1350,height:850})
+ const a=await p.evaluate(()=>{
+  const c=document.createElement('canvas'),size=124,labels={}
+  c.width=c.height=size*10
+  const pen=c.getContext('2d')
+  const issues=[],coords=[]
+  Object.assign(S,{transitions:false,audio:false,calm:true,detail:true,stroll:false})
+  for(const w of farLands)for(const r of viewEntries(w)){
+   Object.assign(S,{d:w.d,room:r?.id||'',x:20,z:19.65,theta:0})
+   refresh();moveCourier(performance.now(),.051,0)
+   world.draw(2.1,false)
+   const source=$('world')
+   for(const {o} of markers.filter(m=>m.o.kind==='exhibit')){
+    const {a,x,z}=o
+    const [left,mid]=world.project(x,1.28,z)
+    const len=Math.abs(world.project(x+4.22,0,z)[0]-world.project(x,0,z)[0])
+    if(r&&!outdoor(r.id)&&!r.parent&&Math.abs(z-14.835)<1.42)issues.push([r.id,z,x])
+    labels[a.word]=[a.i,a.slot]
+    coords.push([a.word,x,z])
+    const w=source.width/innerWidth,h=source.height/innerHeight
+    pen.drawImage(source,(left-len*.5)*w,(mid-len*.5)*h,len*w,len*h,a.slot*size,a.i*size,size,size)
+   }
+  }
+  return {image:c.toDataURL().split(',')[1],coords,issues,labels,mode:world.is3d?'3d':'pix'}
+ })
+ fs.writeFileSync('output/playwright/desks-'+a.mode+'.png',Buffer.from(a.image,'base64'))
+ assert.equal(Object.keys(a.labels).length,100)
+ assert.deepEqual(a.issues,[])
+ return {mode:a.mode,total:a.coords.length}
+}
+

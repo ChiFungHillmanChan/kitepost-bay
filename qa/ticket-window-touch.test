@@ -1,0 +1,76 @@
+// Walk on real paths, including both directions across the bridge. No frame
+// skipping or speed changes. Start after all three key inspections.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=k=>p.screenshot({path:dir+'/willcall-'+tag+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap({timeout:8500})
+ const idle=()=>p.waitForFunction(()=>!target&&!activeRide&&!modal.open&&!travelTimer&&$('daybreak').hidden&&$('landfall').hidden)
+ const tickets=async()=>{
+  await p.waitForFunction(()=>document.querySelectorAll('.coastWork .bayChoices [data-bay]').length===5,null,{timeout:14500})
+  assert.match(await p.locator('#title').innerText(),/免費樂園票/)
+ }
+ await p.evaluate(()=>{
+  stop()
+  Object.assign(S,{lang:'zh',d:2,x:18,z:18,n:9,found:finds.slice(0,27).map(f=>f.i),room:'',walkIn:true,stroll:false,
+   audio:false,calm:true,transitions:false,textSize:150})
+  if(!save())throw Error('bad fixture')
+  refresh()
+ })
+ const boarded=[]
+ try{
+  await idle()
+  await p.setViewportSize({width:1380,height:888})
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+  const tapAt=async(x,h,z)=>{
+   const [px,py,overlay]=await p.evaluate(([x,h,z])=>{
+    const [a,b]=world.project(x,h,z)
+    const el=document.elementFromPoint(a,b)
+    return [a,b,el?.closest('button')?.dataset.pin||el?.localName]
+   },[x,h,z])
+   console.log('tap model',px,py,overlay)
+   await p.touchscreen.tap(px,py)
+  }
+  await tapAt(18,1.84,11.48)
+  await p.waitForFunction(()=>!!$('paperWindow'),null,{timeout:6000})
+  await tap('#close');await idle()
+  await tapAt(31.285,1.61,13.12);await tickets()
+  await shot('free')
+  for(const [ix,id] of ['wheel','lantern','boat','coaster','ship'].entries()){
+   if(ix){
+    if(ix===1)await p.setViewportSize({width:390,height:844})
+    if(ix===2)await p.setViewportSize({width:844,height:390})
+    if(ix===3)await p.setViewportSize({width:1150,height:790})
+    if(await p.evaluate(()=>!!S.pier)){await tap('[data-pin=backBeach]');await idle()}
+    await tap('#gomap');await tap('#near [data-walk=ticketClaw]');await tickets()
+    if(ix===1||ix===2)await shot('screen'+ix)
+   }
+   await tap('.bayChoices [data-bay="'+ix+'"]')
+   await p.waitForFunction(()=>!!activeRide,null,{timeout:21200})
+   const actual=await p.evaluate(()=>[activeRide.id,!!S.pier,S.money,S.receipts.length,valid(S.x,S.z)])
+   assert.deepEqual(actual,[id,ix>2,30,0,true])
+   boarded.push(id)
+   if(ix===1||ix===4)await shot(id)
+   await tap('#rideHud [data-ac=leave]')
+   await idle()
+  }
+  await tap('[data-pin=backBeach]');await idle()
+  await tap('#gomap');await tap('#near [data-walk=ticketClaw]');await tickets()
+  await tap('#close');await idle();await p.keyboard.press('e');await tickets()
+  await tap('#close');await idle()
+  await p.evaluate(()=>{
+   crew.join('k')
+   Object.assign(crew,{x:S.x,z:S.z,theta:Math.PI})
+   Object.assign(S,{x:18,z:12.935})
+  })
+  await p.keyboard.press('/');await tickets();await tap('#close');await idle()
+  await p.keyboard.press('e');await p.waitForFunction(()=>!!$('paperWindow'),null,{timeout:6100})
+  assert.deepEqual(await p.evaluate(()=>[S.money,S.receipts.length,S.flights,S.n,crew.on]),[30,0,0,9,true])
+  return {tag,boarded}
+ }catch(e){
+  await shot('fail');console.log(await p.evaluate(()=>[S.x,S.z,!!target,S.pier,activeRide?.id,$('modal').innerText.slice(0,176)]),boarded);throw e
+ }
+}
+

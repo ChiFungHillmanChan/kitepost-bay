@@ -1,0 +1,66 @@
+// The forecourt test approaches all 30 doors from the pavement. Hold
+// the camera, render left and right half turns and sample both visitors.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const out=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(out,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ for(let part=0;part<2;part++){
+  const r=await p.evaluate(start=>{
+   const w=127,h=134,src=$('world'),s=src.width/innerWidth,c=document.createElement('canvas')
+   c.width=w*9;c.height=h*5
+   const art=c.getContext('2d'),rooms=[],missed=[],swings=[]
+   let frames=0
+   stop();Object.assign(S,{n:0,room:'',stroll:false,audio:false,walkIn:false,zoom:1,calm:false})
+   if(!crew.on)crew.join('k')
+   const original=portSwing
+   let tm=101,log
+   try{
+    portSwing=(x,z,sign,reach)=>{
+     const angle=original(x,z,sign,reach)
+     if(log&&Math.abs(log.x-x)<.004&&Math.abs(log.z-z)<.006)log.samples.push([sign,angle])
+     return angle
+    }
+    for(let i=0;i<5;i++){
+     S.d=start+i;S.x=20;S.z=20.5;crew.x=23;crew.z=20.5
+     refresh();world.resize()
+     for(const [j,door] of dayTrip().rooms.entries()){
+      const {id,x,z}=door
+      rooms.push(id);log={x,z,samples:[]}
+      const [lead,guest]=(start+i+j)%2?[S,crew]:[crew,S]
+      const get=(offset,list)=>list.map(d=>[x+offset,z+d]).find(([a,b])=>valid(a,b))
+      const extent=[1.82,1.46,1.13,.973]
+      const waiting=[3.81,-3.81,3.27,-3.27,4.04,-4.04,2.41,-2.41].map(dx=>get(dx,extent)).find(Boolean)
+      if(!waiting)throw Error('No waiting space '+id)
+      guest.x=waiting[0];guest.z=waiting[1]
+      for(const [t,pos] of [-2.11,-1.197,0].entries()){
+       const point=get(pos,extent)
+       if(!point){missed.push([id,t]);continue}
+       lead.x=point[0];lead.z=point[1]
+       courierMotion.yaw=crew.motion.yaw=1.57
+       log.samples=[]
+       for(let step=0;step<7;step++){tm+=.086;world.draw(tm,false);frames++}
+       const [a,b]=world.project(x,1.24,z+.51)
+       const l=Math.round((a-w/2)*s),u=Math.round((b-h*.54)*s)
+       if(l<0||u<0||l+w*s>src.width||u+h*s>src.height)throw Error('crop '+id)
+       art.drawImage(src,l,u,w*s,h*s,(j*3+t)*w,i*h,w,h)
+       art.fillStyle='#ffefb1';art.fillRect((j*3+t)*w,i*h,1,h);art.fillRect((j*3+t)*w,i*h,w,1)
+       const angles=log.samples.slice(-2)
+       if(angles.length!==2||angles[0][0]!==1||angles[1][0]!==-1||angles[0][1]!==-angles[1][1])throw Error('Hinges '+id+' '+JSON.stringify(angles))
+       const theta=angles[0][1]
+       if(t===0?theta!==0:t===1?theta<.2||theta>1.12:theta<1.25)throw Error('Travel '+[id,t,theta])
+       swings.push([id,t,theta])
+      }
+     }
+    }
+   }finally{portSwing=original}
+   return {png:c.toDataURL().split(',')[1],rooms,frames,missed,swings}
+  },6+5*part)
+  fs.writeFileSync(out+'/double-'+mode+'-'+part+'.png',Buffer.from(r.png,'base64'))
+  console.log(r.rooms,r.frames,r.missed)
+  assert.deepEqual(r.missed,[])
+  assert.equal(r.swings.length,45)
+ }
+ return mode+' · 30 doorways, 630 frames'
+}
+

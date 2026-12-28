@@ -1,0 +1,84 @@
+// Locate all twelve children and check their actual portraits, home streets,
+// named favourite stops and reply bubbles. Never teleport or call the channel.
+const {ready}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ p.setDefaultTimeout(18500)
+ await ready(p)
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=k=>p.screenshot({path:(process.env.KITEPOST_SEQUENCE||'output/playwright')+'/register-'+tag+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap()
+ const book=async n=>{
+  await tap('#goSpeak')
+  await tap('.friendIndexLink')
+  await tap('[data-friend-home="'+n+'"]')
+  assert.equal(await p.locator('[data-friend-key]').count(),3)
+ }
+ const change=()=>changeLanguage(p,'dialog','tap')
+ const stable=()=>p.waitForFunction(()=>!modal.open&&!target&&!travelTimer&&$('daybreak').hidden&&$('landfall').hidden)
+ const fit=async name=>{
+  const layout=await p.evaluate(()=>[...document.querySelectorAll('dialog[open],#body,#friendLeaves,#friendTabs,.personalLeaf,.friendHost,.friendLetter,.buddyText,.favouriteTag,dialog[open] button')].filter(b=>b.clientWidth&&(b.scrollWidth>b.clientWidth+2||b.matches('button[data-friend-key],button[data-friend-home],button[data-friend-meet]')&&b.offsetHeight<43)).map(b=>[b.id||b.className,b.clientWidth,b.scrollWidth,b.offsetHeight,b.textContent.slice(0,36)]))
+  if(layout.length)await shot(name+'-issue')
+  assert.deepEqual(layout,[],name)
+ }
+ const people=[
+  ['sunny','小晴',25],['tak','阿德',30],['momo','桃桃',15],['bean','豆豆',7],
+  ['yu','小雨',20],['chestnut','果果',3],['coral','珊珊',45],['finn','阿海',35],
+  ['pearl','小貝',13],['nova','星仔',40],['mei','美美',4],['leaf','阿葉',5]
+ ]
+ await tap('#help')
+ if(await p.evaluate(()=>S.audio))await tap('#audio')
+ if(!await p.evaluate(()=>S.calm))await tap('#calm')
+ await tap('[data-language=zh]')
+ await p.locator('#settings').getByRole('button',{name:'150%',exact:true}).tap()
+ await tap('#close')
+ const look=()=>p.evaluate(()=>[town.xp(),S.n,S.money,S.receipts.length,S.town.kind,S.town.paid])
+ const fresh=await look()
+ const sizes=[[320,568],[390,844],[812,375],[1350,850]]
+ let tips=0
+ for(const [i,[key,zh,id]] of people.entries()){
+  const d=Math.floor(i/3),[width,height]=sizes[d]
+  await p.setViewportSize({width,height})
+  await book(d)
+  assert.match(await p.locator('#friendLeaves').innerText(),/電腦朋友/)
+  if(i%3===0){
+   await fit('cover-'+width);await shot('cover-'+width)
+   await change();await fit('en-cover-'+width)
+   assert.match(await p.locator('#friendLeaves').innerText(),/Computer friend/)
+   await change()
+  }
+  await tap('[data-friend-key="'+key+'"]')
+  await p.waitForSelector('#kidView canvas,#kidView svg,#kidView img')
+  if(tag==='pix'){
+   const mirror=await p.locator('#kidView .pixelOutfit').evaluate(e=>[e.clientWidth/e.parentNode.clientWidth,e.clientHeight/e.parentNode.clientHeight])
+   assert.ok(mirror[0]>.93&&mirror[1]>.74&&mirror[1]<=1.01,key+' '+mirror)
+  }
+  assert.ok((await p.locator('#title').innerText()).includes(zh))
+  assert.equal(await p.locator('[data-friend-play="'+id+'"]').count(),1)
+  assert.match(await p.locator('.friendHost').innerText(),/10 XP.*5 貝幣/)
+  await fit('profile-'+i)
+  if(i%3===1)await shot('profile-'+width)
+  await change();await fit('en-profile-'+i)
+  assert.match(await p.locator('.kindMark').innerText(),/Computer friend/)
+  await change()
+  await tap('[data-friend-meet="'+key+'"]')
+  await p.waitForSelector('#kidLines')
+  assert.equal(await p.locator('#title').innerText(),zh)
+  assert.match(await p.locator('.kindMark').innerText(),/電腦朋友/)
+  if(await p.locator('#kidTrail').count()){
+   await tap('#kidTrail')
+   assert.equal(await p.locator('[data-friend-play="'+id+'"]').count(),1)
+   await p.locator('#actions').getByRole('button',{name:'返回',exact:true}).tap()
+   await p.waitForSelector('#kidLines');tips++
+  }
+  await tap('#kidLines [data-phrase="0"]')
+  await stable()
+  assert.deepEqual(await look(),fresh,'looking and greeting are free')
+  console.log(key,id,width,await p.evaluate(()=>S.d))
+ }
+ assert.ok(tips>=8)
+ await p.reload();await ready(p)
+ assert.deepEqual(await look(),fresh)
+ return [tag,'12 walk-ups, names, 150%, both languages and greetings',tips]
+}

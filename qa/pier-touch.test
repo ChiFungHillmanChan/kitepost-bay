@@ -1,0 +1,86 @@
+// Enter over the actual walking thresholds and leave on the same island.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async page=>{
+ const mode=await page.evaluate(()=>world.is3d?'3d':'pixel')
+ const tap=s=>page.locator(s).tap({timeout:6500})
+ const ac=id=>tap('[data-ac="'+id+'"]')
+ const wait=fn=>page.waitForFunction(fn,null,{timeout:8000})
+ const shoot=async name=>{
+  await page.screenshot({path:'output/playwright/pier-'+name+'-'+mode+'.png'})
+  assert.ok(await page.evaluate(()=>{
+   const roots=activeRide?[$('rideTop'),$('rideBottom')]:modal.open?[modal]:$('parkBar').hidden?[]:[$('parkBar')]
+   return roots.every(el=>el.clientWidth>0&&el.scrollWidth<=el.clientWidth+1)&&
+    (!activeRide||[...$('rideHud').querySelectorAll('button')].every(b=>{
+      const r=b.getBoundingClientRect()
+      return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.width>25
+    }))
+  }),name+' out of bounds')
+ }
+ const advance=()=>page.evaluate(()=>{for(let i=0;i<620&&target;i++)advance(.068)})
+ const mounted=async id=>{
+  await advance()
+  await page.waitForFunction(id=>activeRide?.id===id&&activeRide.board===1&&activeRide.rider&&!modal.open,id,{timeout:9000})
+  assert.ok(await page.evaluate(()=>S.pier&&valid(S.x,S.z)&&(world.is3d?activeRide.attached:!!activeRide.vehicle)))
+ }
+ const fromBar=async id=>{await tap('#gopark');await ac(id);await mounted(id)}
+ const leave=async()=>{await ac('leave');await wait(()=>!activeRide)}
+ const walk=async (key,fn)=>{
+  await page.keyboard.down(key)
+  await wait(fn)
+  await page.keyboard.up(key)
+ }
+ const answer=i=>ac('answer'+i)
+ await page.evaluate(()=>{S.calm=false;S.transitions=false;hud()})
+ await tap('#gopark');await tap('#skip');await shoot('directory');await ac('leave')
+ await page.evaluate(()=>{Object.assign(S,{x:4.4,z:16.35});stop()})
+ await walk('ArrowLeft',()=>!!S.pier)
+ await wait(()=>prevTime&&world.project(S.x,0,S.z)[1]<innerHeight)
+ await walk('ArrowDown',()=>!S.pier)
+ assert.equal(await page.evaluate(()=>S.flights),1)
+ await tap('[data-pin=pier]');await advance()
+ await wait(()=>!!S.pier&&prevTime>0)
+ await shoot('boardwalk')
+ // Tap a visible member of the moving duck family on the deck itself.
+ await wait(()=>pierDucklings(prevTime).some(d=>d.visible&&Math.abs(d.x-S.x)>2))
+ const pos=await page.evaluate(()=>{
+  const d=pierDucklings(prevTime).find(d=>d.visible&&Math.abs(d.x-S.x)>2)
+  return world.project(d.x,d.y+d.size*.5,d.z)
+ })
+ await page.touchscreen.tap(...pos.slice(0,2).map(Math.round))
+ await wait(()=>$('toasts').innerText.includes('Quack')&&pierDucklings(prevTime).some(d=>d.turn>.18)&&document.querySelector('.duckNote:not([hidden])'))
+ await tap('[data-pin=coaster]');await mounted('coaster')
+ await answer(2)
+ assert.deepEqual(await page.evaluate(()=>[activeRide.p.errors,activeRide.p.stage,$('rideHud').querySelector('.suggested')?.dataset.ac]),[1,0,'answer0'])
+ await answer(0);await changeLanguage(page,'ride','tap');await shoot('coaster')
+ await leave();await page.reload()
+ assert.ok(await page.evaluate(()=>S.lang==='zh'&&S.pier&&S.rides.partial.coaster.stage===1&&!activeRide&&valid(S.x,S.z)))
+ await fromBar('coaster')
+ await answer(1);await answer(2);await shoot('cloud-nine')
+ assert.ok(await page.evaluate(()=>activeRide.done&&activeRide.first&&S.rides.cards.coaster===1))
+ await ac('reset');await answer(0);await answer(1);await answer(2)
+ assert.ok(await page.evaluate(()=>activeRide.done&&!activeRide.first&&S.rides.cards.coaster===1))
+ await ac('more');await wait(()=>!activeRide);await ac('ship');await mounted('ship')
+ await page.setViewportSize({width:320,height:568})
+ await page.evaluate(()=>{S.textSize=150;hud();midwayPlay.draw()})
+ await answer(0);await shoot('ship-phone')
+ assert.ok(await page.evaluate(()=>activeRide.p.errors===1&&activeRide.p.stage===0))
+ await answer(2);await changeLanguage(page,'ride','tap');await answer(0)
+ // Fail the transaction that would have earned the second postcard.
+ await page.evaluate(()=>{window.realWrite=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('full')}})
+ await answer(1)
+ assert.ok(await page.evaluate(()=>!activeRide&&!canSave&&!S.rides.cards.ship&&S.rides.partial.ship.stage===2&&!$('saveNote').hidden))
+ await page.evaluate(()=>{Storage.prototype.setItem=window.realWrite;storeState()})
+ await tap('#gopark');await shoot('directory-phone');await ac('ship');await mounted('ship')
+ await answer(1);await shoot('treasure');await ac('fair')
+ await wait(()=>modal.open)
+ assert.equal(await page.locator('.acpost .rideArt').count(),2)
+ assert.ok((await page.locator('#title').innerText()).includes('3/8'))
+ await page.setViewportSize({width:1180,height:800});await shoot('collection')
+ await tap('#close')
+ assert.deepEqual(await page.evaluate(()=>[S.flights,S.money,S.receipts.length,S.rides.cards]),[1,30,0,{coaster:1,ship:1}])
+ await tap('#gopark');await ac('wheel');await advance()
+ await wait(()=>activeRide?.id==='wheel')
+ assert.ok(await page.evaluate(()=>!S.pier&&S.flights===1))
+ return mode+' bridge in both directions, tap ducks, two puzzle hints, resume, language, replay, failed write recovery, album and wheel route passed'
+}

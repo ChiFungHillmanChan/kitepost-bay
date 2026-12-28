@@ -1,0 +1,103 @@
+// Four different award paths. Tap the real attractions, island clues,
+// typing keys and guard lanes. Each win has a single matching reward,
+// even when the result changes language or the player reloads the file.
+const assert=require('node:assert/strict')
+const {ready}=require('./town-fixtures.cjs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(17800)
+ await ready(p)
+ const tap=s=>p.locator(s).tap()
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const shot=k=>p.screenshot({path:dir+'/town-play-'+tag+'-'+k+'.png'})
+ const totals=()=>p.evaluate(()=>[town.xp(),S.money,S.receipts.length,S.stamps?.length||0])
+ const close=()=>tap('#close')
+ const change=where=>changeLanguage(p,where,'tap')
+ const still=()=>p.waitForFunction(()=>!modal.open&&!travelTimer&&!target&&!activeRide&&$('landfall').hidden&&$('daybreak').hidden)
+ const reload=async()=>{
+  const points=await totals()
+  await p.reload();await ready(p);await still()
+  assert.deepEqual(await totals(),points)
+ }
+ const settle=async(xp,coins=30,count=0,stamps=0,where='dialog')=>{
+  const expected=[xp,coins,count,stamps]
+  console.log('Finish',await totals())
+  assert.deepEqual(await totals(),expected)
+  await change(where);assert.deepEqual(await totals(),expected)
+  await change(where);assert.deepEqual(await totals(),expected)
+ }
+ await still()
+ await tap('#help')
+ if(await p.evaluate(()=>S.audio))await tap('#audio')
+ if(!await p.evaluate(()=>S.calm))await tap('#calm')
+ await tap('[data-language=en]');await close()
+ await tap('#gopark')
+ for(const again of [false,true]){
+  await tap('#parkBar [data-ac=wheel]')
+  for(const k of ['seat1','spot1','spot0','spot2'])await tap('#rideHud [data-ac='+k+']')
+  await p.waitForFunction(()=>activeRide?.done)
+  await settle(again?13:10,30,0,0,'ride')
+  const more=again?'Leave ride':'More rides'
+  if(again)await shot('wheel')
+  await p.locator('#rideHud').getByRole('button',{name:more,exact:true}).tap()
+  await p.waitForFunction(()=>!activeRide)
+ }
+ await reload()
+ await tap('#gomap');await tap('[data-zone="4"]');await tap('#actions .primary')
+ await p.waitForFunction(()=>S.d===4&&!travelTimer)
+ await tap('[data-pin=heart]')
+ for(const again of [false,true]){
+  await p.waitForSelector('#islandPlay')
+  for(let n=0;n<20&&!await p.locator('#islandClaim').isVisible();n++){
+   await tap('#islandHint')
+   const keys=await p.locator('#islandPlay .next').evaluateAll(rows=>rows.map(b=>b.dataset.square))
+   assert.equal(keys.length,2)
+   for(const square of keys)await tap('[data-square="'+square+'"]')
+  }
+  await tap('#islandClaim')
+  if(again)await shot('grove')
+  await settle(again?26:23,again?38:36,again?2:1)
+  if(!again)await p.locator('#actions').getByRole('button',{name:'Play again',exact:true}).tap()
+ }
+ await close();await reload()
+ const type=async()=>{
+  for(let n=0;n<4;n++){
+   const words=await p.locator('.typedWord').allTextContents()
+   assert.equal(words.length,2)
+   for(const k of words.join(''))await tap('[data-play="'+k+'"]')
+  }
+ }
+ const guard=async()=>{
+  for(let n=0;n<6;n++){
+   const positions=await p.evaluate(()=>[0,1].map(i=>{
+    const lanes=[...document.querySelectorAll('.guardLane')]
+    return [lanes.findIndex(el=>el.querySelector('.f'+i)),lanes.findIndex(el=>el.querySelector('div').querySelector('[fill="'+(i?'#64daf8':'#ffdc4a')+'"]'))]
+   }))
+   for(const [i,[x,z]] of positions.entries()){
+    assert.ok(x>=0&&z>=0)
+    for(let j=0;j<Math.abs(x-z);j++)await tap('[data-play="'+i+(x<z?'R':'L')+'"]')
+    await tap('[data-play="'+i+'!"]')
+   }
+   await tap('[data-play=fire]')
+  }
+ }
+ for(const [id,run,xp,n] of [['press',type,36,1],['keep',guard,49,2]]){
+  await p.keyboard.press('2')
+  await tap('[data-duel="'+id+'"]')
+  await p.waitForSelector('#portPlay')
+  assert.deepEqual(await p.evaluate(()=>[crew.on,S.room]),[true,id])
+  for(const again of [false,true]){
+   await run()
+   await p.waitForSelector('#firstToy')
+   assert.match(await p.locator('#body').innerText(),again?/\+3 XP/:/\+10 XP/)
+   await settle(xp+(again?3:0),38,2,n)
+   if(!again)await p.locator('#actions').getByRole('button',{name:'Play again',exact:true}).tap()
+   else await shot(id)
+  }
+  await close();await tap('#roomExit');await still()
+  await reload()
+ }
+ assert.deepEqual(await totals(),[52,38,2,2])
+ return 'One win and one real replay each on the wheel, grove, 2-player type and 2-player defence'
+}

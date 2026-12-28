@@ -1,0 +1,84 @@
+// Start just after Q03. Real taps, isolated storage, portrait and landscape.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const view=await p.evaluate(()=>{
+  Object.assign(S,{n:3,found:[0,1,2,3,4,5,6,7,8],x:20,z:21.28,calm:false,textSize:150,audio:false,lang:'en',transitions:false})
+  save();refresh()
+  return world.is3d?'3d':'pix'
+ })
+ const shot=id=>p.screenshot({path:dir+'/dot-'+view+'-'+id+'.png'})
+ const tap=s=>p.locator(s).tap({timeout:6500})
+ const button=name=>p.getByRole('button',{name,exact:true}).tap({timeout:6500})
+ const idle=()=>p.waitForFunction(()=>!modal.open&&$('daybreak').hidden&&$('landfall').hidden&&!target)
+ const mirror=async()=>{
+  await p.waitForSelector('#dotMirror canvas')
+  const b=await p.evaluate(()=>{
+   const el=$('dotMirror').firstChild
+   if(!el||modal.scrollWidth>modal.clientWidth+1||$('body').scrollWidth>$('body').clientWidth+1)throw Error('perch overflow')
+   return [el.width,el.height,el.toDataURL().length,$('dotMirror').nextSibling.innerText]
+  })
+  assert.ok(b[0]>=60&&b[1]>=62&&b[2]>310)
+  return b[3]
+ }
+ await p.setViewportSize({width:320,height:568})
+ await idle();await tap('#hint')
+ assert.match(await mirror(),/Flying/)
+ await shot('hint')
+ await changeLanguage(p,'dialog','tap')
+ assert.match(await mirror(),/在你身旁飛翔/)
+ await shot('follow')
+ await button('休息');await idle()
+ await p.reload();await idle()
+ assert.ok(await p.evaluate(()=>S.dotRest))
+ await tap('#hint')
+ assert.match(await mirror(),/休息/)
+ await p.setViewportSize({width:844,height:390})
+ await mirror();await shot('perch')
+ await changeLanguage(p,'dialog','tap')
+ assert.match(await mirror(),/perch/i)
+ await button('Call Dot');await idle()
+ await p.waitForFunction(()=>courierMotion.dot&&!S.dotRest)
+ await tap('#hint');await button('Wave');await idle()
+ assert.ok(await p.evaluate(()=>dotWaveUntil>performance.now()))
+ await shot('wave')
+ await p.setViewportSize({width:1344,height:849})
+ await p.evaluate(()=>{S.calm=true;refresh()})
+ await tap('#hint');await mirror()
+ const cv=()=>p.locator('#dotMirror canvas').evaluate(el=>el.toDataURL())
+ const still=await cv()
+ await p.waitForTimeout(141);assert.equal(await cv(),still)
+ await button('Rest');await idle();await p.reload();await idle()
+ assert.deepEqual(await p.evaluate(()=>[S.n,S.money,S.receipts.length,S.dotRest,!!courierMotion.dot]),[3,30,0,true,false])
+ const photos=await p.evaluate(()=>{
+  const canvas=$('world'),w=315,h=290
+  const el=document.createElement('canvas')
+  el.width=w*4;el.height=h*5
+  const c=el.getContext('2d')
+  const chapters=[...Array.from({length:16},(_,d)=>[d,'',false]),[2,'',true],[0,'post',false],[0,'cottage',false],[0,'jobs',false]]
+  for(const [i,[d,room,pier]] of chapters.entries()){
+   Object.assign(S,{d,room,pier,x:room?26.62:20,z:room?17.02:d>=6?29.61:edgeZ(d)-1,zoom:1,stroll:true})
+   refresh();world.resize()
+   const {x,y,z}=dotRoost()
+   if(![x,y,z].every(Number.isFinite)||y<1)throw Error('position '+i)
+   if(room){
+    const points=[]
+    for(let a=23;a<=27.1;a+=.4)for(let b=13.5;b<19.5;b+=.4)if(valid(a,b))points.push([Math.hypot(26-a,15.9-b),a,b])
+    const [gap,X,Z]=points.sort((a,b)=>a[0]-b[0])[0]
+    S.x=X;S.z=Z
+   }
+   moveCourier(19500,.02,0)
+   world.draw(20,false)
+   const [u,v]=world.project(x,y,z),sx=canvas.width/innerWidth,sy=canvas.height/innerHeight
+   if(u<24||u>innerWidth-24||v<28||v>innerHeight-24)throw Error([room,d,u,v,S.x,S.z])
+   const X=Math.min(innerWidth-w,Math.max(0,u-w/2)),Y=Math.min(innerHeight-h,Math.max(0,v-h*.5))
+   c.drawImage(canvas,X*sx,Y*sy,w*sx,h*sy,w*(i%4),h*(i>>2),w,h)
+  }
+  return el.toDataURL().split(',')[1]
+ })
+ fs.writeFileSync(dir+'/dot-'+view+'-ports.png',Buffer.from(photos,'base64'))
+ return view+' flying, roost, reload, recall, quiet pose and twenty views'
+}
+

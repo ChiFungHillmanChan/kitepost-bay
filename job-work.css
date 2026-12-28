@@ -1,0 +1,86 @@
+/* Counter artwork, stamp pads and named ranks. */
+.ac .casePrompt{background:#f8e6bd;border-left:5px solid #df743f;border-radius:11px;padding:9px 13px;text-align:left}
+.ac .casePrompt svg{display:inline-block;vertical-align:middle;margin-left:4px}
+.ac .caseEnd{margin:4px auto 10px;padding:12px;border-radius:16px;background:linear-gradient(#ceece6,#e2f1c6)}
+.ac .caseEnd strong{display:block;margin-top:8px}
+.ac .dutyCrest,.dutyMeter .dutyCrest{display:block;flex:none;max-width:20%;width:64px;height:auto}
+.dutyMeter,.foundBag,.crossed,.toyWish,.bagExam{display:flex;justify-content:center;align-items:center;gap:8px}
+.dutyMeter{background:#fccb72;border-radius:20px;text-align:center;margin:6px auto 12px;padding:9px}
+.dutyMeter>div{flex:1}
+.dutyRanks,.ac .handover,.stampRack,.toyGifts,.cornerPicks,.scanRack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:9px auto}
+.stampRack,.cornerPicks{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dutyRanks span{padding:5px 2px;overflow-wrap:anywhere;font-size:.87em;border-radius:9px;background:#ffefcb}
+.dutyRanks span.won{background:#136c62;color:#fff8ca}
+.ac .acwide button{min-width:0}
+.ac .acwide button>span:first-child{background:#ffd383;border-radius:9px;min-width:3em;text-align:center;padding:5px 4px}
+.ac .caseBags svg,.caseLayers svg,.bagExam>svg,.foundBag>svg,.handover svg,.toyGifts svg,.casePane,.crossed svg,.windPhoto,.toyWish svg,.toyScanner,.toyStrip,.toyCare,.caseSign,.stampRack svg,.cornerPicks svg{display:block;max-width:100%;height:auto;margin:auto}
+.ac .caseBags svg{max-width:min(100%,119px)}
+.foundBag>svg,.bagExam>svg{max-width:44%;margin:0}
+.bagExam,.toyWish{background:#d7ecec;border-radius:19px;padding:12px;flex-wrap:wrap}
+.evidenceFile{display:grid;gap:8px;flex:1}
+.evidenceFile>div{display:flex;justify-content:center;align-items:center;gap:8px;padding:8px 6px;background:#fff9e9;color:#663642;border:2px dashed #ba7148;border-radius:12px;overflow-wrap:anywhere}
+.evidenceFile>div.signed{background:#cceea2;color:#1a594d;border-style:solid}
+.evidenceFile svg{width:min(100%,54px);height:auto}
+.ac .streetCase{max-width:315px;padding:6px;gap:5px;border:3px solid #5c3a47;border-radius:17px;background:#8bc4cd}
+.ac .streetCase button{position:relative;overflow:hidden;min-height:57px;display:grid;place-items:end center;padding:0}
+.streetCase button svg{position:absolute;inset:0;height:100%;width:100%}
+.streetCase button small{position:relative;background:#fff6db;color:#442542;min-width:46%;border-radius:9px 9px 0 0;line-height:1.06;font-size:.78em;font-weight:900}
+.ac .streetCase button.now{outline:3px solid #d85c36}
+.crossed svg{max-width:40%;margin:5px;width:84px}
+.snapshots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;background:#6c4554;border-radius:13px;padding:10px;margin:10px auto}
+.snapshots>span{display:flex;align-items:center;justify-content:center;flex-direction:column;background:#fff7da;padding:6px;min-height:77px;font-weight:900;border-radius:7px;box-shadow:0 3px #322337}
+.snapshots small{font-weight:900}
+.ac .caseLayers button{min-width:0}
+.ac .acmirror{padding:5px;border-radius:13px;background:#935333;gap:4px}
+.ac .acmirror button{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:52px;background:#fff3cc;box-shadow:none}
+.ac .acmirror button.now{background:#ffe560;outline:3px dashed #e76348}
+.ac .acmirror small{font-size:.76em}
+.ac .acmirror .casePane{margin:1px auto;width:30px}
+.ac .symmetry span{display:grid;place-items:center;background:#cdf5eb;border-radius:6px;min-height:37px}
+.ac .symmetry span:nth-child(6n+3){border-right:4px solid #297ca0}
+.chipColor{display:inline-block;width:24px;height:21px;vertical-align:middle;border:2px solid #65464d;border-radius:6px;margin-right:7px}
+.chipColor.pale{background:#f9e7bd}
+.chipColor.navy{background:#203a59}
+.ac .caseSign{max-height:175px}
+.ac .stampRack button,.ac .cornerPicks button,.ac .toyGifts button,.ac .scanRack button{padding:7px 4px}
+.ac .harborFrame{position:relative;width:min(100%,412px);aspect-ratio:380/185;min-height:142px;border:6px ridge #edac5e;border-radius:9px;background:#f1dfc5;overflow:hidden;margin:11px auto}
+.ac .harborFrame>svg,.stampWork{position:absolute;inset:0;width:100%;height:100%}
+.stampWork{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,minmax(0,1fr))}
+.ac .stampWork>*{display:grid;place-items:center;min-width:0;min-height:0}
+.ac .stampWork button{padding:1px;border:1px dashed #69353477;box-shadow:none;border-radius:5px;background:#fff7d411}
+.ac .stampWork button:focus-visible{outline-offset:-4px}
+.ac .stampWork button:hover,.ac .stampWork .inked{background:#fffadc5e}
+.stampWork i{padding:2px 4px;background:#fff8d695;color:#4e4253;line-height:1.2;font-style:normal;border-radius:50%}
+.stampWork .inkPrint{height:auto;width:74%;max-width:36px}
+.ac .toyScanner,.ac .toyCare{margin:11px auto}
+.toyWish svg{margin:0;max-width:27%}
+.toyWish strong{flex:1;text-align:left}
+.handover>div{background:#fff3c7;border:2px solid #cb8b4c;border-radius:11px;padding:6px 3px;font-weight:800}
+.handover svg{width:min(45%,54px);display:inline-block;vertical-align:middle}
+@keyframes followBeam{from{transform:translateX(0)}to{transform:translateX(160px)}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.calm) .readerBeam{animation:followBeam 1.2s ease-in-out 2 alternate}
+}
+@media(max-width:510px){
+ .dutyMeter{padding:7px;font-size:.94em;gap:4px}
+ .dutyMeter .dutyCrest{max-width:18%}
+ .dutyRanks{gap:4px}
+ .ac .acwide button{gap:7px;padding:7px}
+ .ac .casePrompt{padding:7px 10px}
+ .ac .acstrip{gap:4px}
+ .ac .caseBags button,.ac .caseLayers button{min-width:0}
+ .snapshots{gap:5px;padding:6px;font-size:.92em}
+ .snapshots>span{padding:4px}
+ .ac .caseLayers button small{font-size:.8em}
+ .ac .caseSign,.ac .toyScanner,.ac .toyCare{width:100%}
+ .ac .acmirror{gap:2px;padding:3px}
+ .ac .acmirror small{font-size:.69em}
+ .ac .acmirror .casePane{width:24px}
+ .scanRack{grid-template-columns:1fr}
+ .scanRack svg{width:min(100%,147px)}
+ .evidenceFile>div{flex-direction:column;gap:1px;font-size:.86em}
+ .ac .handover,.toyGifts{gap:4px}
+ .cornerPicks,.stampRack{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .ac .stampRack button,.ac .cornerPicks button{display:flex;justify-content:center;align-items:center;gap:4px}
+ .ac .stampRack button svg,.ac .cornerPicks button svg{margin:0;width:24px}
+}

@@ -1,0 +1,154 @@
+// The matching ferry can be boarded by touching the actual vessel in port.
+// Visit all ten destinations and return on the same profile. Use the visible
+// hints to play via touch, keys and two independent emulated controllers.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=q=>p.locator(q).tap({timeout:6500})
+ const photo=name=>p.screenshot({path:'output/playwright/mail-'+mode+'-'+name+'.png'})
+ const wait=fn=>p.waitForFunction(fn,null,{timeout:7000})
+ const size=()=>p.evaluate(()=>modal.scrollWidth<=modal.clientWidth+1&&$('body').scrollWidth<=$('body').clientWidth+1)
+ const key=k=>p.keyboard.press(k)
+ await p.evaluate(()=>{Object.assign(S,{audio:false,calm:true,transitions:false});save()})
+ await key('b');await tap('#fleetBook')
+ assert.equal(await p.locator('[data-boat]').count(),10)
+ await photo('fleet')
+ await tap('[data-boat="6"]');await tap('#skip')
+ await wait(()=>$('mailPier')&&S.d===6&&$('landfall').hidden)
+ await photo('desk')
+ await tap('#close')
+ const xy=await p.evaluate(()=>world.project(32.86,1.13,edgeZ(S.d)+4.231))
+ await p.touchscreen.tap(Math.round(xy[0]),Math.round(xy[1]))
+ await wait(()=>modal.open&&$('mailPier'))
+ assert.ok(await p.evaluate(()=>S.z>28.67),'did not walk to the mail pier')
+ await tap('#actions .primary')
+ await key('w')
+ assert.equal(await p.evaluate(()=>$('seaRun').dataset.place),'7')
+ await tap('#actions button:first-child')
+ await tap('#actions button:nth-child(2)')
+ assert.ok(await p.evaluate(()=>crew.on))
+ await tap('#actions .primary')
+ const pos=()=>p.evaluate(()=>[+$('seaRun').dataset.place,$('bagCount').textContent])
+ assert.deepEqual(await pos(),[14,'0/3'])
+ await key('w');await key('ArrowRight')
+ assert.deepEqual(await pos(),[14,'0/3'])
+ await key('ArrowUp');await tap('[data-steer="2"]');await key('d');await key('d')
+ assert.deepEqual(await pos(),[2,'1/3'])
+ await tap('#pilotTip')
+ await photo('keys')
+ await changeLanguage(p,'dialog','tap')
+ assert.deepEqual(await pos(),[2,'1/3'])
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{S.textSize=150;hud()})
+ await wait(()=>$('pilotTip').getAttribute('aria-pressed')==='true')
+ assert.ok(await size(),'chart overflow')
+ await photo('phone')
+ await p.setViewportSize({width:668,height:368})
+ assert.ok(await size(),'landscape overflow')
+ await photo('wide')
+ for(const [width,height] of [[320,568],[568,320],[390,844],[760,378],[1180,740]]){
+  await p.setViewportSize({width,height})
+  for(const zh of [false,true]){
+   const issues=await p.evaluate(zh=>{
+    if(zh!==(S.lang==='zh'))switchLanguage()
+    modal.scrollTop=0
+    const r=modal.getBoundingClientRect(),fails=[]
+    for(const el of document.querySelectorAll('#seaSurface,#rudder button,#pilotTip')){
+     const b=el.getBoundingClientRect()
+     if(b.left<r.left||b.right>r.right||b.top<r.top||b.bottom>r.bottom||b.height<44)fails.push([el.id||el.dataset.steer,Math.round(b.bottom-r.bottom),b.height])
+    }
+    return fails
+   },zh)
+   assert.deepEqual(issues,[],[width,height,zh,JSON.stringify(issues)].join(' '))
+  }
+ }
+ await p.setViewportSize({width:1224,height:830})
+ await p.evaluate(()=>{S.textSize=100;hud()})
+ await changeLanguage(p,'dialog','tap')
+ const check=await p.evaluate(async()=>{
+  const guard=(v,tag)=>{if(!v)throw Error(tag)}
+  const press=()=>{
+   const k=document.querySelector('[data-steer].courseHint')
+   if(!k)throw Error('no next step')
+   return k
+  }
+  for(const x of ['bad',[6],['forest','forest'],['constructor'],['hospital'],[4],{},['ice',null]]){
+   guard(!migrateProfile({...S,sailings:x}),'bad route '+JSON.stringify(x))
+  }
+  const before=JSON.stringify([S.money,S.n,S.flights,S.tickets,S.receipts])
+  const old=Storage.prototype.setItem
+  guard(save(),'first save')
+  const point=JSON.stringify(S)
+  const moves=[]
+  let failed=false
+  Storage.prototype.setItem=function(k,v){
+   if(k.startsWith(keyname+slot+'-')){failed=true;throw Error('quota')}
+   return old.call(this,k,v)
+  }
+  let ghost
+  try{
+   for(let i=0;i<62&&!failed;i++){ghost=press();ghost.click()}
+   await Promise.resolve()
+  }finally{Storage.prototype.setItem=old}
+  guard(failed&&!canSave&&!$('saveNote').hidden&&JSON.stringify(S)===point,'failed boat committed')
+  guard(save(),'recovery')
+  gateDesk()
+  $('actions').querySelector('.mailLink').click();$('actions').lastChild.click();$('pilotTip').click()
+  const start=$('seaRun').dataset.place
+  ghost.click()
+  guard($('seaRun').dataset.place===start,'stale button')
+  const pads=Array.from({length:2},(_,index)=>({index,mapping:'standard',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}))
+  Object.defineProperty(navigator,'getGamepads',{value:()=>pads})
+  for(const pad of pads)connectPad({gamepad:pad})
+  const pad=(player,i)=>{
+   const b=pads[player].buttons[[14,15,12,13][i]]
+   b.pressed=true;padInput();b.pressed=false;padInput()
+  }
+  for(let j=0;j<11;j++){
+   const origin=S.d,w=dayTrip(),startXP=town.xp()
+   let n=0,team=[0,0]
+   while($('seaRun')&&n++<70){
+    const b=press(),op=+b.dataset.steer,owner=Number(op>=2)
+    team[owner]++
+    if(j%2)b.click()
+    else{
+     const s=$('seaRun').dataset.place
+     pad(1-owner,op)
+     guard($('seaRun').dataset.place===s,'wrong axis')
+     pad(owner,op)
+    }
+   }
+   guard(n<70&&team.every(Boolean),'no completion '+j)
+   guard(!S.room&&S.d===boatRoute(origin)&&valid(S.x,S.z)&&valid(crew.x,crew.z),'arrival '+j)
+   guard(town.xp()===startXP+(j===10?3:10),'round XP '+j)
+   guard(seaMail.visited(w)&&seaMail.count()===Math.min(10,j+1),'duplicate flag '+j)
+   guard(before===JSON.stringify([S.money,S.n,S.flights,S.tickets,S.receipts]),'wallet or flight')
+   moves.push(n)
+   if(j<10){
+    $('actions').children[1].click()
+    $('actions').lastChild.click();$('pilotTip').click()
+   }
+  }
+  return moves
+ })
+ await photo('finish')
+ await tap('#actions .primary')
+ await p.reload()
+ await wait(()=>$('daybreak').hidden)
+ assert.deepEqual(await p.evaluate(()=>[S.d,seaMail.count(),S.flights,crew.on]),[8,10,1,false])
+ await key('o')
+ assert.ok(await p.evaluate(()=>$('mailPier')&&$('title').textContent.includes('✓')))
+ await tap('#actions button:first-child')
+ await photo('earned')
+ await p.setViewportSize({width:320,height:568})
+ await p.evaluate(()=>{S.textSize=150;hud()})
+ assert.ok(await size(),'list overflow')
+ await tap('[data-boat="8"]')
+ assert.ok(await size(),'desk overflow')
+ await tap('#close')
+ await p.setViewportSize({width:1350,height:820})
+ await p.evaluate(()=>{S.textSize=100;hud()})
+ await photo('lantern')
+ return {mode,check}
+}

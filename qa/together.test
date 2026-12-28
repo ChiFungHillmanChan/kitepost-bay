@@ -1,0 +1,131 @@
+// Use the live keyboard, star buttons and exits. No solution state injected.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=key=>p.screenshot({path:'output/playwright/crew-'+mode+'-'+key+'.png'})
+ const wait=fn=>p.waitForFunction(fn,null,{timeout:11500})
+ const key=k=>p.keyboard.press(k)
+ const click=s=>p.locator(s).click({timeout:5150})
+ const tags=()=>p.evaluate(()=>[S.room,crew.on,crew.code,S.tandems?.length||0,S.stamps?.length||0,S.money])
+ await key('2')
+ await p.selectOption('#guestSet','p')
+ await changeLanguage(p,'dialog')
+ assert.equal(await p.locator('#guestSet').inputValue(),'p')
+ await shot('setup')
+ await changeLanguage(p,'dialog')
+ await click('#actions .primary')
+ await p.evaluate(()=>{const [x,z]=approach(finds[0]);crew.x=x;crew.z=z})
+ await key('/')
+ await changeLanguage(p,'dialog')
+ await click('#reveal')
+ await wait(()=>!modal.open)
+ assert.ok(await p.evaluate(()=>distance(finds[0])>2.85&&S.found.join(',')==='0'))
+ await key('2')
+ await changeLanguage(p,'dialog')
+ await click('#twins')
+ await click('[data-stars="6"]')
+ await click('#skip')
+ await wait(()=>crew.on&&!travelTimer&&S.d===6&&$('landfall').hidden)
+ await shot('stars')
+ const z=await p.evaluate(()=>[S.z,crew.z])
+ await p.keyboard.down('w')
+ await p.keyboard.down('ArrowUp')
+ await p.waitForFunction(([u,v])=>S.z<u-.64&&crew.z<v-.64,z,{timeout:4000})
+ await p.keyboard.up('w');await p.keyboard.up('ArrowUp')
+ await key('0')
+ await click('#twin2')
+ await click('#twin1')
+ await wait(()=>modal.open&&S.tandems?.length===1)
+ await shot('win')
+ await changeLanguage(p,'dialog')
+ await changeLanguage(p,'dialog')
+ await key('Escape')
+ await wait(()=>!modal.open)
+ assert.deepEqual(await tags(),['',true,'p',1,0,30])
+ assert.equal(await p.evaluate(()=>town.xp()),10,'pair gets one star, even after two language changes')
+ assert.equal(await p.locator('#twin1,#twin2').count(),0)
+ // Pass through an exterior, use a station and walk out as guest.
+ await p.evaluate(()=>{const r=venue('hospital');Object.assign(crew,{x:r.x,z:r.z+1.22})})
+ await p.keyboard.down('ArrowUp')
+ await wait(()=>S.room==='hospital')
+ await p.keyboard.up('ArrowUp')
+ await p.evaluate(()=>{const m=markers.find(m=>m.o.kind==='service');const [x,z]=m.o.front;Object.assign(crew,{x,z})})
+ await key('/')
+ await wait(()=>modal.open)
+ await key('Escape')
+ await wait(()=>!modal.open)
+ await p.evaluate(()=>Object.assign(crew,{x:20,z:20.65})&&true)
+ await p.keyboard.down('ArrowDown')
+ await wait(()=>!S.room)
+ await p.keyboard.up('ArrowDown')
+ // Both walkers can be routed in either order. Confirm every island's pair.
+ await p.evaluate(()=>{
+  S.transitions=false
+  for(const [i,w] of farLands.slice(1).entries()){
+   travel(w.d)
+   if(travelTimer)$('skip').click()
+   $(i%2?'twin2':'twin1').click()
+   $(i%2?'twin1':'twin2').click()
+   for(let n=0;n<200&&!modal.open;n++){
+    advance(.057);crew.move(.057);crew.checkStars()
+    if(!valid(S.x,S.z)||!valid(crew.x,crew.z))throw Error('blocked '+w.id)
+   }
+   if(S.tandems.length!==i+2||!S.tandems.includes(w.id))throw Error('missing '+w.id)
+   closePanel();crew.checkStars()
+   if(S.tandems.length!==i+2||modal.open)throw Error('duplicate '+w.id)
+  }
+ })
+ // Both roles must finish. A wrong letter gives a hint and retains the step.
+ await key('2')
+ await click('[data-duel=press]')
+ await click('#skip')
+ await wait(()=>$('portPlay')&&S.room==='press')
+ await shot('press')
+ async function typeRound(){
+  for(let n=0;n<4;n++){
+   const words=await p.locator('.typedWord').allTextContents()
+   for(const l of words[0])await key(l.toLowerCase())
+   assert.equal(await p.locator('.typist').first().locator('.lit').count(),0)
+   assert.equal(await p.locator('.typist').last().locator('.lit').count(),1)
+   await key('y')
+   assert.match(await p.locator('.gameNote').innerText(),/P2/)
+   for(const l of words[1])await key(l.toLowerCase())
+  }
+  assert.equal(await p.locator('.passport').count(),1)
+ }
+ await typeRound()
+ assert.deepEqual(await tags(),['press',true,'p',10,1,30])
+ await click('#close')
+ await key('2')
+ await click('[data-duel=keep]')
+ await click('#skip')
+ await wait(()=>$('portPlay')&&S.room==='keep')
+ for(let n=0;n<6;n++){
+  const view=await p.evaluate(()=>{
+   const all=[...document.querySelectorAll('.guardLane')]
+   return [0,1].map(i=>[all.findIndex(el=>el.querySelector('.f'+i)),all.findIndex(el=>el.querySelector('div').querySelector('[fill="'+(i?'#64daf8':'#ffdc4a')+'"]'))])
+  })
+  if(n===0){
+   const wrong=view[0][1]===0?'d':'a'
+   await key(wrong);await key('w')
+   assert.match(await p.locator('.gameNote').innerText(),/P1/)
+   await key(wrong==='d'?'a':'d')
+  }
+  for(const [i,[from,to]] of view.entries()){
+   for(let step=0;step<Math.abs(from-to);step++)await key(i?(from>to?'ArrowLeft':'ArrowRight'):(from>to?'a':'d'))
+   await key(i?'ArrowUp':'w')
+   assert.equal(await p.locator('[data-play=fire]').count(),i)
+  }
+  if(n===5)await shot('duel')
+  await key('Space')
+ }
+ assert.deepEqual(await tags(),['keep',true,'p',10,2,30])
+ await p.reload()
+ assert.deepEqual(await tags(),['keep',false,'k',10,2,30])
+ await p.evaluate(()=>{enterRoom('library');startPortGame(venue('library'))})
+ await click('#actions button:first-child')
+ await typeRound()
+ assert.deepEqual(await tags(),['library',false,'k',10,2,30])
+ return {mode,stars:10,guest:'joins, moves, uses doctor, exits, reloads solo',duels:'typing relay, practice and 6 defence rounds'}
+}

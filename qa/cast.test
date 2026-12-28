@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ await p.setViewportSize({width:1440,height:720})
+ await p.evaluate(()=>{
+  S.calm=true
+  document.body.insertAdjacentHTML('beforeend','<div id="sheet" style="position:fixed;inset:0;z-index:222;background:#fff3e1;display:grid;grid-template-columns:repeat(4,360px)"></div>')
+ })
+ for(let turn of (mode==='3d'?[0,.32,1,2]:[0])){
+  const pixels=await p.evaluate(turn=>{
+   const out=[]
+   $('sheet').replaceChildren()
+   for(let k=0;k<=7;k++){
+    const el=document.createElement('div')
+    $('sheet').append(el)
+    const style=k===7?guestStyle('A'):lifeStyle()
+    if(world.is3d)world.preview(el,style,turn,'still',k===7?0:k)
+    else world.pixelPreview(el,style,'still',k===7?0:k)
+    const cv=el.firstChild,ctx=cv.getContext('2d')
+    cv.style='width:360px;height:360px;display:block;'+(world.is3d?'':'image-rendering:pixelated')
+    const data=ctx.getImageData(0,0,cv.width,cv.height).data
+    const ys=new Set()
+    for(let i=3;i<data.length;i+=4)if(data[i]>170)ys.add(Math.floor(i/4/cv.width))
+    out.push([Math.min(...ys),Math.max(...ys)])
+   }
+   return out
+  },turn)
+  assert.ok(pixels.every(([a,b])=>b>a))
+  console.log(turn,pixels)
+  await p.screenshot({path:'output/playwright/cast-'+mode+'-'+turn+'.png'})
+ }
+ return mode
+}

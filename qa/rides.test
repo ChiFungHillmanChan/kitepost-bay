@@ -1,0 +1,105 @@
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async page=>{
+ const sel=key=>page.locator(key).click({timeout:4500})
+ const c=key=>sel('#rideHud [data-ac="'+key+'"]')
+ const named=name=>page.locator('#rideHud').getByRole('button',{name,exact:true}).click({timeout:4500})
+ const choose=async id=>{
+  await sel('#parkBar [data-ac="'+id+'"]')
+  await page.evaluate(()=>{for(let n=0;n<450&&target;n++)advance(.075)})
+  await page.waitForFunction(id=>!modal.open&&!target&&activeRide?.id===id&&(activeRide.time>0||activeRide.still||S.calm),id,{timeout:13000})
+ }
+ const exit=async label=>{
+  await named(label)
+  await page.waitForFunction(()=>!activeRide,null,{timeout:5000})
+  assert.ok(await page.evaluate(()=>!modal.open&&valid(S.x,S.z)))
+ }
+ const shot=async name=>{
+  await page.screenshot({path:'output/playwright/park-'+name+'.png'})
+  const fits=await page.evaluate(()=>{
+   const controls=activeRide?[$('rideTop'),$('rideBottom')]:[$('parkBar')]
+   return !modal.open&&controls.every(el=>{
+    const box=el.getBoundingClientRect()
+    return box.width>0&&box.left>=-1&&box.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1
+   })
+  })
+  assert.ok(fits,name+' requires visible on-map controls without horizontal overflow')
+ }
+ const press=key=>page.keyboard.press(key)
+ const focus=()=>page.evaluate(()=>document.activeElement?.dataset.ac)
+ let expectedXP=0
+ const won=new Set()
+ const done=async id=>{
+  assert.deepEqual(await page.evaluate(()=>[activeRide?.id,activeRide?.done,modal.open]),[id,true,false])
+  expectedXP+=won.has(id)?3:10
+  won.add(id)
+  assert.equal(await page.evaluate(()=>town.xp()),expectedXP,'ride XP '+id)
+ }
+ try{
+  await page.evaluate(()=>{S.calm=false;hud()})
+  await sel('#gopark');await sel('#skip')
+  await shot('rides')
+  await choose('wheel');await shot('seats')
+  await c('seat2');await shot('bay1')
+  assert.equal(await page.evaluate(()=>activeRide.seat),2)
+  await press('f')
+  assert.ok(await page.evaluate(()=>activeRide.folded&&!$('rideHud').querySelector('[data-ac=spot0]')))
+  await press('f')
+  await press('g')
+  await page.waitForFunction(()=>activeRide.wave>.15,null,{timeout:3000})
+  await c('speed');assert.ok(await page.evaluate(()=>activeRide.fast))
+  await c('spot2');await shot('bay1hint')
+  assert.equal(await page.evaluate(()=>S.rides.partial.wheel.stage),0)
+  const wide=await page.evaluate(()=>activeRide.wide)
+  await c('zoom');assert.equal(await page.evaluate(()=>activeRide.wide),!wide)
+  await c('spot1');await shot('bay2')
+  await c('spot0');await shot('bay3')
+  await c('spot2');await done('wheel');await shot('wheelpost')
+  await exit('More rides');await choose('wheel');await named('Still view');await c('seat1')
+  assert.equal(await focus(),'spot0')
+  const queue=()=>page.evaluate(()=>[S.x,S.z,!!target])
+  const before=await queue()
+  await press('ArrowRight');assert.equal(await focus(),'spot1')
+  await press('Enter');await press('ArrowLeft');await press('Enter');await press('ArrowLeft');await press('Enter')
+  await done('wheel')
+  assert.deepEqual(await queue(),before,'keyboard moved courier off the wheel')
+  assert.equal(await page.evaluate(()=>S.rides.cards.wheel),1)
+  await exit('More rides');await choose('lantern');await shot('lantern')
+  await c('lamp2');await c('lamp3');await shot('different');await c('again')
+  await c('guide');await shot('same')
+  await c('lamp0');await exit('Leave ride');await page.reload();await sel('#gopark');await choose('lantern')
+  assert.deepEqual(await page.evaluate(()=>S.rides.partial.lantern.seen),[0])
+  for(const i of [5,1,3,2,4])await c('lamp'+i)
+  await done('lantern');await shot('carouselpost');await exit('More rides');await choose('boat')
+  await c('still')
+  assert.ok(await page.evaluate(()=>activeRide.still))
+  await c('dir2');await shot('boats')
+  assert.deepEqual(await page.evaluate(()=>[activeRide.cell,S.rides.partial.boat.seq]),[12,[]])
+  await c('dir0');assert.equal(await page.evaluate(()=>activeRide.cell),13)
+  await c('undo');assert.equal(await page.evaluate(()=>activeRide.cell),12)
+  await c('tile13');assert.equal(await page.evaluate(()=>activeRide.cell),13)
+  await c('reset');assert.equal(await page.evaluate(()=>activeRide.cell),12)
+  await c('route');await shot('route')
+  await c('dir0');await c('dir1');await shot('nearly');await c('dir0')
+  await done('boat');await shot('boatpost')
+  await exit('More rides');await choose('boat')
+  await page.setViewportSize({width:320,height:668})
+  await page.evaluate(()=>{S.textSize=150;hud()})
+  await changeLanguage(page,'ride');await shot('smallboats')
+  assert.equal(await page.evaluate(()=>S.lang),'zh')
+  await c('dir3');await c('dir0');await c('dir3');await done('boat')
+  await exit('其他設施');await shot('smallrides')
+  assert.deepEqual(await page.evaluate(()=>['wheel','lantern','boat','gate'].map(id=>
+   $('pins').querySelector('[data-pin="'+id+'"]').getAttribute('aria-label'))),['貝殼摩天輪','旋轉木馬','小船','航班'])
+  await choose('lantern');await c('guide');await shot('smalllantern')
+  await named('暫停');assert.ok(await page.evaluate(()=>activeRide.paused))
+  await named('繼續');await exit('離開設施');await sel('#gopark')
+  await choose('wheel');await c('seat0');await shot('smallwheel')
+  assert.deepEqual(await page.evaluate(()=>S.rides.cards),{wheel:1,lantern:1,boat:1})
+  assert.equal(await page.evaluate(()=>S.money),30)
+  await press('Escape');await page.waitForFunction(()=>!activeRide,null,{timeout:5000})
+  await sel('#gopark');await press('Escape')
+  assert.ok(await page.evaluate(()=>$('parkBar').hidden&&!modal.open&&valid(S.x,S.z)))
+  return 'On-map rides, postcards, keyboard, still view, resumed lanterns and rotated boat replay passed'
+ }catch(e){await page.screenshot({path:'output/playwright/park-ridefailed.png'});throw e}
+}

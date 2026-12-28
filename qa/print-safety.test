@@ -1,0 +1,67 @@
+// These are isolated profile fault tests, separate from the ordinary sale.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const click=s=>p.locator(s).click({timeout:4200})
+ const choose=name=>p.getByRole('button',{name,exact:true}).click({timeout:4300})
+ const ready=()=>p.waitForFunction(()=>!modal.open&&$('daybreak').hidden)
+ const pick=async i=>{await click('#help');await click('#actions button:first-child');await click('#profiles button:nth-child('+i+')');await ready()}
+ const slip=()=>p.locator('#actions .primary').elementHandle()
+ const wallet=()=>p.evaluate(()=>[slot,S.money,S.life.sales.length,S.life.paid.slice(),S.receipts.map(r=>[r.amount,r.balance,r.design]),S.life.all.map(x=>x.id)])
+ const sale=async()=>{await click('#gostudio');await choose('Save design');await choose('Sell a copy')}
+ const reopen=async()=>{await p.reload();await ready()}
+ const first=[1,30,0,[],[],[1]]
+ await ready();await click('#gostudio');await choose('Sail');await choose('Save design');await choose('Sell a copy')
+ assert.deepEqual(await wallet(),first)
+ const old=await slip()
+ await changeLanguage(p,'dialog')
+ await old.evaluate(e=>e.onclick())
+ assert.deepEqual(await wallet(),first)
+ await changeLanguage(p,'dialog')
+ const switched=await slip()
+ await click('#close');await pick(2);await click('#gostudio')
+ await switched.evaluate(e=>e.onclick())
+ assert.deepEqual(await wallet(),[2,30,0,[],[],[]])
+ await click('#close');await pick(1);await sale()
+ await switched.evaluate(e=>e.click())
+ assert.deepEqual(await wallet(),first)
+ const failed=await p.evaluate(()=>{
+  const st=Storage.prototype,set=st.setItem
+  st.setItem=function(k,v){
+   if(k.startsWith(keyname+slot+'-')&&k.endsWith('-ok'))throw Error('interrupted')
+   return set.call(this,k,v)
+  }
+  const button=$('actions').querySelector('button.primary')
+  button.click();button.click()
+  return [canSave,lifeStyle().displays[0],$('saveNote').hidden]
+ })
+ assert.deepEqual(failed,[false,null,false])
+ assert.deepEqual(await wallet(),first)
+ await reopen();assert.deepEqual(await wallet(),first)
+ await sale()
+ await (await slip()).evaluate(el=>{el.onclick();el.onclick()})
+ const won=[1,39,1,[0],[[9,39,1]],[1]]
+ assert.deepEqual(await wallet(),won)
+ await reopen();assert.deepEqual(await wallet(),won)
+ const validation=await p.evaluate(()=>{
+  const valid=fn=>{const d=JSON.parse(JSON.stringify(S));fn(d.life,d.life.sales[0].copy);return !!migrateProfile(d)}
+  return [valid(()=>{}),valid(a=>delete a.sales[0].copy),valid((a,c)=>c.p[0]=99),
+    valid((a,c)=>c.p.pop()),valid((a,c)=>c.id=2),valid((a,c)=>c.k=1),valid(a=>a.drafts[0].k=1),
+    valid(a=>a.all[0].b=13),valid(a=>a.floor[0].r=4),valid(a=>a.floor[0].id=1)]
+ })
+ assert.deepEqual(validation,[true,true,...Array(8).fill(false)])
+ const separate=await p.evaluate(()=>{
+  const life=S.life
+  const original=life.all[0],paid=life.sales[0].copy
+  // A later edit is normally a new master. Also simulate an in-place
+  // revision in a throwaway profile to prove the buyer owns separate cells.
+  original.p[17]=original.p[17]===3?4:3
+  const keep=paid.p[17]===-1?paid.b:paid.p[17]
+  if(!save())throw Error('test slot did not save')
+  return [original.p!==paid.p,original.p[17]!==paid.p[17],studioPalette[keep]]
+ })
+ await reopen()
+ assert.deepEqual(separate,[true,true,await p.evaluate(()=>lifeStyle().displays[0].patch[17])])
+ assert.deepEqual(await wallet(),won)
+ return [validation.length,'stale language and slot, failed final write, reload, duplicate, edition isolated']
+}

@@ -1,0 +1,74 @@
+// Inspect all three rooms at real camera coordinates, not scaled crops.
+// Check the label hit point and every dialog control at the large setting.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const failures=[],hidden=[],missed=[]
+ let count=0,controls=0
+ const shot=name=>p.screenshot({path:dir+'/reading-'+mode+'-'+name+'.png'})
+ const tap=s=>p.locator(s).tap({timeout:6500})
+ await p.evaluate(()=>{
+  Object.assign(S,{audio:false,transitions:false,calm:true,textSize:150,detail:true,zoom:1,
+   fledglings:[{a:2,b:3,color:2,shape:1,ready:true,mask:63,trail:'LR',last:3},{a:1,b:2,color:1,shape:0,ready:true,mask:63,trail:'RR',last:2}]})
+  crew.join('k')
+ })
+ for(const [w,h] of [[320,568],[390,844],[844,390],[1024,768],[1350,850]]){
+  await p.setViewportSize({width:w,height:h})
+  for(let d of [4,5])for(let lang of ['en','zh'])for(let i of [1,0,2]){
+   const key=[w,d,lang,i].join('-')
+   const report=await p.evaluate(async({d,lang,i})=>{
+    stop();if(modal.open)closePanel()
+    Object.assign(S,{d,lang,room:flightSchool.wing(i,d).id,x:20,z:20.8})
+    refresh()
+    await new Promise(d=>requestAnimationFrame(()=>requestAnimationFrame(d)))
+    const nohit=[],vis=[],off=[]
+    for(let m of markers){
+     const b=m.b
+     if(b.hidden){off.push(b.dataset.pin);continue}
+     const r=b.getBoundingClientRect()
+     const here=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
+     if(!b.contains(here))nohit.push([b.dataset.pin,here?.id||here?.closest('button')?.dataset.pin||here?.tagName,r.x,r.y])
+     vis.push(b.dataset.pin)
+    }
+    return {nohit,vis,off}
+   },{d,lang,i})
+   if(report.nohit.length)missed.push([key,...report.nohit])
+   if(report.off.length)hidden.push([key,...report.off])
+   if(i===2&&lang==='en'&&d===5||d===4&&lang==='zh'&&i===0&&w===320)await shot(key)
+   if(report.vis.includes('chick')&&!report.nohit.some(m=>m[0]==='chick')&&i===2&&lang==='en'&&d===5){
+    await tap('[data-pin=chick]');await p.locator('#flightDesk').waitFor({timeout:8900})
+   }else await p.evaluate(i=>flightSchool.desk(i),i)
+   const s=await p.evaluate(()=>{
+    let bad=[],total=0
+    if(!$('flightDesk')||modal.scrollWidth-modal.clientWidth>1||$('body').scrollWidth-$('body').clientWidth>2)bad.push('overflow')
+    for(const b of modal.querySelectorAll('button:enabled')){
+     if(!b.getClientRects().length)continue
+     b.scrollIntoView({behavior:'instant',block:'center',inline:'center'})
+     const r=b.getBoundingClientRect()
+     if(!b.contains(document.elementFromPoint(r.x+r.width/2,r.top+r.height/2)))bad.push('hit '+b.innerText)
+     if(b.scrollWidth-b.clientWidth>3)bad.push('text '+b.innerText)
+     if(!b.innerText.trim()&&!b.getAttribute('aria-label')&&!b.title)bad.push('name')
+     total++
+    }
+    modal.scrollTop=0
+    return {bad,total}
+   })
+   controls+=s.total;count+=report.vis.length
+   if(s.bad.length)failures.push([key,s.bad])
+   if(i===2&&lang==='en'&&d===5){
+    await shot(key+'-desk')
+    await tap('[data-loop="0"]')
+    assert.ok(await p.evaluate(()=>!modal.open&&S.fledglings[1].last===0))
+   }else await p.evaluate(()=>closePanel())
+  }
+ }
+ const result={count,controls,missed,failures,hidden}
+ fs.writeFileSync(dir+'/layout-flights-'+mode+'.json',JSON.stringify(result))
+ console.log(count,controls,hidden.length,'hidden',missed.length,'misses',failures.length,'overflow')
+ assert.deepEqual(failures.slice(0,2),[])
+ assert.deepEqual(missed.slice(0,2),[])
+ return [mode,count,controls,' · both crews, 2 languages, 5 sizes at 150%']
+}
+

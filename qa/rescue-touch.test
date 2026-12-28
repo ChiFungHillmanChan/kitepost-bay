@@ -1,0 +1,120 @@
+// Test the actual keyboard and touch surfaces, relying only on the letter
+// and shield cues a player sees, then check a persisted friend in photos.
+const {changeLanguage}=require('./preferences.cjs')
+const assert=require('node:assert/strict')
+module.exports=async page=>{
+ const mode=await page.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=s=>page.locator(s).tap({timeout:6800})
+ const key=k=>page.keyboard.press(k)
+ const wait=f=>page.waitForFunction(f,null,{timeout:10800})
+ const shot=async id=>{await page.waitForTimeout(94);await page.screenshot({path:'output/playwright/rescue-'+mode+'-'+id+'.png'})}
+ const widths=()=>page.evaluate(()=>[modal,$('body'),...modal.querySelectorAll('button,#wingBoard,#wingTrack,.wingOrders,.wingInputs,#actions')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>[e.id||e.innerText,e.scrollWidth,e.clientWidth]))
+ const track=()=>page.evaluate(()=>[S.d,S.skyFriends||null,S.money,S.receipts,S.n])
+ const next=()=>page.evaluate(()=>[...document.querySelectorAll('.wingOrders em.active')].map(b=>b.textContent))
+ await page.evaluate(()=>{
+  S.audio=false;S.calm=true;S.transitions=false
+  S.islandWear=attireCode(islandRoles[1])
+  save()
+ })
+ page.on('pageerror',e=>console.error(e.stack))
+ await key('3')
+ await tap('[data-guardian="8"]')
+ await shot('offer')
+ await tap('.soloRescue')
+ await wait(()=>!!$('wingGame'))
+ const solve=async(shots,normal)=>{
+  let steps=0,letter=false,blocked=false,ended=false
+  while(++steps<130){
+   const [phase,moves]=await page.evaluate(()=>{
+    const game=$('wingGame')
+    const lanes=[...game.querySelectorAll('#pilotKeys section')]
+    return [game.dataset.phase,lanes.map(l=>l.querySelector('.wingOrders em.active')?.textContent||'')]
+   })
+   if(phase==='home')break
+   if(phase==='study'){
+    if(!ended)await tap('#readWord')
+    else await key('Space')
+    continue
+   }
+   if(phase==='spell'&&moves.some(m=>m==='?')){
+    if(shots&&!letter)await shot('memory')
+    await tap('.flightHint');continue
+   }
+   if(shots&&!letter&&phase==='spell'){
+    const wrong=[...'ASDFG'].find(k=>!moves.includes(k))
+    await key(wrong)
+    assert.deepEqual(await next(),moves)
+    await tap('.flightHint');await shot('hint')
+    await key(moves[0])
+    const first=await next()
+    await changeLanguage(page,'dialog','tap')
+    assert.deepEqual(await next(),first)
+    await page.setViewportSize({width:320,height:568})
+    await page.evaluate(()=>{S.textSize=150;hud();translatePanel()})
+    await shot('phone')
+    assert.deepEqual(await widths(),[])
+    await page.setViewportSize({width:735,height:389})
+    await shot('short')
+    assert.deepEqual(await widths(),[])
+    await page.setViewportSize({width:1350,height:850})
+    await page.evaluate(()=>{S.textSize=100;hud();translatePanel()})
+    await shot('relay')
+    letter=true;continue
+   }
+   if(shots&&phase==='block'&&!blocked){await shot('defend');blocked=true}
+   if(shots&&phase==='cast'&&!ended){await shot('release');ended=true}
+   const side=moves[1]&&(!moves[0]||steps%2)?1:0
+   const token=moves[side]
+   const idx='←↑↓→'.indexOf(token)
+   const symbol=phase==='block'?String(idx):phase==='cast'?side?'/':'e':token
+   if((steps+normal)%3===1){
+    await tap('.wingSide'+side+' button[data-fly="'+symbol+'"]')
+   }else{
+    const send=phase==='block'?side?['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'][idx]:'awsd'[idx]:symbol.toLowerCase()
+    await key(send)
+   }
+  }
+  assert.ok(steps<130,'flight did not finish')
+ }
+ const startXP=await page.evaluate(()=>town.xp())
+ await solve(false,0)
+ assert.equal(await page.evaluate(()=>town.xp()),startXP,'solo rehearsal')
+ assert.deepEqual(await track(),[14,null,30,[],0])
+ await tap('#guardianPhoto')
+ assert.equal(await page.evaluate(()=>crew.on),true)
+ await tap('.flightHint')
+ await key('Escape')
+ assert.deepEqual(await track(),[14,null,30,[],0])
+ await key('2')
+ await page.selectOption('#guestSet','!'+('45'.repeat(6)))
+ await tap('#guardFlight')
+ await tap('[data-drill="1"]')
+ await tap('#actions .primary')
+ await solve(true,1)
+ assert.equal(await page.evaluate(()=>town.xp()),startXP+10,'first rescue')
+ await shot('win')
+ await tap('#actions button:nth-child(2)')
+ await solve(false,1)
+ assert.equal(await page.evaluate(()=>town.xp()),startXP+13,'rescued twice')
+ await changeLanguage(page,'dialog','tap');await changeLanguage(page,'dialog','tap')
+ assert.equal(await page.evaluate(()=>town.xp()),startXP+13,'result redraw')
+ assert.deepEqual(await track(),[14,[0,0,0,0,0,0,0,0,2,0],30,[],0])
+ await tap('#guardianPhoto')
+ assert.equal(await page.locator('#castPick').inputValue(),'108')
+ assert.ok((await page.locator('#memory').getAttribute('aria-label')).includes('霧紗'))
+ await shot('photo')
+ await tap('.squadPhoto')
+ assert.equal(await page.locator('#guestPhoto0').inputValue(),'108')
+ await tap('#close')
+ await page.reload()
+ await wait(()=>prevTime&&$('daybreak').hidden)
+ await key('3');await tap('#actions .primary')
+ await solve(false,2)
+ assert.equal(await page.evaluate(()=>town.xp()),startXP+23,'second drill')
+ assert.deepEqual(await track(),[14,[0,0,0,0,0,0,0,0,3,0],30,[],0])
+ await key('Escape')
+ await page.evaluate(()=>{enterRoom('palace');meetKeeper(venue('palace'))})
+ await tap('#guardFlight')
+ assert.equal(await page.locator('[data-guardian][aria-pressed="true"]').getAttribute('data-guardian'),'8')
+ return {mode,captains:2,replays:1,invited:1}
+}

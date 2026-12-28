@@ -1,0 +1,75 @@
+// Both couriers and the six little guards on the live canvas. Sample
+// the two spell paths in player order, including a simultaneous swap.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const epoch=Date.now()
+ await p.clock.install({time:new Date(epoch)})
+ await p.clock.pauseAt(new Date(epoch+12000))
+ await p.evaluate(()=>{
+  S.audio=false;S.room='keep';S.d=15;S.transitions=false;S.calm=false;S.lang='zh'
+  S.face='287532132'
+  S.islandWear='020202020202'
+  refresh()
+  const light=watchLighting,random=Math.random
+  window.samples=[]
+  watchLighting=(...a)=>{
+   const frame=a[1]
+   const {pilots,still,guest,time}=frame
+   const pairs=pilots.map(v=>[v.x,v.bottom,v.size,v.palm.x,v.palm.y,v.light,v.hop])
+   window.samples.push({time,pairs,flap:guest.flap,still})
+   return light(...a)
+  }
+  // Keep the same opening lanes in both renderers.
+  try{Math.random=()=>.9999;runPortGame(venues.keep,true)}
+  finally{Math.random=random}
+ })
+ const bounds=await p.evaluate(()=>{
+  const {x,y,width,height}=document.querySelector('.guardField').getBoundingClientRect()
+  return {x,y,width,height}
+ })
+ const shoot=async n=>p.screenshot({path:dir+'/spell-'+mode+'-'+String(n).padStart(2,'0')+'.png',clip:bounds})
+ const keys=async (...a)=>{for(const k of a)await p.keyboard.press(k)}
+ await p.clock.runFor(120);await shoot(0)
+ await keys('a','ArrowRight')
+ await p.clock.runFor(570);await shoot(1)
+ await keys('w','ArrowUp')
+ await p.clock.runFor(480);await shoot(2)
+ await keys('Space','d','ArrowLeft','d','ArrowLeft')
+ for(let i=3;i<18;i++){
+  await p.clock.runFor(40)
+  await shoot(i)
+ }
+ await keys('w','ArrowUp');await p.clock.runFor(440)
+ await shoot(18)
+ const rows=await p.evaluate(()=>window.samples)
+ assert.ok(rows.length>40)
+ const last=rows.at(-1).pairs
+ assert.deepEqual(last.map(v=>v[0]),[2.5,.5])
+ assert.ok(last.every(v=>v[5]===1))
+ assert.ok(rows.every(q=>q.pairs.every(v=>v.every(Number.isFinite))))
+ const moves=rows.filter(q=>q.pairs[0][6]>.06)
+ assert.ok(moves.length>=6,JSON.stringify(moves))
+ assert.ok(moves.some(q=>q.pairs[0][6]>.89))
+ for(const {pairs:[a,b]} of moves){
+  if(Math.abs(a[0]-b[0])<.18)assert.ok(a[1]-b[1]>.823*b[2])
+ }
+ assert.ok(rows.some(q=>q.flap>.61)&&rows.some(q=>q.flap<-.61))
+ assert.ok(rows.some(q=>q.pairs.some(v=>v[5]>.1&&v[5]<.9)))
+ await keys('Escape');await p.clock.runFor(96)
+ assert.equal(await p.evaluate(()=>window.samples.length),rows.length)
+ const paint=await p.evaluate(()=>{
+  S.calm=true
+  window.samples=[]
+  runPortGame(venues.keep,true)
+  return document.querySelector('.watchGuest canvas').toDataURL()
+ })
+ await p.clock.runFor(900)
+ const still=await p.evaluate(()=>[window.samples.length,window.samples.every(q=>q.still),document.querySelector('.watchGuest canvas').toDataURL()])
+ assert.ok(still[0]<=2&&still[1])
+ assert.ok(paint===still[2])
+ fs.writeFileSync(dir+'/spell-'+mode+'.json',JSON.stringify(rows))
+ return [mode,rows.length,moves.length,'jump frames, still, close']
+}

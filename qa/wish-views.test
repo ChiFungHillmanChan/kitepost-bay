@@ -1,0 +1,83 @@
+// Every island hideaway and the venue enclosing it. Include both players,
+// both languages, a planted fixture, a passage, and the return approach.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const failures=[],totals={poses:0,pins:0,plates:0,eyes:0,posts:0}
+ await p.waitForFunction(()=>$('daybreak').hidden)
+ for(const [w,h] of [[390,844],[1350,850],[320,568],[844,390],[568,320],[912,1151]]){
+  await p.setViewportSize({width:w,height:h})
+  const info=await p.evaluate(()=>{
+   const issues=[],metrics={poses:0,pins:0,plates:0,eyes:0,posts:0}
+   stop()
+   Object.assign(S,{textSize:150,transitions:false,audio:false,calm:true,detail:true,zoom:1,theta:0,dotRest:true,
+    pier:false,walkIn:true,nests:hideaways.map(a=>[...a.props.map(p=>p.wish),1])})
+   for(const pair of [0,1]){
+    if(pair)crew.join('k')
+    else crew.leave()
+    for(const a of hideaways)for(const room of [a.parent,a.id]){
+     const inner=room===a.id
+     Object.assign(S,{d:a.d,room,x:20,z:20.6,stroll:false})
+     refresh()
+     for(const lang of ['en','zh']){
+      S.lang=lang;refresh()
+      const stations=markers.filter(m=>!m.o.wall&&m.o.kind&&m.o.kind!=='plant')
+      for(const m of [null,...stations]){
+       const o=m?.o||{id:'entry'}
+       const [x,z]=m?approach(o):[20,20.6]
+       S.x=x;S.z=z
+       if(pair){
+        const place=[[x+(x>20?-1.8:1.8),z],[x>20?18:22,19.71],[20,17.75]].find(v=>valid(...v))
+        crew.x=place[0];crew.z=place[1]
+       }
+       S.stroll=false;world.resize();world.draw(3.26,false);updateMarkers(false)
+       metrics.poses++
+       const issue=(reason,key,cover,x,y)=>issues.push([room,o.id,pair,lang,reason,key,cover,Math.round(x),Math.round(y)])
+       const test=(key,x,y,kind)=>{
+        if(x<0||x>=innerWidth||y<0||y>=innerHeight)return
+        const el=document.elementFromPoint(x,y)?.closest('button')
+        if(el)issue(kind,key,el.dataset.pin||el.id||el.parentNode.id,x,y)
+        if(kind==='eyes')metrics.eyes++
+        else metrics.posts++
+       }
+       for(const {o:u,b} of markers){
+        if(!b.hidden){
+         const r=b.getBoundingClientRect()
+         const x=r.x+r.width*.5,y=r.y+r.height*.5
+         const el=document.elementFromPoint(x,y)
+         if(!b.contains(el))issue('tap',u.id,el?.closest('button')?.dataset.pin||el?.id,x,y)
+         if(r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)issue('bounds',u.id,'',x,y)
+         metrics.pins++
+        }
+        if(u.kind==='host')test('host',...world.project(u.x,1.791,u.z+.187),'eyes')
+        if(u.kind==='inside'){
+         if(o.id!=='inside')test('door',...world.project(u.x,2.621,u.z+.996),'face')
+         metrics.plates++
+        }
+        if(inner&&u.kind==='decor0'&&[0,1,4].includes(a.index))test('toy',...world.project(u.x,a.index===4?2.241:1.98,u.z-.711),'face')
+       }
+       for(const body of pair?[S,crew]:[S])test(body===S?'P1':'P2',...world.project(body.x,world.is3d?1.797:1.977,body.z),'eyes')
+      }
+     }
+    }
+   }
+   return {metrics,issues}
+  })
+  for(const k of Object.keys(totals))totals[k]+=info.metrics[k]
+  failures.push(...info.issues.map(v=>[w,...v]))
+  for(const j of [0,1])for(const inside of [0,1]){
+   await p.evaluate(({j,inside})=>{
+    const a=hideaways[j]
+    Object.assign(S,{lang:j?'en':'zh',room:inside?a.id:a.parent,x:20,z:19.6,d:a.d})
+    refresh();world.resize();world.draw(3.26,false);updateMarkers(false)
+   },{j,inside})
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))))
+   await p.screenshot({path:dir+'/visit-'+tag+'-'+w+'-'+j+'-'+inside+'.png'})
+  }
+ }
+ fs.writeFileSync(dir+'/visit-'+tag+'.json',JSON.stringify({totals,failures}))
+ console.log({tag,...totals,failures:failures.length})
+ assert.deepEqual(failures.slice(0,3),[])
+}

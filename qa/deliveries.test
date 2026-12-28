@@ -1,0 +1,71 @@
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ p.on('pageerror',e=>console.log(e.stack))
+ const shot=tag=>p.screenshot({path:'output/playwright/mail-'+mode+'-'+tag+'.png'})
+ const worldNames=await p.evaluate(()=>{
+  S.transitions=false
+  if(!parcelAnimals.every(v=>v.length===64)||!parcelTales.every(t=>t[4].length===3&&t[4].every(q=>q.length===10&&q.every(Boolean))))throw Error('Missing lettering')
+  return farLands.map(w=>w.d)
+ })
+ for(let d of worldNames){
+  await p.evaluate(d=>{
+   worldChart(d)
+   $('deliveryLink').click()
+   document.querySelector('#actions .primary').click()
+  },d)
+  for(let j=0;j<3;j++){
+   const q=await p.evaluate(([d,j])=>{
+    if(travelTimer)$('skip').click()
+    for(let i=0;i<630&&target;i++){
+     advance(.065)
+     if(!valid(S.x,S.z))throw Error('Stuck '+[S.room,S.x,S.z])
+    }
+    if(!$('parcelTask'))throw Error('Missing delivery '+[d,j,S.d,S.room,S.x,S.z])
+    return [S.d,S.room===beyond(d).rooms[j].id,deliveryCount(beyond(d)),S.money]
+   },[d,j])
+   assert.deepEqual(q,[d,true,j,30])
+   if(d===6)await shot(j)
+   const outcome=await p.evaluate(([d,j])=>{
+    const hit=k=>document.querySelector('[data-pick="'+k+'"]').click()
+    const original=document.querySelector('[data-pick="0"]')
+    hit(1);switchLanguage()
+    if(deliveryCount(beyond(d))!==j)throw Error('Wrong answer credited')
+    document.querySelector('#actions button:last-child').click()
+    const correct=document.querySelector('#parcelTask .selected')
+    correct.click();original.click();correct.click()
+    switchLanguage()
+    const count=deliveryCount(beyond(d))
+    if(count!==j+1)throw Error('Count after answer '+count+' in '+S.room)
+    document.querySelector('#actions .primary').click()
+    return [count,S.money]
+   },[d,j])
+   assert.deepEqual(outcome,[j+1,30])
+  }
+  assert.equal(await p.evaluate(()=>S.ribbon),d)
+  if(d===6){
+   await p.reload()
+   assert.deepEqual(await p.evaluate(()=>[S.ribbon,S.room,lifeStyle().pennant.pixels.length]),[6,'gallery',64])
+   await p.keyboard.press('p')
+   await shot('photo');await p.locator('#close').click()
+  }
+  await p.evaluate(()=>{
+   walkTo('host')
+   for(let j=0;j<250&&target;j++)advance(.07)
+   if(!$('meetHost'))throw Error('Keeper '+S.room)
+  })
+  if(d===6||d===7)await shot('host-'+d)
+  await p.locator('#close').click()
+ }
+ await p.reload()
+ assert.deepEqual(await p.evaluate(()=>[S.deliveries,S.ribbon,S.money,S.receipts.length]),[Array(10).fill(3),15,30,0])
+ await p.locator('#gobag').click()
+ await p.locator('#kiteShelf').click()
+ await shot('bag')
+ await p.locator('[data-ribbon="10"]').click()
+ await p.locator('#actions .primary').click()
+ assert.equal(await p.evaluate(()=>S.ribbon),10)
+ await p.evaluate(()=>{deliveryShelf();document.querySelectorAll('#actions button')[1].click()})
+ assert.equal(await p.evaluate(()=>S.ribbon),undefined)
+ return [mode,'30 deliveries, hints, wrong answers, double clicks, language, saved kites and hosts']
+}

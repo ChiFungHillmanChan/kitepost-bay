@@ -1,0 +1,532 @@
+/* Growing up, friends and quests. Shares the toy outlines of the bay. */
+#streetBar{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(17px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:flex-end}
+#streetBar[hidden]{display:none}
+#streetBar button{position:relative;font-weight:800;border:3px solid #693b34;background:#fffcef;color:#4a2a2f;box-shadow:0 3px #ae6635,0 6px #59373138,inset 0 -5px #ffe3a0;border-radius:20px;min-width:54px;height:64px;padding:2px 4px 7px;display:grid;justify-items:center;align-content:center;gap:1px;font-size:13px;line-height:1.05}
+#streetBar button:hover,#streetBar button:focus-visible{background:#fff3b3}
+#streetBar button svg,#streetBar button img,#streetBar button canvas{width:32px;height:32px}
+#streetBar u{position:absolute;right:-5px;top:-8px;min-width:22px;height:22px;border-radius:20px;border:2px solid #fff;background:#d2402f;color:#fff;font-size:12px;line-height:18px;text-decoration:none}
+#streetBar #myLevel{display:flex;align-items:center;gap:7px;text-align:left;padding:2px 10px 7px 6px;background:#dff6ff;box-shadow:0 3px #3a7f9e,0 6px #59373138,inset 0 -5px #a5def2}
+#myLevel>b{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#ffcb3d;border:3px solid #693b34;font-size:18px;box-shadow:inset 0 -4px #f39a2b}
+#myLevel span{display:grid;gap:5px}
+#myLevel strong{font-size:14px;white-space:nowrap}
+#myLevel span i{display:block;width:64px;height:9px;border-radius:9px;background:#fff;border:2px solid #693b34;overflow:hidden}
+ #streetBar #myLevel>b .bayFace{width:100%;height:100%}
+#myLevel .levelNumber{position:absolute;right:-6px;bottom:-7px;min-width:19px;padding:1px 2px;border:2px solid #64382f;color:#492637;background:#ffcf39;font-size:13px;line-height:1;font-style:normal;border-radius:12px;text-align:center}
+#myLevel em{display:block;height:100%;background:#35b06f}
+@media(min-width:1101px){#tip{bottom:104px}}
+@media(max-width:1345px){#streetBar{bottom:120px}#tip{bottom:200px}}
+@media(max-width:680px){
+ #streetBar{left:62px;right:8px;bottom:92px;gap:5px;justify-content:flex-end}
+ #streetBar button{min-width:46px;height:47px;border-width:2px;border-radius:15px;font-size:11px;padding:1px 3px 5px}
+ #streetBar button svg,#streetBar button img,#streetBar button canvas{width:23px;height:23px}
+ #streetBar #myLevel{padding:1px 8px 5px 5px;gap:5px;flex:0 1 auto;min-width:0}
+ #myLevel>b{width:29px;height:29px;border-width:2px;font-size:14px;flex:none}
+ #myLevel strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;max-width:86px}
+ #myLevel span i{width:60px;height:8px}
+}
+@media(max-height:520px){#streetBar{bottom:74px}#streetBar button{height:46px;min-width:46px;font-size:11px}#streetBar button svg,#streetBar button img,#streetBar button canvas{width:22px;height:22px}#streetBar #myLevel{padding:1px 6px 5px;min-width:46px;justify-content:center}#myLevel>b{width:28px;height:28px;font-size:14px;border-width:2px}#myLevel span{display:none}}
+/* Leave the centre aisle open for two couriers on opposite banks.
+   The four social buttons sit in the same outside lane as P2's pad. */
+@media(max-width:1345px) and (min-height:521px){.asTeam #streetBar{right:168px}}
+@media(max-width:740px) and (min-height:521px){.asTeam #streetBar{right:153px}}
+@media(max-height:520px) and (min-width:474px){
+ .asTeam #streetBar{left:auto;right:max(17px,env(safe-area-inset-right));bottom:max(150px,calc(139px + env(safe-area-inset-bottom)))}
+}
+@media(max-height:520px) and (min-width:474px),(max-width:452px){
+ .asTeam #streetBar:not([hidden]){display:grid;grid-template-columns:repeat(2,45px);gap:6px 5px;justify-content:end}
+ .asTeam #streetBar #myLevel{min-width:45px;justify-content:center;padding:2px 4px 6px}
+ .asTeam #myLevel span:not(.statePicture){display:none}
+}
+@media(max-height:360px){
+ #streetBar{left:auto}
+ body:not(.asTeam) #streetBar{bottom:max(60px,calc(env(safe-area-inset-bottom) + 54px))}
+ #streetBar button{height:42px;border-radius:14px;padding-bottom:4px}
+}
+@media(max-width:473px) and (max-height:520px){
+ .asTeam #streetBar{left:52px;right:132px}
+ .asTeam #streetBar:not([hidden]){display:flex}
+ .asTeam #streetBar :is(#myLevel,#goEmote){display:none}
+}
+#kids,#talks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+body:has(#flight:not([hidden])) :is(#kids,#talks){display:none}
+.kidTag{position:absolute;left:0;top:0;pointer-events:auto;white-space:nowrap;background:#e6f8ffee;color:#17476a;border:2px solid #3f7da3;border-radius:14px;padding:1px 8px 2px;font-size:12px;line-height:1.25;font-weight:800;min-height:0;box-shadow:none}
+.kidTag::before{content:'';position:absolute;inset:-7px -5px -7px}
+.kidTag.sliding{pointer-events:none}
+.kidTag small{display:block;font-size:11px;font-weight:700;color:#3a5d74}
+.kidTag.near{background:#fff}
+.kidTag.asking{background:#fff1ce;border-color:#c8452e;color:#8b2417}
+.kidTag .sos{display:inline-grid;place-items:center;width:17px;height:17px;margin-right:4px;border-radius:50%;background:#d2402f;color:#fff}
+.streetBubble{position:absolute;left:0;top:0;width:max-content;max-width:min(230px,62vw);padding:7px 13px 8px;border-radius:17px;border:3px solid #693b34;background:#fff;color:#3d2630;font-size:calc(15px*var(--reader,1));font-weight:800;line-height:1.3;z-index:1;text-align:center}
+.streetBubble::after{content:'';position:absolute;left:calc(50% - 7px);bottom:-10px;border:7px solid transparent;border-top-color:#693b34;border-bottom:0}
+.streetBubble.underfoot::after{bottom:auto;top:-10px;transform:rotate(180deg)}
+.streetAct{padding:2px;line-height:0}
+#townFriends button{text-align:left;width:100%;font-size:1em}
+#townFriends .townCard .bayFace{width:48px;height:48px}
+.streetBubble.mine{background:#fff6c9}
+.townPage{font-size:calc(16px*var(--reader,1));line-height:1.45}
+.townPage p{margin:4px 0}
+.townTabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+.townTabs button{min-height:40px;padding:6px 13px;font-size:.95em}
+.lineGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(200px*var(--reader,1))),1fr));gap:8px}
+.lineGrid button{display:flex;align-items:center;gap:9px;text-align:left;min-height:50px;padding:5px 12px;font-size:1em;line-height:1.25}
+.lineGrid button>:first-child{flex:none;width:34px;height:34px}
+.kidCard{display:flex;gap:16px;align-items:center;margin-bottom:12px;text-align:left}
+.kidCard #kidView{flex:none;width:132px;height:150px;border-radius:24px;border:3px solid #693b34;background:#c8efff;display:grid;place-items:center;overflow:hidden}
+.kidCard #kidView canvas{max-width:100%;max-height:100%}
+.kidCard #kidView canvas.pixelOutfit{width:100%;height:auto;image-rendering:pixelated}
+.kidCard h3{margin:0;font-size:1.4em}
+.kindMark{display:inline-block;padding:0 10px;border-radius:12px;background:#e6f8ff;color:#17476a;font-weight:800;font-size:.86em}
+.askLine{font-weight:800;color:#8b2417}
+.townList{display:grid;gap:9px;text-align:left}
+.townCard{display:flex;gap:12px;align-items:center;border:3px solid #d9b98a;border-radius:18px;background:#fffdf4;padding:9px 12px}
+.townCard.ready{border-color:#35b06f;background:#effdf2}
+.townCard.shut{background:#f3efe6}
+.townCard>:first-child{flex:none}
+.townCard>div{flex:1;min-width:0}
+.townCard h4{margin:0;font-size:1.05em}
+.townCard small{display:block;font-size:.88em;color:#5d4a4a}
+.townCard button{flex:none;min-height:44px;padding:6px 13px;font-size:.95em}
+.townCard .row{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.gauge{display:block;height:13px;border-radius:13px;border:2px solid #693b34;background:#fff;overflow:hidden;margin:5px 0}
+.gauge i{display:block;height:100%;background:#35b06f}
+/* The growth passport doubles as a map to activities, and the dressing
+   mirror is deliberately separate from the saved wardrobe. */
+.statRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.45em,100%),1fr));gap:8px;margin:10px 0 13px}
+.statRow button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:5px;color:#253950;background:#cdeefa;border-color:#376785;font-size:.96em;padding:6px 9px;line-height:1.25}
+.statRow button:nth-child(2){color:#6c253f;background:#ffe2da;border-color:#a24861}
+.statRow button:nth-child(3){color:#653b19;background:#ffedba;border-color:#97542d}
+.statRow svg{grid-row:1/3}.statRow i{grid-column:3;grid-row:1/3;font-size:1.3em;font-style:normal}
+.statRow b{grid-column:2;font-size:1.15em}
+.statRow button span{overflow-wrap:anywhere}
+.growthPath{display:grid;gap:5px;padding:12px 14px;margin:8px 0;background:#eff9e5;border:2px dashed #68a982;border-radius:17px;color:#17514a}
+.growthPath b{font-size:1.06em}
+.growthPath small{display:block;font-size:.89em;line-height:1.42}
+.growthPath .row,.jobPage .row,.skillPage .row{display:flex;flex-wrap:wrap;gap:8px;margin-block:6px}
+.growthPath .row button,.jobPage .row button,.skillPage .row button{font-size:.95em;min-height:44px;flex:1 1 auto;padding:6px 9px;max-width:100%;white-space:normal}
+.growthBook button[data-uniform]{background:#d9f5fc;border-color:#326480;color:#1b465f}
+.growthBook .townCard button{max-width:100%;white-space:normal}
+:is(.growthBook,.jobPage) .kidCard #kidView{background:radial-gradient(ellipse at 50% 98%,#ffe7aa 0 22%,transparent 23%),linear-gradient(155deg,#fff6 22%,transparent 22% 55%,#fff3 55% 63%,transparent 63%),#bfe9fb;box-shadow:inset 0 0 0 4px #fff9d7}
+.jobPage,.skillPage{text-align:left;overflow-wrap:anywhere}
+.jobSteps{display:flex;align-items:center;gap:10px;padding:12px 14px;border:2px solid #dda350;border-radius:18px 18px 0 0;background:#fffcf0}
+.jobSteps svg{flex:none;max-width:60px;max-height:76px}
+.jobSteps ol{margin:0;padding-left:1.45em;font-size:.98em}
+.jobSteps li+li{margin-top:5px}
+.jobSteps .complete{color:#0c6454;font-weight:800}
+.jobPage .jobPrize{margin:0 0 12px;padding:8px 12px;color:#693916;background:#ffdf8f;border:2px solid #dda350;border-top:0;border-radius:0 0 18px 18px;font-weight:850;text-align:center}
+.jobPage #jobActions,.skillPage #statActions{margin-block:14px}
+#statGoals button{display:flex;align-items:center;justify-content:space-between;text-align:left;background:#fffcf0;gap:8px;padding:10px 14px;font-size:1.06em}
+#statGoals button>svg{flex:none;max-width:46px;max-height:56px}
+#statGoals small{display:block;font-size:.85em}
+#statGoals span:first-of-type{flex:1}
+@media(max-width:480px){
+ .statRow{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .statRow button{display:flex;flex-direction:column;justify-content:space-between;gap:2px;padding:5px 2px;font-size:.77em}
+ .statRow i{display:none}
+ .statRow button span{letter-spacing:-.01em}
+ .jobSteps{padding:9px 10px}.jobSteps svg{max-width:39px}
+ .jobPage .kidCard{display:grid;grid-template-columns:1fr;justify-items:center;text-align:center}
+}
+@media(max-width:480px){.townCard{flex-wrap:wrap}.kidCard #kidView{width:104px;height:122px}.kidCard{gap:11px}}
+.fixIt{text-align:center}
+.shortCase{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;color:#572f3b;background:#fff3d5;padding:5px 9px;margin-bottom:10px;border-radius:16px}
+.shortCase svg{width:44px;height:44px}
+.caseClue{font-weight:800;color:#26446c}
+.fixShow svg{flex:0 1 auto;min-width:24px;max-width:100%}
+.fixIt .fixPick button{min-width:min(100%,calc(70px + 1em));max-width:100%;flex:1 0 28%;min-height:96px;padding:6px}
+.fixPick button svg{max-width:100%;height:auto}
+.fixIt #townNote{min-height:1.7em;font-weight:750;color:#703719}
+.fixIt .fixPick .tried{opacity:1;background:#ffe3bc;border-style:dashed}
+#myLevel .statePicture{position:absolute;left:-9px;top:-9px;pointer-events:none;display:grid;place-items:center}
+#streetBar #myLevel .statePicture svg{width:25px;height:25px}
+
+.fixShow{display:flex;justify-content:center;align-items:center;gap:8px;min-height:92px;margin:6px auto 12px;padding:8px;border-radius:20px;background:#eaf7ff;border:3px dashed #7fb6d3}
+.fixPick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.fixPick button{min-width:96px;min-height:92px;display:grid;justify-items:center;align-content:center;gap:3px;padding:8px 12px;font-size:1em}
+.fixPick .tried{opacity:.55}
+.bigWord{font-size:2.1em;line-height:1.2}
+.soap{position:absolute;border-radius:50%;border:2px solid #ffffffd9;background:radial-gradient(circle at 32% 28%,#fff 0 14%,#a5e8ff99 32%,#ffb8e899 72%,#8fd6ffcc);box-shadow:0 0 0 1px #4ea6d680;animation:soapRise 3.4s ease-out both}
+.calm .soap{animation:none;opacity:.9}
+@keyframes soapRise{from{transform:translate(0,0) scale(.3);opacity:0}15%{opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.1);opacity:0}}
+#streetBar .sniffle>b{background:#ffb3a8}
+.mothRow{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:.92em;text-align:left}
+.mothRow input{width:24px;height:24px;flex:none}
+#pins .questPin{background:#fffbe0;border:3px solid #f0a92e;border-radius:50%;width:46px;height:46px;padding:3px;display:grid;place-items:center;box-shadow:0 0 0 5px #fff1a066}
+.townCard .sos{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#d2402f;color:#fff;font-size:1.5em}
+
+/* The growth book and the two untimed badge questions share one readable
+   column. Long job names and hints wrap underneath the crest on phones. */
+.growthBook .lifetime{margin-top:6px;color:#21647c;font-weight:800}
+.growthBook #paths{margin-top:12px}
+.townCard small.jobTip{display:block;font-weight:700;line-height:1.5;color:#75441d;margin-top:6px}
+.badgeTrial .townSeal{display:flex;align-items:center;gap:14px;justify-content:center;margin:auto;padding:8px 12px;background:#cdeef6;border-radius:20px;border:2px solid #70b7bf;color:#124960}
+.townSeal svg{max-width:73px;max-height:77px}
+.badgeTrial h3{text-align:left;line-height:1.45}
+#badgeChoices{display:grid;gap:9px}
+#badgeChoices button{text-align:left;min-height:48px;padding:9px 12px;line-height:1.4}
+#badgeChoices .tried{background:#ffead6;border-style:dashed}
+#badgeClue{background:#fff0b9;border-radius:16px;padding:8px 12px;line-height:1.55;text-align:left}
+@media(max-width:440px){
+ .growthBook .townCard{display:grid;grid-template-columns:1fr;padding:12px}
+ .growthBook .townCard>span{float:left;height:45px}
+ .growthBook .townCard svg{width:46px;height:46px}
+ .growthBook .townCard>div{min-width:0}
+}
+
+
+/* The quest book uses numbered steps. All a child needs to continue is
+   available without a magnifying glass, including a keyboard route. */
+#questSummary{margin:0 auto 12px;text-align:left;color:#594232;font-weight:750}
+.questPages .townCard{align-items:flex-start;overflow-wrap:anywhere}
+.questPages .townCard>span>svg,.questPages .townCard>span>img{max-width:53px;max-height:57px}
+.questPages .townCard .row:empty{display:none}
+.requestSender,.requestSteps li{display:flex;gap:12px;align-items:center;text-align:left}
+.requestSender svg{flex:none}
+.requestSteps{list-style:none;display:grid;gap:7px;padding:0;margin:14px 0}
+.requestSteps li{border-radius:16px;padding:9px;background:#f8ecd0;border:2px solid transparent}
+.requestSteps li[aria-current]{border-color:#3792ad;background:#e7f9ff;font-weight:800}
+.requestSteps li.finished{background:#e6f8cd}
+.requestSteps li b{width:30px;height:30px;display:grid;place-items:center;flex:none;border-radius:50%;background:#fff4cc;border:2px solid #784932;font-size:17px;line-height:1}
+.requestSteps li[aria-current] b{background:#ffcf54}
+.requestSteps li.finished b{background:#76cf8a}
+.questReward,.giftNotice,.itemNote:not(:empty){padding:9px 12px;border-radius:16px;background:#ffe69b;font-weight:700;color:#573117;text-align:left}
+.itemNote:not(:empty){margin-top:6px}
+#requestActions,#choosePiece{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;justify-content:center}
+#requestActions button,#choosePiece button,[data-lens]{display:flex;align-items:center;justify-content:center;gap:5px}
+#requestActions button,#choosePiece button,#lensRoutes button{font-size:1em;line-height:1.35}
+#lensRoutes button{display:block;text-align:left}
+#choosePiece button{padding:6px 9px;font-size:.88em}
+.questPages .townCard button,.requestPage button,#things .townCard button,.kidCard>div{max-width:100%;overflow-wrap:anywhere;min-width:0;white-space:normal}
+@media(max-width:480px){
+ .questPages .townCard,#things .townCard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px;padding:9px}
+ .questPages .townCard>span>svg,.questPages .townCard>span>img,#things .townCard>svg{width:34px;height:auto;max-height:39px}
+ .kidCard h3{font-size:1.14em}
+ .kindMark{font-size:.79em}
+ .requestSender{gap:6px}
+ .requestSteps li{padding:6px;gap:6px}
+}
+
+
+@media(max-width:480px){
+ #things .townCard,.questPages .townCard{grid-template-columns:38px minmax(0,1fr);gap:6px 8px;align-items:center}
+ #things .townCard>div,.questPages .townCard>div{display:contents}
+ :is(#things,.questPages) .townCard :is(.row,small){grid-column:1/-1;margin:0}
+ :is(#things,.questPages) .townCard>.itemNote:empty,#things .townCard .itemNote:empty{display:none}
+ :is(#things,.questPages) .townCard .row button{flex:1 1 auto;min-width:0;padding:6px 9px}
+ :is(#things,.questPages) .townCard .itemNote{padding:7px 10px}
+ #questTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ #questTabs button{max-width:100%;padding:7px 2px;font-size:max(14px,.82em);line-height:1.3;overflow-wrap:anywhere;white-space:normal}
+ html[lang=en] #questTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+
+/* Fixed shop signs in the full street, compact door handles on phones.
+   Both sizes use the same reachable doorway and keyboard action. */
+#pins .homeTrail {display:flex;align-items:center;gap:5px;justify-content:center;line-height:1;border-radius:14px}
+#pins .homeTrail[hidden]{display:none}
+#pins .homeTrail svg{display:block;flex:none}
+#pins .homeTrail span{display:none;font-size:14px;font-weight:900}
+@media(min-width:985px) and (min-height:565px){
+ #pins .homeDoor[data-pin=post]{--paint:#356999;--edge:#b8e6ff}
+ #pins .homeDoor[data-pin=bakery]{--paint:#8d3937;--edge:#ffcea1}
+ #pins .homeDoor[data-pin=cottage]{--paint:#135e55;--edge:#a1e9d0}
+ #pins .homeDoor[data-pin=jobs]{--paint:#604081;--edge:#e2c1ff}
+ #pins .homeDoor,#pins .homeTrail{padding:3px 8px;border:2px solid var(--paint,#69422a);border-radius:12px;background:#fffce9;color:var(--paint,#246574);box-shadow:0 2px 0 var(--paint,#69422a),inset 0 -4px var(--edge,#ffe199)}
+ #pins .homeDoor em,#pins .homeDoor:hover:not(.close) em{margin:0 2px 0 5px;color:inherit;display:inline-block;position:static;transform:none;vertical-align:3px;padding:0;background:none;font-size:15px;font-weight:900}
+ #pins .homeTrail span{display:inline-block}
+ #pins .homeDoor:not(.close):not(:hover):not(:focus-visible){opacity:1}
+ #pins .homeDoor:is(.close,:hover,:focus-visible),#pins .homeTrail:is(:hover,:focus-visible){background:#ffe78d}
+}
+.kidTag::after{content:'';position:absolute;left:calc(var(--tail,50%) - 7px);bottom:-7px;border:5px solid transparent;border-bottom:0;border-top:6px solid #3f7da3;pointer-events:none}
+.kidTag.asking::after{border-top-color:#c8452e}
+.kidTag.underfoot::after{top:-7px;bottom:auto;transform:rotate(180deg)}
+.kidTag::before{inset:-3px}
+.streetBubble::after{left:calc(var(--tail,50%) - 9px)}
+.streetBubble.mine{display:flex;align-items:center;gap:6px}
+.streetBubble.mine[hidden]{display:none}
+.streetBubble.mine svg{flex:none}
+@media(max-width:740px),(max-height:520px){
+ .kidTag{font-size:11px;line-height:1.08;padding:1px 5px 3px;border-radius:12px}
+ .kidTag small{font-size:10px}
+ .kidTag::before{inset:-5px -3px}
+ .streetBubble{padding:5px 8px}
+}
+
+.directoryTag{position:absolute;left:0;top:0;padding:5px 10px;min-height:34px;pointer-events:auto;background:#dff7ff;color:#144b6e;border:2px solid #326991;border-radius:18px;font-size:12px;font-weight:800;box-shadow:inset 0 -3px #96d7ea,0 2px #254860}
+@media(max-width:473px),(max-height:520px){
+ .directoryTag{font-size:10.7px;letter-spacing:-.21px;white-space:nowrap;min-height:25px;line-height:1.15;padding:2px 4px 4px;border-width:1.5px;box-shadow:inset 0 -2px #96d7ea,0 1px #254860}
+}
+.directoryTag:focus-visible,.directoryTag:hover{background:#fff1ab}
+@media(max-width:740px),(max-height:520px){
+ .kidTag{padding:2px 4px 3px}
+ .kidTag small{letter-spacing:-.18px}
+}
+
+
+.growthBook .incidentNote{background:#ffeddd;border:2px solid #eaa184;border-radius:15px;padding:11px 13px;margin:8px 0;text-align:left}
+.growthBook .incidentNote p,.growthBook .guardNote{display:flex;gap:9px;align-items:center;line-height:1.35}
+.growthBook .incidentNote svg{flex:none}
+.growthBook .guardNote{color:#153e65;background:#dbf5ff;border-color:#7db9cb}
+#cureRow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+#cureRow button{font-size:.98em;flex:auto;min-height:44px;white-space:normal}
+
+
+/* The little ginger cart shares a pocket and a price with the market. */
+.gingerBooth{width:min(100%,480px);margin:auto;text-align:center}
+.cartInfo,.cartInfo span,.cartHands button{display:flex;align-items:center;justify-content:center}
+.cartInfo{gap:1.4em;font-weight:800}
+.cartInfo span{gap:.32em}
+.cartCup{display:block;width:100%;max-height:min(210px,28vh);margin:5px auto}
+.cartHands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}
+.cartHands button{flex-direction:column;padding:6px 1px;gap:3px;line-height:1.15;min-height:48px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.cartHands svg{width:min(76%,50px);height:clamp(31px,6vh,47px)}
+.cartTask{margin:9px auto 13px}
+.cartTask b{color:#70402e}
+.cartTask p{font-size:.91em;color:#614844}
+#cartTools button{white-space:normal;max-width:100%}
+.cartMist{animation:teaPuff 2.2s infinite ease-out}
+@keyframes teaPuff{0%{opacity:.16;transform:translateY(9px)}45%{opacity:1}100%{opacity:.24;transform:translateY(-6px)}}
+.calm .cartMist{animation:none}
+@media(prefers-reduced-motion:reduce){.cartMist{animation:none}}
+@media(max-height:460px) and (min-width:480px){
+ .gingerBooth{display:grid;grid-template-columns:36% minmax(0,1fr);align-items:center;column-gap:10px;width:min(100%,650px)}
+ .cartCup{grid-column:1;grid-row:1 / span 2;margin:0 auto}
+ .cartInfo{grid-column:1;grid-row:3}
+ .cartTask{grid-column:2;grid-row:1;margin:0 auto;line-height:1.18}
+ .cartInfo{gap:.5em;flex-wrap:wrap}
+ .cartTask p{margin:3px 0 5px}
+ #cartTools button{font-size:.91em;min-height:44px;line-height:1.14;padding:6px 9px}
+ #cartTools button[data-cart=sip]{order:-1}
+ #cartTools{grid-column:2;grid-row:2 / span 2}
+}
+
+
+.kidExtras{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.kidExtras button{white-space:normal;max-width:100%;min-height:44px;padding:6px 14px;font-size:.95em}
+#kidMore{background-color:#d8f5fa}
+#kidCardChoice{background-color:#ffdfe4}
+.townPage .recipient,.heartPaper>span{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.recipient>:first-child,.heartPaper i,.heartPaper>span svg{flex:none}
+.recipient small{display:block;font-size:.8em;color:#245d7e}
+.heartPost{max-width:542px;margin:auto}
+.heartPost>p{margin:10px 0}
+.heartPaper{--edge:#ee8190;--tint:#ffede2;border:3px solid #653b42;border-radius:16px;padding:14px 18px 8px;box-shadow:inset 0 0 0 6px #fffefa,inset 0 0 0 8px var(--edge),0 3px 0 #c99475;background:radial-gradient(ellipse at bottom left,var(--tint),transparent 66%),#fffeee}
+.heartPaper[data-print="24"]{--edge:#40b6a4;--tint:#ddf8de}
+.heartPaper[data-print="27"]{--edge:#ed9f28;--tint:#ffe9ae}
+.heartPaper[data-print="31"]{--edge:#8492f3;--tint:#ece2ff}
+.heartPaper .recipient{flex-wrap:wrap;gap:4px 8px}
+.heartPaper i{display:grid;place-items:center;transform:rotate(7deg);margin-left:auto;padding:5px;border:2px dashed #844749;border-radius:8px;background-color:var(--tint)}
+.heartPaper>p{font-size:1.37em;color:#703344;text-align:center;line-height:1.38;padding:6px;border-block:2px dotted var(--edge);font-weight:800}
+.heartPaper>span{font-size:.88em;justify-content:end;margin:3px 0 0}
+#heartChoices button[aria-pressed=true]{background-color:#ffe193;box-shadow:inset 0 0 0 2px #fff6bd,0 3px #966253}
+.streetBubble.sentGift{color:#762f48;background:#fff2ee;border-color:#8f4353}
+.streetBubble.sentGift svg{animation:foldGift .63s ease-out}
+@keyframes foldGift{0%{transform:rotate(-18deg) scale(.55)}54%{transform:rotate(10deg) scale(1.16)}100%{transform:none}}
+.calm .sentGift svg{animation:none}
+@media(prefers-reduced-motion:reduce){.sentGift svg{animation:none}}
+@media(max-width:460px){
+ .heartPaper{padding:12px}
+ .heartPaper i svg{width:34px;height:34px}
+ .heartPaper>p{font-size:1.1em}
+ .heartPaper .recipient>:first-child{width:44px}
+}
+
+
+/* Three fixed pots correspond to the same bed indices on the orchard rail. */
+.potStrip{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,49px));column-gap:5px;margin:7px 0;background:linear-gradient(#d6f3f6 65%,#ade194 65%) left top/157px 100% no-repeat;border-radius:8px;width:min(100%,157px)}
+.potStrip span{display:grid;place-items:start center;height:54px;position:relative}
+.potStrip span:after{content:"";position:absolute;bottom:2px;border:2px solid #6f3d36;border-radius:4px 4px 10px 10px;background:#dc8161;box-shadow:inset 0 4px #ffa767;box-sizing:border-box;width:min(36px,94%);height:17px}
+.potStrip svg{max-width:100%;height:auto;align-self:end;margin-bottom:15px}
+.justFed svg{transform-origin:50% 95%;animation:potStep .71s ease-out both}
+@keyframes potStep{0%{transform:scale(.61)}55%{transform:scale(1.12) rotate(6deg)}79%{transform:rotate(-3deg)}100%{transform:none}}
+.calm .justFed svg{animation:none}
+@media(prefers-reduced-motion:reduce){.justFed svg{animation:none}}
+.feedBox{display:grid;justify-items:center;margin:10px 0}
+.feedBox button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;max-width:500px;background-color:#e2f6cb;white-space:normal}
+.feedBox button svg{flex:none}
+.feedBox button small{display:block}
+
+
+/* On a phone the stamp itself is the button. The full message is always
+   printed on the paper and on the accessible name of every stamp. */
+@media(max-width:480px),(max-height:460px){
+ #heartChoices{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ #heartChoices button{justify-content:center;min-height:46px;padding:4px 1px;max-width:100%}
+ #heartChoices button span{display:none}
+ #heartChoices button svg{height:auto;max-width:100%}
+ .heartPost>p{text-align:center;font-size:.88em;line-height:1.25}
+}
+@media(max-height:460px) and (min-width:481px){
+ .heartPost{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);column-gap:12px;align-items:center;max-width:none}
+ .heartPaper{grid-row:1/3;padding:10px 13px}
+ .heartPaper .recipient{margin-bottom:4px;line-height:1.15;font-size:.89em}
+ .heartPaper .recipient div{flex:1}
+ .heartPaper .recipient>:first-child{width:41px;height:41px}
+ .heartPaper .recipient i{padding:2px}
+ .heartPaper .recipient i svg{width:30px;height:30px}
+ .heartPaper>p{font-size:1em;line-height:1.23;padding:3px 0}
+ .heartPaper>span{font-size:.8em;margin:4px 0 0}
+ .heartPaper>span svg{width:24px;height:24px}
+ .heartPost>p{margin:3px 0}
+ #heartChoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #modal:has(.heartPost,.gingerBooth) #body{padding:8px 12px 10px}
+}
+
+
+/* Pocket address book. The four papers echo roofs, leaves, surf and sails. */
+.friendIndexLink,#kidTrail{background:#ddf8ee;color:#174f53;border-color:#357772}
+[data-cover="0"]{--paper:#fff0c2;--edge:#b66a1a}
+[data-cover="1"]{--paper:#dff4cd;--edge:#508552}
+[data-cover="2"]{--paper:#d8f1ff;--edge:#2c7794}
+[data-cover="3"]{--paper:#f9e4f2;--edge:#9d557b}
+.friendIntro{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;text-align:left}
+.friendIntro small{font-weight:800;border-radius:14px;background:#caefd3;color:#1c5a45;padding:3px 12px}
+#friendTabs{display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0}
+#friendTabs button{font-size:.92em;line-height:1.25;min-height:46px;white-space:normal;padding:5px 8px;min-width:0}
+#friendTabs button.selected{color:#3c2630;border-color:var(--edge);background:var(--paper);box-shadow:0 3px 0 var(--edge)}
+#friendLeaves{display:grid;gap:11px;background:var(--paper);border-radius:16px;padding:10px 10px 13px}
+#friendLeaves button{box-sizing:border-box;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) minmax(0,42%);border:2px solid var(--edge);border-radius:18px;box-shadow:0 3px 0 var(--edge);background:#fffdf5;padding:8px;gap:10px;font-size:1em;line-height:1.26;text-align:left;white-space:normal}
+#friendLeaves button:focus-visible,#friendLeaves button:hover{background:#fffae0;outline:3px solid #167788;outline-offset:2px}
+.portraitDot{display:grid;place-items:center;place-self:center;width:68px;aspect-ratio:1;border:2px solid #67403b;border-radius:50%;overflow:hidden;background:linear-gradient(145deg,#fffdf8 20%,var(--paper) 22% 58%,#fffef8 60% 65%,var(--paper) 67%)}
+.portraitDot svg{display:block;max-width:100%;height:auto}
+.buddyText>*{display:block}
+.buddyText b{font-size:1.17em}
+.buddyText small,.friendPlace{color:#21605e;font-size:.88em;font-weight:800}
+.buddyText>span{font-size:.88em;margin-top:3px}
+.favouriteTag{display:flex;align-items:center;gap:5px;border-left:2px dashed #c8ab84;padding:4px 0 4px 7px;font-size:.93em}
+.favouriteTag span,.friendLetter p,.friendHost b{text-wrap:balance}
+@media(min-width:641px) and (min-height:461px){
+ #friendLeaves button{grid-template-columns:auto minmax(0,1fr) minmax(0,47%)}
+}
+.favouriteTag svg,.friendHost>svg,.friendLetter>svg{flex:none}
+.personalLeaf .kidCard #kidView{background:radial-gradient(ellipse at 50% 97%,#ffeeab 0 22%,transparent 23%),linear-gradient(154deg,#fff7 22%,transparent 23%),var(--paper)}
+.personalLeaf .kidCard .friendPlace{display:block;margin-top:4px}
+.friendLetter,.friendHost{display:flex;gap:12px;align-items:center;padding:9px 15px;border-radius:17px;text-align:left}
+.friendLetter{background:var(--paper);border:2px dashed var(--edge);font-weight:700}
+.friendLetter p{margin:0}
+.friendHost{margin:9px 0 0;background:#fffef6;border:2px solid #cdb182}
+.friendHost small{display:block;font-weight:700;color:#704735}
+.friendHost small:last-child{color:#165e53}
+@media(max-width:640px){
+ #friendTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #friendLeaves button{grid-template-columns:auto minmax(0,1fr);gap:5px 10px}
+ .portraitDot{width:56px}
+ .favouriteTag{grid-column:1/-1;border:0;border-top:2px dashed #c8ab84;padding:2px 0 0 0}
+ .favouriteTag svg{width:35px;height:35px}
+ .friendHost,.friendLetter{padding:8px;gap:8px}
+ .friendLetter>svg,.friendHost>svg{width:41px;height:41px}
+}
+@media(max-width:365px){
+ #friendLeaves{padding:5px 5px 8px}
+ .friendHost,.friendLetter,.personalLeaf .kidCard{flex-wrap:wrap;justify-content:center;text-align:center}
+}
+@media(max-height:460px) and (min-width:500px){
+ #friendTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #friendLeaves button{grid-template-columns:auto minmax(0,1fr) minmax(0,41%)}
+ .favouriteTag{grid-column:auto;border:0;border-left:2px dashed #c8ab84;padding:2px 0 2px 5px}
+}
+
+
+/* The problem token sits on the rim of the photo, below the face. */
+.kidCard .askScene{position:relative;flex:none;padding-bottom:26px}
+.askScene [data-moth-case]{position:absolute;bottom:0;left:50%;transform:translateX(-50%);padding:3px;background:#fff3cf;border-radius:15px;border:2px solid #92583b;box-shadow:0 2px #96553a}
+.askScene #kidView{background:linear-gradient(155deg,#f7e6ff 25%,#eddefd 25% 69%,#dacbf1 69%)}
+.kidCard .mended{display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:#135440;font-weight:800}
+.mothSlip{display:grid;justify-items:center;gap:6px}
+@media(max-width:365px){
+ .kidCard:has(.askScene){gap:8px}
+ .mothSlip svg{width:36px;height:auto}
+}
+
+.kidHelp .kidCard{margin-bottom:8px}
+.kidHelp .askStreet{display:block;color:#346077}
+.helpIssue{text-align:left;line-height:1.35}
+.helpIssue small{display:block;color:#664326;font-weight:700}
+.afterHelp{flex:1 0 100%;min-width:0;max-width:100%;border-top:2px dashed #d6a365;padding-top:5px}
+#body:has(.kidHelp){padding-bottom:8px}
+#actions:has(.afterHelp){justify-content:flex-start}
+#actions:has(.afterHelp)>button{white-space:normal;max-width:100%;text-align:left;line-height:1.24}
+@media(max-width:480px),(max-height:460px){
+ .kidHelp .askScene #kidView{width:95px;height:107px}
+ .kidHelp .askScene{padding-bottom:19px}
+ .kidHelp .askScene svg{width:54px;height:43px}
+ .kidHelp .kidCard{gap:11px}
+ .kidHelp .kidCard p,.kidHelp .kidCard small{font-size:.82em;margin:1px 0}
+ .kidHelp .kidCard .kindMark{font-size:.76em;line-height:1.3}
+ .kidHelp .kidCard h3{font-size:1.12em}
+ .helpIssue{font-size:.92em;line-height:1.26}
+ #actions:has(.afterHelp){gap:8px}
+ #actions:has(.afterHelp)>button{font-size:.864em;padding:6px 9px}
+}
+@media(max-height:460px) and (min-width:531px){
+ .kidHelp{display:grid;grid-template-columns:125px minmax(0,1fr);gap:11px;align-items:center}
+ .kidHelp .kidCard{display:block;text-align:center;margin:0}
+ .kidHelp .kidCard h3,.kidHelp .askStreet{display:none}
+ .kidHelp .askScene{display:flex;justify-content:center;padding-bottom:13px}
+ .kidHelp .askScene #kidView{width:74px;height:82px;border-radius:17px}
+ .kidHelp .askScene svg{width:46px;height:35px}
+ .kidHelp .kidCard p{font-size:.77em}
+}
+
+
+.kidTag.guided{overflow:visible}
+.kidTag.guided::after{left:50%;top:50%;bottom:auto;transform-origin:0 50%;transform:var(--thread);border:0;width:var(--distance);height:3px;border-radius:9px;background:#31688a;box-shadow:0 0 0 1px #fffde5e8}
+.kidTag.guided.asking::after{background:#c8452e}
+
+#things .teaTrip{background:#deeffb;color:#204e6c}
+#actions .helpOption{display:flex;align-items:baseline;justify-content:space-between;gap:2px 9px;flex-wrap:wrap;text-wrap:balance}
+#actions .helpRate{font-size:.87em;font-weight:800;display:inline-block}
+@media(max-width:365px){
+ #actions:has(.afterHelp) .helpOption{width:100%;gap:1px 6px}
+ #things .teaTrip{flex-basis:100%}
+}
+
+/* A progress marker for systems with auto-hiding scrollbars. */
+#modal[data-reading]>header::before,#modal[data-reading]>header::after{content:'';position:absolute;right:3px;top:calc(100% + 11px);width:5px;height:var(--rail);border-radius:10px;background:#79584d24;pointer-events:none}
+#modal[data-reading]>header::after{height:var(--thumb);transform:translateY(var(--read));background:#287681}
+.earnedAmount{display:inline-block;white-space:nowrap}
+.friendHost small:last-child{text-wrap:balance}
+@media(max-width:420px){
+ .friendHost .earnedAmount{font-size:.92em}
+}
+
+
+/* The sender, the illustrated errand and the friend's reply share the
+   same motif on the list, on the offer and in the friend's book. */
+.requestSender small{display:block;font-weight:800;color:#28566a;margin-top:2px}
+.requestSender p,.replyMemo p{margin:4px 0 0}
+.requestSender>div,.replyMemo>div,.offerReward .questReward,.requestSteps li span{
+ min-width:0;overflow-wrap:anywhere;white-space:normal}
+.requestSender>.letterHead{position:relative;padding:0 4px 12px 0;flex:none}
+.letterHead>.requestStamp{position:absolute;right:-2px;bottom:0;transform:rotate(8deg)}
+.replyMemo,.offerReward{display:flex;align-items:center;text-align:left;gap:12px}
+.replyMemo,.requestNeed{border:2px dashed #3e8476;padding:10px 12px;background:#e2f7dd;color:#193f3c;border-radius:17px;font-weight:700}
+.requestPage .replyMemo{margin-bottom:14px}
+.personalLeaf .replyMemo,.requestNeed{margin:10px 0 0}
+.requestNeed{background:#fff1cf;border-color:#c28139;color:#62362a}
+.offerReward{background:#ffe69b;border-radius:16px;padding-left:10px}
+.offerReward .questReward{padding-left:0}
+.requestStamp{display:block;flex:none}
+#requestActions:empty,#choosePiece:empty{display:none}
+@media(max-width:460px){
+ .letterHead>.requestStamp{width:30px;height:30px}
+ .replyMemo,.offerReward{padding:8px;gap:8px}
+ .replyMemo svg,.offerReward svg{width:42px;height:42px}
+ .offerReward .questReward{padding:0}
+}
+@media(max-width:365px){
+ .requestSender,.replyMemo{flex-direction:column;text-align:center;gap:6px}
+ .offerReward svg{width:34px;height:34px}
+}
+
+.questReward>span,.requestPrize b{white-space:nowrap}
+.prizeLine{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.requestPrize{background:#fff6d3;border:1px solid #d4a04f;border-radius:12px;display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;padding:3px 8px 3px 5px}
+.requestPrize svg{flex:none}
+.requestPrize>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:365px){
+ .offerReward{align-items:flex-start}
+ .offerReward .questReward{min-width:0}
+ .requestPrize{padding:3px 5px;gap:4px}
+ .requestPrize svg{width:22px;height:22px}
+ .questReward>span{white-space:normal;text-wrap:balance}
+}

@@ -1,0 +1,133 @@
+/* Passenger windows use the ordinary fitting-room cameras. The stencil
+   holds the hat and shoulders inside the brass frame at either resolution. */
+.passCrew{display:flex;align-items:center;padding-left:3px}
+.portWindow{position:relative;display:block;overflow:hidden;isolation:isolate;border-radius:50%;background:linear-gradient(#79d7ff,#fff4c3)}
+.passCrew .portWindow{width:43px;aspect-ratio:1;border:2px solid #774349;box-shadow:inset 0 0 0 2px white;margin-left:-3px}
+.travellers>span{flex:1 0 8em;max-width:100%}
+.portWindow>canvas.outfitPreview,.portWindow>canvas{position:absolute;display:block;object-fit:contain;width:172%!important;height:172%!important;max-width:none!important;max-height:none!important;left:-36%;top:-16%;margin:0;pointer-events:none}
+.portWindow.jetPixels>canvas{width:205%!important;height:205%!important;left:-52.5%;top:-47%;image-rendering:pixelated}
+.portWindow:is([data-window=pet],[data-window=dot])>canvas{width:132%!important;height:132%!important;left:-16%;top:-19%}
+.portWindow:is([data-window=pet],[data-window=dot]).jetPixels>canvas{width:169%!important;height:169%!important;left:-34.5%;top:-43%}
+.portWindow:after{content:"";position:absolute;border-radius:50%;inset:0;box-shadow:inset 1px 2px #67446733,inset -1px -1px #fff8cc69}
+#flight.flying{
+ --horizon:35.55556vw;--footwater:#48cdd6;--sb:max(16px,env(safe-area-inset-bottom));
+ display:grid;grid-template-rows:max-content minmax(0,1fr) max-content;isolation:isolate;
+ background:linear-gradient(#4fbaf1 0,#88ddff 26%,#88ddff 100%);
+ padding-top:max(18px,env(safe-area-inset-top));
+}
+#flight.flying.sunset{--footwater:#6bb4d0;background:linear-gradient(#bd88cc,#dd9dcd 26%,#dd9dcd)}
+#flight.flying .itinerary{display:grid;place-items:center;gap:3px;max-width:min(94vw,1030px);box-shadow:0 4px #985435,0 10px 15px #4d467721,inset 0 -4px #ffe49d}
+#flight.flying .itinerary h2{margin:0;line-height:1.05;text-wrap:balance}
+#flight.flying .row{align-self:stretch;background:var(--footwater);width:100%;display:flex;justify-content:center;margin:0;align-items:start;padding:9px 7px var(--sb);flex-wrap:wrap}
+#flight.flying .row button{max-width:100%;min-height:44px}
+#flight.flying .panorama{position:relative;width:100%;height:100%;min-height:0;max-height:none;isolation:isolate}
+#flight.flying .panorama:after{display:none}
+#flight.flying .panorama>.bayart{position:absolute;left:0;bottom:-1px;width:100%;height:var(--horizon);z-index:-1}
+#flight.flying .airWisps{position:absolute;inset:0 0 auto;width:100%;height:86%;z-index:-2}
+.skyPath{--wing:min(84vw,63dvh,610px);--port:min(26vw,50vw - var(--wing) * .413);--dock:calc(100% - max(var(--horizon) * .073,var(--wing) * .047) - var(--wing) * .18);--top:max(23%,var(--wing) * .264);position:absolute;inset:0;pointer-events:none}
+#flight.flying .flyplane{position:absolute;left:50%;top:var(--top);width:var(--wing);aspect-ratio:384/198;transform:translate(-50%,-50%);animation:crossing 5s cubic-bezier(.45,.02,.55,.98) both;will-change:transform;transform-origin:48% 55%}
+#flight.flying .flyplane .airframe{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#flight.flying .homebound .flyplane{animation-direction:reverse}
+.homebound .airframe{transform:scaleX(-1)}
+#flight.flying .portWindow{position:absolute;left:calc((267.5 - var(--seat)*44) / 384 * 100%);top:34.091%;width:9.115%;aspect-ratio:1}
+#flight.flying .homebound .portWindow{left:auto;right:calc((267.5 - var(--seat)*44) / 384 * 100%)}
+@keyframes crossing{
+ 0%,11%{top:var(--dock);transform:translate(calc(-50% - var(--port)),-50%) rotate(0deg) scale(.74)}
+ 24%{top:calc(var(--dock) * .904);transform:translate(calc(-50% - var(--port)*.886),-50%) rotate(-11deg) scale(.8)}
+ 45%{top:var(--top);transform:translate(calc(-50% - var(--port)*.26),-50%) rotate(-3deg) scale(1)}
+ 58%{top:var(--top);transform:translate(calc(-50% + var(--port)*.244),-50%) rotate(3deg) scale(1)}
+ 79%{top:calc(var(--dock) * .875);transform:translate(calc(-50% + var(--port)*.847),-50%) rotate(9deg) scale(.81)}
+ 90%{top:calc(var(--dock) + 3px);transform:translate(calc(-50% + var(--port)*.984),-50%) rotate(-1deg) scale(.74)}
+ 94%,100%{top:var(--dock);transform:translate(calc(-50% + var(--port)),-50%) rotate(0deg) scale(.74)}
+}
+/* Match the contact frames to the same clock and direction as crossing.
+   The float bottom is 0.18 wing spans below the origin at landing scale. */
+.floatWake,.floatSpray{opacity:0;transform-box:fill-box;transform-origin:50% 92%;animation:jetWake 5s linear both}
+.floatSpray{animation-name:jetSpray}
+.homebound :is(.floatSpray,.floatWake){animation-direction:reverse}
+@keyframes jetWake{
+ 0%,12%,90%,100%{opacity:1}
+ 17%,86%{opacity:0}
+}
+@keyframes jetSpray{
+ 0%,4%,17%,87%,97%,100%{transform:scale(.65,.1);opacity:0}
+ 10%,91%{transform:scale(1);opacity:.98}
+}
+#flight.flying.stilled *{animation-play-state:paused}
+@media(max-width:450px){
+ .passCrew .portWindow{width:36px}
+ #flight.flying .row{padding-bottom:max(26px,env(safe-area-inset-bottom))}
+ #flight.flying .itinerary{margin-top:2dvh}
+}
+@media(min-aspect-ratio:19/10){
+ #flight.flying{--horizon:64dvh;padding-top:max(6px,env(safe-area-inset-top))}
+ #flight.flying .panorama>.bayart{top:auto;bottom:-1px}
+ #flight.flying .row{padding:4px 7px max(9px,env(safe-area-inset-bottom));gap:6px}
+ #flight.flying .skyPath{--wing:min(46dvh,460px);--top:33%}
+}
+@media(max-height:420px){
+ #flight.flying .row button{min-height:38px}
+ #flight.flying .itinerary{line-height:1.08;gap:0}
+}
+
+
+/* Keep the destination and the two boarding controls in the first view
+   on a one-handed phone. The party list still wraps at large print. */
+@media(max-width:540px),(max-height:650px){
+ #modal:has(.skyPass) #body{padding:9px 11px 8px}
+ #modal:has(.skyPass) header{padding:7px 10px}
+ #modal:has(.skyPass) #title{font-size:1.07em;line-height:1.1}
+ #modal:has(.skyPass) #actions{padding:6px 10px 11px;gap:7px}
+ #modal:has(.skyPass) #actions button{font-size:.87em;padding:6px 11px}
+ .skyPass .skyRoute{display:grid;grid-template-columns:27% minmax(0,1fr);padding:7px 8px;gap:9px;text-align:left}
+ .skyPass .skyRoute .routeStamp{width:100%}
+ .skyPass .skyRoute small{font-size:.75em}
+ .skyPass .skyRoute strong{font-size:1.05em}
+ .skyPass .skyStub{padding:4px 7px;line-height:1.22;gap:5px}
+ .skyPass .travellers{font-size:.768em;line-height:1.15;display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:4px 9px}
+ .skyPass .travellers b{margin-left:auto;text-align:right}
+ .skyPass .travellers .passCrew .portWindow{width:clamp(30px,9.5vw,37px)}
+ .skyPass .travellers>span{order:3;grid-column:1/-1}
+ .skyPass .skyRoute{line-height:1.1}
+ .skyPass .skyRoute strong{font-size:.969em}
+ #flight.flying .row{gap:6px}
+ #flight.flying .row button:not(#skySettings){padding:7px clamp(7px,2.6vw,16px);line-height:1.12}
+ .skyPass+.tripPicker{display:flex;flex-direction:row;gap:6px;margin:10px 0 8px;font-size:.874em}
+ .tripPicker select#tripDest{flex:1;max-width:100%;padding:7px 5px;min-height:42px;font-size:1em}
+ .skyPass~#tripTime{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #tripTime button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;min-height:42px;gap:4px;font-size:.798em;padding:5px 3px}
+ #tripTime .skySwatch{width:20px;height:20px;margin:0}
+}
+@media(max-height:495px) and (min-width:540px){
+ #modal:has(.skyPass){width:min(94vw,782px)}
+ #modal:has(.skyPass) #body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;align-content:center;gap:5px 12px}
+ .skyPass{grid-row:span 2}
+ .skyPass+.tripPicker{flex-direction:column}
+ .skyPass+.tripPicker #tripDest{width:100%}
+ .skyPass~#tripTime{align-self:start}
+ #modal:has(.skyPass) #actions{justify-content:center}
+}
+
+
+@media(max-width:380px){
+ #modal:has(.skyPass){max-width:95vw;max-height:95dvh}
+ #modal:has(.skyPass) #actions:has(.mailLink){display:grid;grid-template-columns:1fr 1.44fr 1.12fr;gap:5px}
+ #modal:has(.skyPass) #actions:has(.mailLink) button{padding:5px 2px;font-size:.807em}
+}
+@media(max-height:380px) and (min-width:540px){
+ #modal:has(.skyPass){max-width:96vw;max-height:calc(100dvh - 12px)}
+ #modal:has(.skyPass) header{padding:4px 10px}
+ #modal:has(.skyPass) #actions{padding:3px 10px 9px}
+ #modal:has(.skyPass) #body{padding:5px 10px 6px;grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);gap:2px 8px}
+ .skyPass .skyRoute{grid-template-columns:19% minmax(0,1fr);gap:6px;padding:5px 6px}
+ .skyPass .skyRoute strong{font-size:.859em;line-height:1.07}
+ .skyPass .skyStub{padding:3px 7px}
+ .skyPass .travellers .passCrew .portWindow{width:30px}
+ .skyPass .travellers>span{line-height:1.13}
+ .skyPass .travellers b{max-width:7em}
+ .skyPass+.tripPicker{gap:3px}
+ .skyPass~#tripTime{gap:4px}
+ #tripTime button{padding-inline:0;font-size:.75em}
+ #tripTime .skySwatch{width:15px;height:15px}
+}
+

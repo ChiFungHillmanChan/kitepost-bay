@@ -1,0 +1,40 @@
+// Compare the equipment before use, after the first flight and after
+// changing sky. A separate journey reaches these views with page input.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+module.exports=async p=>{
+ const out=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(out,{recursive:true})
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const capture=async(name)=>{
+  await p.waitForFunction(()=>prevTime>0&&$('daybreak').hidden)
+  await p.screenshot({path:out+'/school-'+mode+'-'+name+'.png'})
+ }
+ await p.setViewportSize({width:1420,height:880})
+ for(const d of [4,5])for(const stage of [0,1]){
+  const label=d+'-'+stage
+  await p.evaluate(({d,stage})=>{
+   stop();Object.assign(S,{d,x:20,z:20.5,theta:0,room:'',pier:false,lang:'zh',transitions:false,audio:false,calm:true,novaSky:stage?2:1})
+   S.fledglings=stage?[{a:2,b:3,ready:true,color:3,shape:1,trail:'L',last:2,mask:7},{a:1,b:2,ready:true,color:2,shape:2,trail:'RR',last:5,mask:51}]:undefined
+   S.excursions=stage?[3,3]:[0,0]
+   S.shores=stage?[['120012201','012120201','0123123023013012'],[3,6,2]]:undefined
+   refresh()
+  },{d,stage})
+  await capture(label+'-outside')
+  for(const i of [1,0,2]){
+   const row=await p.evaluate(i=>{
+    enterRoom(flightSchool.wing(i).id)
+    return [S.room,valid(S.x,S.z),roomObjects().length,markers.length,S.money,S.receipts.length]
+   },i)
+   assert.ok(row[0],JSON.stringify(row));assert.deepEqual(row.slice(1),[true,5,6,30,0])
+   await capture(label+'-'+i)
+   await p.evaluate(i=>flightSchool.desk(i),i)
+   assert.equal(await p.locator('#flightDesk').count(),1)
+   await capture(label+'-desk'+i)
+   await p.keyboard.press('Escape')
+   await p.evaluate(()=>exitRoom())
+   assert.deepEqual(await p.evaluate(()=>[S.room,valid(S.x,S.z)]),['',true])
+  }
+ }
+ return mode+' · six rooms, six desks, sleeping and flying'
+}
+

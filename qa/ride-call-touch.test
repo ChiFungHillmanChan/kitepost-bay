@@ -1,0 +1,108 @@
+// Q09 restores the music box. Hear the same four shapes as in the studio,
+// then use it with only pictures and interrupt it while the first bell rings.
+const assert=require('node:assert/strict'),fs=require('node:fs')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ fs.mkdirSync(dir,{recursive:true})
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const shot=k=>p.screenshot({path:dir+'/call-'+tag+'-'+k+'.png'})
+ const tap=s=>p.locator(s).tap({timeout:6500})
+ const ac=k=>tap('[data-ac="'+k+'"]')
+ const board=async()=>{
+  await tap('[data-pin=lantern]')
+  await p.waitForFunction(()=>!!activeRide,null,{timeout:6200})
+ }
+ const leave=async()=>{
+  await ac('leave')
+  if(await p.locator('[data-ac=land]').count())await ac('land')
+  await p.waitForFunction(()=>!activeRide&&!target)
+ }
+ await p.evaluate(()=>{
+  stop()
+  Object.assign(S,{lang:'en',d:2,x:10,z:12.32,n:8,found:finds.slice(0,24).map(f=>f.i),room:'',walkIn:false,
+   audio:true,fxLevel:70,calm:true,transitions:false,textSize:150})
+  if(!save())throw Error('bad fixture')
+  refresh()
+  const f=playAudio
+  window.clinks=[]
+  playAudio=a=>{
+   if(a===$('openfx')&&a.dataset.current==='clink')clinks.push([Math.round(a.playbackRate*1000),activeRide?.id])
+   f(a)
+  }
+ })
+ const cues=()=>p.evaluate(()=>clinks.map(x=>x[0]))
+ try{
+  await board();assert.equal(await p.locator('#rideCall').count(),0);await leave()
+  await p.evaluate(()=>{
+   Object.assign(S,{n:9,found:finds.slice(0,27).map(f=>f.i)})
+   if(!save())throw Error('fixture')
+   refresh();shoreGames.open('chime')
+  })
+  await tap('[data-bay=key0]');await tap('[data-bay=key0]');await tap('[data-bay=key1]');await tap('[data-bay=key3]')
+  await p.evaluate(()=>{clinks.length=0})
+  await tap('[data-bay=hear]')
+  await p.waitForFunction(()=>clinks.length>=4,null,{timeout:6300})
+  const hand=[1215,1215,996,823]
+  assert.deepEqual(await cues(),hand)
+  await tap('#actions .primary')
+  assert.equal(await p.evaluate(()=>S.craft.beats),'2210')
+  await p.evaluate(()=>{clinks.length=0})
+  await board()
+  await p.waitForFunction(()=>!!document.querySelector('#rideCall .tap'),null,{timeout:4000})
+  await ac('pause')
+  const paused=await p.evaluate(()=>activeRide.call.age)
+  await changeLanguage(p,'ride','tap')
+  assert.match(await p.locator('#rideCall').getAttribute('aria-label'),/星星 · 星星 · 鈴鐺 · 貝殼/)
+  const boxes=[]
+  for(const [width,height] of [[1430,885],[320,568],[390,844],[844,390],[568,320],[1024,788]]){
+   await p.setViewportSize({width,height})
+   const pos=await p.evaluate(async()=>{
+    world.resize();midwayPlay.measure()
+    await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(ok))))
+    const r=activeRide
+    world.draw(1,false)
+    const q=$('rideCall').getBoundingClientRect(),over=[]
+    for(const name of ['#rideBottom','.rideName','.rideUtilities']){
+     const b=document.querySelector(name).getBoundingClientRect()
+     if(q.left<b.right&&q.right>b.left&&q.bottom>b.top&&q.top<b.bottom)over.push(name)
+    }
+    if(q.left<0||q.right>innerWidth)over.push('off frame')
+    for(const b of document.querySelectorAll('#rideHud button')){
+     if(!b.getClientRects().length)continue
+     const bb=b.getBoundingClientRect()
+     if(!b.contains(document.elementFromPoint(bb.x+bb.width/2,bb.y+bb.height/2)))over.push('blocked '+b.dataset.ac)
+    }
+    const {x,y,z}=r.rider,[a,b]=world.is3d?world.project(x,y,z):[x,y]
+    if(a>q.x-19&&a<q.right+19&&b>q.top-24&&b<q.bottom+24)over.push('face')
+    return [innerWidth,Math.round(q.y),Math.round(q.width),over]
+   })
+   boxes.push(pos);await shot('s'+width);assert.deepEqual(pos[3],[],pos+'')
+  }
+  assert.equal(await p.evaluate(()=>activeRide.call.age),paused)
+  await ac('pause')
+  await p.waitForFunction(()=>activeRide.call.beat===4,null,{timeout:5800})
+  assert.equal(await p.locator('#rideCall .heard').count(),4)
+  assert.deepEqual(await cues(),hand)
+  await leave()
+  await p.evaluate(()=>{S.audio=false;S.calm=false;delete S.craft.beats;clinks.length=0;save();refresh()})
+  await board()
+  await p.waitForFunction(()=>activeRide.call.beat>=1)
+  await shot('mute')
+  assert.equal(await p.evaluate(()=>activeRide.call.code),'0112')
+  await p.waitForFunction(()=>activeRide.call.beat===4)
+  assert.equal(await p.locator('#rideCall .heard').count(),4)
+  assert.deepEqual(await cues(),[])
+  await leave()
+  await p.evaluate(()=>{S.audio=true;S.calm=true;save();refresh()})
+  await board();await p.waitForFunction(()=>activeRide.call.beat>=0);await leave()
+  const notes=await cues()
+  assert.ok(notes.length>0&&notes.length<4)
+  await tap('[data-pin=wheel]');await p.waitForFunction(()=>!!activeRide,null,{timeout:9500})
+  assert.deepEqual(await cues(),notes)
+  assert.deepEqual(await p.evaluate(()=>[S.money,S.n,S.receipts.length]),[30,9,0])
+  return {tag,boxes,hand,muted:'0112',interrupted:notes}
+ }catch(e){await shot('fail')
+  console.log(await p.evaluate(()=>[S.n,S.audio,S.fxLevel,S.craft,window.clinks,activeRide?.id,activeRide?.call]));throw e}
+}
+

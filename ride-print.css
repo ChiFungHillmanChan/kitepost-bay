@@ -1,0 +1,58 @@
+/* Keep the photo in view above its local printing controls. */
+#rideHud button.rideShutter{background:#b6f1ea;color:#16485c}
+#modal:has(#ridePrint){width:min(1086px,96vw);max-width:96vw;max-height:95dvh}
+#modal:has(#ridePrint) header{padding:8px 14px}
+#modal:has(#ridePrint) #body{padding:14px 18px}
+#ridePrint{display:grid;grid-template-columns:minmax(0,2.18fr) minmax(232px,1fr);align-items:center;gap:18px}
+#ridePrint canvas,#ridePaperCopy img{display:block;justify-self:center;min-width:0;max-width:100%;max-height:62dvh;box-shadow:0 2px 0 2px #774441,0 9px 16px #7a3b2e30;border-radius:9px}
+#ridePrintTools,#ridePrintTools label{display:grid;gap:9px}
+#ridePrintTools strong{color:#1a5659;font-size:1.036em;line-height:1.2}
+#ridePrintTools label{grid-template-columns:1fr minmax(127px,64%);align-items:center;width:100%;font-size:.925em;gap:4px}
+#ridePrintTools select{min-width:0;width:100%;padding:5px;text-align:center;min-height:44px}
+#ridePrintTools select:disabled{opacity:.55}
+#ridePaperCopy:not(:empty){padding:14px 5px;text-align:center}
+#ridePaperCopy img{margin:9px auto}
+@media(max-width:730px) and (orientation:portrait){
+ #ridePrint{display:flex;flex-direction:column;gap:12px}
+ #ridePrint canvas{max-height:39dvh}
+ #ridePrintTools{width:100%;gap:6px}
+ #ridePrintTools strong{text-align:center;font-size:.9em}
+ #ridePrintTools label{font-size:.87em}
+ #ridePrintTools span.note{line-height:1.26;font-size:.8em}
+}
+@media(max-height:528px),(max-width:538px){
+ #modal:has(#ridePrint) #body{padding:8px 12px 10px}
+ #modal:has(#ridePrint) header{padding:5px 12px}
+ #modal:has(#ridePrint) #title{font-size:1.09em}
+ #modal:has(#ridePrint) #actions{padding:4px 10px 12px;justify-content:center;gap:6px}
+ #modal:has(#ridePrint) #actions button{padding:4px 8px;font-size:.845em}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #ridePrint{grid-template-columns:minmax(0,1.28fr) minmax(225px,1fr);gap:12px}
+ #ridePrintTools{gap:4px}
+ #ridePrint canvas{max-height:54dvh}
+ #ridePrintTools select{min-height:34px;padding:2px}
+ #ridePrintTools label{font-size:.776em}
+ #ridePrintTools strong{font-size:.79em}
+ #ridePrintTools span.note{line-height:1.12;font-size:.716em}
+}
+@media(max-height:530px) and (min-width:420px) and (max-width:568px){
+ #rideHud .rideActions{display:grid;grid-template-columns:repeat(3,36px);gap:4px}
+ #rideBottom.wheel:not(.folded) .rideActions{display:flex;gap:3px}
+}
+
+@media(max-height:380px){
+ #modal:has(#ridePrint) #body{padding-block:5px}
+ #modal:has(#ridePrint) #actions{padding-block:2px 9px}
+ #ridePrintTools{gap:3px}
+ #ridePrintTools select{line-height:1.13;min-height:34px}
+ #ridePrintTools .note{font-size:.66em}
+}
+@media(max-width:362px){
+ #ridePrint canvas{max-height:34dvh}
+ #ridePrintTools select{min-height:40px}
+ #ridePrintTools{gap:4px}
+ #modal:has(#ridePrint) #actions{display:grid;grid-template-columns:1.25fr 1fr;padding:3px 8px 10px;}
+ #modal:has(#ridePrint) #actions button{font-size:.794em;padding:4px 1px}
+}
+

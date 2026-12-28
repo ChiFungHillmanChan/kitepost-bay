@@ -1,0 +1,65 @@
+// Emulate fixed-volume media elements. Use real gain nodes with an isolated
+// destination in headless Chromium. No output to a hardware device.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ await p.evaluate(()=>{
+  const volumes=new Map()
+  const g=GainNode.prototype.connect,source=MediaElementAudioSourceNode.prototype.connect
+  let sink
+  GainNode.prototype.connect=function(dest,...rest){
+   if(dest===this.context.destination){
+    if(!sink)sink=this.context.createMediaStreamDestination()
+    return g.call(this,sink,...rest)
+   }
+   return g.call(this,dest,...rest)
+  }
+  MediaElementAudioSourceNode.prototype.connect=function(node,...rest){
+   volumes.set(this.mediaElement.id,node.gain)
+   return source.call(this,node,...rest)
+  }
+  for(const a of document.querySelectorAll('audio')){
+   a.volume=1
+   Object.defineProperty(a,'volume',{get(){return 1},set(v){},configurable:true})
+  }
+  window.kbMeter=id=>volumes.get(id)?.value
+  window.kbSink=()=>[volumes.size,sink?.context?.state,sink?.stream?.getAudioTracks().length]
+ })
+ await p.keyboard.press('b')
+ await p.keyboard.press('Escape')
+ await p.waitForFunction(()=>!modal.open)
+ await p.locator('#help').click()
+ await p.waitForFunction(()=>window.kbMeter('tune')>.2659,null,{timeout:5200})
+ const levels=async()=>p.evaluate(()=>['tune','openfx','got','step'].map(id=>+window.kbMeter(id).toFixed(3)))
+ const initial=await levels()
+ assert.deepEqual(await p.evaluate(()=>window.kbSink()),[4,'running',1])
+ assert.deepEqual(initial,[.266,.322,.525,.133])
+ await p.locator('#fxLevel').press('Home')
+ await p.waitForFunction(()=>window.kbMeter('got')<.00001)
+ assert.deepEqual(await levels(),[.266,0,0,0])
+ await p.locator('#musicLevel').press('End')
+ await p.waitForFunction(()=>window.kbMeter('tune')>.6998)
+ assert.deepEqual(await levels(),[.7,0,0,0])
+ await p.locator('#score').selectOption('Patrol')
+ await p.waitForFunction(()=>music.dataset.track==='Patrol'&&window.kbMeter('tune')>.451&&music.currentTime>0)
+ await p.locator('#audio').click()
+ await p.locator('#fxLevel').press('End')
+ await p.locator('#close').click()
+ await p.evaluate(()=>{
+  const pad={mapping:'standard',index:0,buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0]}
+  Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]});connectPad({gamepad:pad})
+  for(let n=0;n<10;n++)for(const i of [2,1]){
+   pad.buttons[i].pressed=true;padInput()
+   pad.buttons[i].pressed=false;padInput()
+  }
+ })
+ assert.ok(await p.evaluate(()=>[...document.querySelectorAll('audio')].every(a=>a.paused&&a.muted)))
+ await p.locator('#help').click()
+ await p.locator('#audio').click()
+ await p.waitForFunction(()=>window.kbMeter('tune')>.451&&music.currentTime>0&&!music.paused)
+ const end=await levels()
+ assert.ok(Math.abs(end[0]-.452)<.002)
+ assert.deepEqual(end.slice(1),[.46,.75,.19])
+ assert.deepEqual(await p.evaluate(()=>window.kbSink()),[4,'running',1])
+ return {initial,end,device:'fixed volume emulated'}
+}
+

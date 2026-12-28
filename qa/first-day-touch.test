@@ -1,0 +1,69 @@
+// No progress fixtures. Actual taps, no accelerated path follower. Use the
+// quiet first objective, visit the mailbox, choose the shell first, then
+// correct the boat after a language change. Also test touch interruption.
+const assert=require('node:assert/strict')
+const {changeLanguage}=require('./preferences.cjs')
+module.exports=async p=>{
+ const view=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const tap=s=>p.locator(s).tap({timeout:10000})
+ const ready=()=>p.waitForFunction(()=>!modal.open&&!target&&!travelTimer&&$('daybreak').hidden&&$('landfall').hidden,null,{timeout:11000})
+ const next=()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+ const shot=name=>p.screenshot({path:'output/playwright/first-'+view+'-'+name+'.png'})
+ const pin=s=>tap('[data-pin="'+s+'"]')
+ const answer=s=>tap('[data-q="'+s+'"]')
+ const rows=[]
+ await ready();await tap('#help');await tap('#audio');await tap('[data-language=zh]')
+ await p.getByRole('button',{name:'150%',exact:true}).tap()
+ await tap('#close')
+ for(const [width,height] of [[1440,900],[1024,768],[844,390],[390,844],[320,568]]){
+  await p.setViewportSize({width,height})
+  await next();await shot('start'+width)
+  const sample=await p.evaluate(()=>{
+   const button=id=>document.querySelector('[data-pin="'+id+'"]')
+   const hit=b=>{
+    const r=b.getBoundingClientRect()
+    return r.width>0&&r.x>=-.6&&r.right<=innerWidth+.6&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+   }
+   return {mail:world.project(9,1,19).map(Math.round),me:world.project(S.x,1,S.z).map(Math.round),hidden:['I01','I02','I03','Pip'].filter(k=>!hit(button(k))),intro:$('task').innerText,star:document.querySelector('[data-pin].firstStar')?.dataset.pin}
+  })
+  console.log(width,sample)
+  assert.deepEqual(sample.hidden,[])
+  assert.equal(sample.star,'I01')
+  assert.match(sample.intro,/紅色信箱/)
+  assert.ok(sample.mail[0]>14&&sample.me[0]<width-16)
+  rows.push(sample)
+ }
+ await pin('I01');await p.waitForFunction(()=>!$('walkChoice').hidden&&target&&$('steps').hasAttribute('points'))
+ const point=await p.evaluate(()=>{
+  const [x,z]=route.at(-1),stop=world.project(x,.17,z)
+  const el=$('cursor')
+  return [Math.hypot(stop[0]-parseFloat(el.style.left),stop[1]-parseFloat(el.style.top))<2.5,
+   target.o.id,document.querySelector('.onRoute').dataset.pin,$('walkChoice').textContent]
+ })
+ assert.deepEqual(point.slice(0,3),[true,'I01','I01'])
+ await shot('route')
+ await tap('#walkChoice')
+ await ready();await next()
+ assert.deepEqual(await p.evaluate(()=>[target,$('cursor').hidden,$('steps').hasAttribute('points'),S.found,S.money,S.flights]),[null,true,false,[],30,0])
+ await shot('stopped')
+ for(const [i,id] of ['I01','I02','I03'].entries()){
+  await pin(id);await p.locator('#reveal').waitFor({timeout:12000})
+  await shot('find'+i);await tap(i===1?'#specimen':'#reveal');await ready()
+  assert.deepEqual(await p.evaluate(()=>S.found),[0,1,2].slice(0,i+1))
+  await next();await shot('back'+i)
+ }
+ await pin('Pip');await tap('#actions .primary');await answer('pick2');await answer('match2')
+ await answer('pick1');await answer('match0')
+ assert.equal(await p.locator('[data-q=pick2]').isDisabled(),true)
+ await shot('wrong');await changeLanguage(p,'dialog','tap')
+ assert.equal(await p.locator('[data-q=pick2]').isDisabled(),true)
+ await answer('match1');await answer('match0')
+ await p.waitForFunction(()=>S.n===1)
+ await shot('delivered');await tap('#close');await ready()
+ await p.reload();await ready()
+ assert.deepEqual(await p.evaluate(()=>[S.n,S.found,S.money,S.audio,S.receipts,S.textSize]),[1,[0,1,2],30,false,[],150])
+ await tap('#bayLife');await tap('[data-club=tab0]');await tap('[data-club=lens]');await ready()
+ await shot('Aa');await tap('#walkChoice');await ready()
+ assert.deepEqual(await p.evaluate(()=>[S.club.lens,$('walkChoice').hidden,document.querySelectorAll('.wordPin').length]),[false,true,0])
+ return [view,rows.length,'First delivery, on-screen correction, reload, mute, route cancel and Aa back']
+}

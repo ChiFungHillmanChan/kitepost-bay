@@ -1,0 +1,85 @@
+// The same outing twice, first keyboard-only, then a standard gamepad.
+// Use live browser focus, real input listeners and the animation loop.
+const assert=require('node:assert/strict')
+const {ready}=require('./town-fixtures.cjs')
+module.exports=async p=>{
+ p.setDefaultTimeout(13000)
+ await ready(p)
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const mode=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const street=()=>p.waitForFunction(()=>!modal.open&&!target&&!activeRide&&!travelTimer&&$('daybreak').hidden&&$('landfall').hidden)
+ const key=k=>p.keyboard.press(k)
+ const read=()=>p.evaluate(()=>[slot,S.money,S.life.all.length,S.life.sales.length,S.life.sales[0]?.copy.p.join(' '),S.rides?.cards?.boat||0,S.d,S.receipts.map(r=>r.amount)])
+ const saved=[]
+ const shot=k=>p.screenshot({path:dir+'/access-'+mode+'-'+k+'.png'})
+ const tab=async selector=>{
+  const loc=p.locator(selector)
+  await loc.waitFor({state:'attached'})
+  for(let n=0;n<=150;n++){
+   if(await loc.evaluate(el=>el===document.activeElement))return
+   await key('Tab')
+  }
+  throw Error('Unable to reach '+selector+' with the keyboard')
+ }
+ await p.setViewportSize({width:1350,height:850})
+ for(const device of ['keys','pad']){
+  const pad=device==='pad'?await require('./town-gamepad.cjs')(p):null
+  const confirm=()=>pad?pad.press(0):key('Enter')
+  const back=()=>pad?pad.press(1):key('Escape')
+  const seek=pad?pad.seek:tab
+  const choose=async (selector,word)=>{
+   await p.locator(selector).waitFor({state:'visible'})
+   await seek(selector)
+   if(word)assert.match(await p.locator(selector).innerText(),word)
+   await confirm()
+  }
+  if(pad){
+   await back()
+   await choose('#help')
+   await choose('#actions button:first-child')
+   await choose('#profiles button:nth-child(2)')
+   await street()
+  }
+  const slot=pad?2:1
+  assert.deepEqual((await read()).slice(0,4),[slot,30,0,0])
+  await choose('#gostudio')
+  await seek('#lifecv')
+  if(pad)await pad.press(15)
+  else await key('ArrowRight')
+  await confirm()
+  assert.equal(await p.evaluate(()=>S.life.drafts[0].p.filter(n=>n>=0).length),1)
+  // Keep the label as the independent check on the chosen stamp.
+  await choose('.studioKit .sw + .tools button:first-child',/Sail/)
+  await shot(device+'-stamp')
+  await choose('#actions button.primary',/Save design/)
+  await choose('#actions button:nth-child(2)',/Sell a copy/)
+  await choose('#actions button.primary',/Sell for 9 Shells/)
+  await p.waitForFunction(()=>S.money===39)
+  const atTill=await read()
+  assert.deepEqual(atTill.slice(0,4),[slot,39,1,1])
+  assert.equal(atTill[4].split(' ').length,64)
+  assert.deepEqual(atTill[7],[9])
+  await shot(device+'-sale')
+  await back();await street()
+  assert.equal(await p.evaluate(()=>document.activeElement?.id),'gostudio')
+  await choose('#gopark')
+  await p.waitForSelector('#skip')
+  await back()
+  await choose('#parkBar [data-ac="boat"]')
+  await p.waitForFunction(()=>activeRide?.id==='boat'&&activeRide.time>.25)
+  for(const i of [0,1,0])await choose('#rideHud [data-ac="dir'+i+'"]')
+  await p.waitForFunction(()=>activeRide?.done&&S.rides?.cards?.boat===1)
+  await shot(device+'-boat')
+  await back();await street()
+  await p.waitForFunction(()=>document.activeElement?.id==='gopark')
+  const end=await read()
+  assert.deepEqual(end.slice(0,5),atTill.slice(0,5))
+  assert.deepEqual(end.slice(5),[1,2,[9]])
+  saved.push(end)
+  if(pad)await pad.disconnect()
+  await p.reload();await ready(p);await street()
+  assert.deepEqual(await read(),end)
+ }
+ assert.equal(saved[0][4],saved[1][4])
+ return [mode,'Keyboard only, gamepad only. Same sail, real purchase by Pip, boat trip, both back controls, two slots.',saved]
+}

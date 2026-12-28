@@ -1,0 +1,153 @@
+/* The mirror and confirmation buttons stay in view while the book scrolls. */
+#modal[open]:has(#salonMirror){
+ display:flex;flex-direction:column;overflow:hidden;width:min(98vw,1020px);max-width:calc(100vw - 6px);
+ max-height:min(95dvh,920px);height:min(95dvh,876px)
+}
+#modal:has(#salonMirror) :is(header,#actions){flex:none;position:relative;padding-block:9px 11px}
+#modal:has(#salonMirror) #body{flex:1;min-height:0;padding:10px 14px;display:flex;flex-direction:column}
+#modal:has(#salonMirror) #actions{border-top:2px solid #deb97c;background:#fff0bf}
+#modal:has(#salonMirror) .kpl{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr)}
+#salonMirror{align-items:stretch;gap:15px;grid-template-columns:minmax(0,39fr) minmax(0,61fr);grid-template-rows:minmax(0,1fr)}
+#salonMirror button{min-width:0;scroll-margin:4px;overflow-wrap:anywhere}
+#salonMirror .salonStand{display:flex;flex-direction:column;justify-content:center;min-height:0;gap:14px}
+#salonMirror .portrait{position:relative;inset:auto;min-height:0;flex:1;max-height:434px;box-shadow:0 4px #8e5537,inset 0 0 0 4px #f6c363;border-radius:48% 48% 7% 7% / 34% 34% 6% 6%;padding:9px}
+#salonMirror .portrait:before{content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #804930;z-index:1}
+#salonMirror .portrait #myMirror{position:relative;width:100%;height:100%;padding:0;border-radius:inherit;overflow:hidden;background:radial-gradient(ellipse at 55% 38%,#fffbe4 0,#d1f5e6 41%,transparent 70%),linear-gradient(#86d4de 0 78%,#73c7c1 78% 80%,#adedd9 80%)}
+#salonMirror .portrait #myMirror canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+#salonMirror .portrait #myMirror.zoomLook canvas{transform-origin:50% 37%;transform:scale(1.55) translateY(5%)}
+#salonMirror .portrait #myMirror.zoomLook .pixelOutfit{transform-origin:50% 48%;transform:scale(1.44) translateY(-3%)}
+#salonMirror .lookControls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#salonMirror .lookControls button{background:#fef2d6;padding:5px;font-size:.98em;min-height:42px;line-height:1.14}
+#salonMirror .lookControls #lookZoom{background:#c6ede3}
+#salonMirror .lookControls #lookClothes{background:#f9ce85}
+#salonMirror .wardrobe{margin:2px 0;gap:6px}
+#salonMirror .wardrobe button{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.94em;line-height:1.12;gap:2px;padding:5px}
+#salonMirror .wardrobe svg{width:min(92%,68px);height:auto}
+#salonRight{min-height:0;display:flex;flex-direction:column;gap:7px}
+#salonJump{flex:none;display:flex;gap:6px}
+#salonJump button{flex:1;line-height:1.12;color:#244057;border-radius:16px 16px 7px 7px;min-height:43px;background:#fce7b6;padding:4px}
+#salonJump button:nth-child(2){background:#fbd7d0}
+#salonJump button:nth-child(3){background:#e0ecbe}
+#salonJump button:nth-child(4){background:#c4e6f8}
+#salonJump button:focus-visible,#salonJump button:hover{background:#136e65;color:#fffceb}
+#salonChoices{flex:1;min-height:0;position:relative;padding:0 6px 9px 2px;overflow-y:auto;overscroll-behavior:contain;scroll-padding:6px}
+#salonChoices section{border-bottom:2px dashed #d29f70;padding:4px 5px 2px}
+#salonChoices section strong{display:block;color:#5d3740;font-weight:830;font-size:1.11em;margin:1px 0}
+#salonChoices button{min-height:43px}
+#salonChoices .hairOptions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:5px 0 14px}
+#salonChoices :is(#hair-mouth,#hair-eyes,#hair-rims,#hair-hatStyle){grid-template-columns:repeat(3,minmax(0,1fr))}
+#salonChoices #hair-eyes{grid-template-columns:repeat(4,minmax(0,1fr))}
+#salonChoices .hairOptions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:3px;line-height:1.13;background:#fff5da;border:2px solid #95613d;font-weight:620}
+#salonChoices .hairOptions button.selected{background:#b1eddf;color:#134b4a;box-shadow:inset 0 0 0 2px #2e7f72,0 3px #7f4f3d}
+#salonChoices .hairOptions :is(svg,span){max-width:100%}
+#salonChoices .hairOptions button:hover{background:#ffeca4}
+#salonChoices .sw{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:6px 2px 15px}
+#salonChoices .note{font-size:1em;margin:4px}
+#salonChoices #faceStamps button{min-height:46px}
+#salonChoices #salonGlasses{font-size:1em;padding-inline:15px}
+@media(max-width:850px){
+ #salonChoices .hairOptions{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #salonChoices #hair-eyes{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #salonMirror{gap:10px}
+ #salonMirror .lookControls button{font-size:.91em;padding-inline:4px}
+ #salonMirror .wardrobe svg{width:min(92%,54px)}
+}
+@media(max-width:620px){
+ #modal[open]:has(#salonMirror){height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}
+ #modal:has(#salonMirror) #body{padding:6px}
+ #modal:has(#salonMirror) header{padding:4px 8px 6px}
+ #modal:has(#salonMirror) #title{font-size:calc(17px * var(--reader))}
+ #modal:has(#salonMirror) #actions{padding:5px 6px 9px;flex-wrap:nowrap;gap:5px}
+ #modal:has(#salonMirror) #actions button{min-width:0;overflow-wrap:anywhere;line-height:1.1;font-size:.8em;padding:5px 4px}
+ #salonMirror{gap:6px;grid-template-columns:minmax(0,38fr) minmax(0,62fr)}
+ #salonMirror .salonStand{gap:7px}
+ #salonMirror .portrait{padding:4px;max-height:53vw}
+ #salonMirror .lookControls{grid-template-columns:1fr;gap:6px}
+ #salonMirror .lookControls button{font-size:.86em;min-height:38px;line-height:1.1}
+ #salonMirror .wardrobe{grid-template-columns:1fr 1fr;gap:5px}
+ #salonMirror .wardrobe span{display:none}
+ #salonMirror .wardrobe button{padding:1px}
+ #salonMirror .wardrobe svg{width:min(10vw,38px)}
+ #salonJump{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #salonJump button:last-child:nth-child(3){grid-column:1/-1}
+ #salonJump button{font-size:.84em;border-radius:9px;min-height:36px}
+ #salonChoices section{padding:4px}
+ #salonChoices{padding-inline:1px}
+ #salonChoices .hairOptions,#salonChoices :is(#hair-mouth,#hair-rims,#hair-hatStyle){grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #salonChoices .hairOptions button{font-size:.858em}
+ #salonChoices section strong{font-size:1em}
+ #salonChoices .sw{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+}
+@media(max-height:560px){
+ #modal[open]:has(#salonMirror){height:calc(100dvh - 14px);max-height:calc(100dvh - 14px)}
+ #modal:has(#salonMirror) #body{padding:5px}
+ #modal:has(#salonMirror) header{padding:3px 7px}
+ #modal:has(#salonMirror) #title{font-size:calc(15px * var(--reader))}
+ #modal:has(#salonMirror) #actions{padding:4px 6px 8px;flex-wrap:nowrap;gap:5px}
+ #modal:has(#salonMirror) #actions button{min-width:0;overflow-wrap:anywhere;line-height:1.1;font-size:.8em;padding:4px 6px;min-height:38px}
+ #salonMirror{grid-template-columns:minmax(0,4fr) minmax(0,6fr)}
+ #salonMirror .salonStand{display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,42%);grid-template-rows:minmax(0,1fr);gap:6px}
+ #salonMirror .portrait{height:100%;padding:5px}
+ #salonMirror .lookControls{grid-template-columns:1fr;align-content:center}
+ #salonMirror .lookControls button{font-size:.813em;min-height:36px;padding:3px}
+ #salonMirror .wardrobe{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #salonMirror .wardrobe button{padding:0}
+ #salonMirror .wardrobe span{display:none}
+ #salonMirror .wardrobe svg{width:32px}
+ #salonJump{display:flex;gap:5px}
+ #salonJump button{font-size:.87em;min-height:36px}
+}
+@media(max-height:345px){
+ #salonMirror .lookControls button{font-size:.782em}
+ #salonMirror .wardrobe svg{width:28px}
+ #salonJump button{font-size:.79em}
+}
+/* Whole-word labels keep the small mirror legible with larger type. */
+#salonMirror #salonChoices .hairOptions:where(#hair-hairStyle,#hair-pin) button span{hyphens:auto}
+#salonMirror #salonChoices .hairOptions#hair-hairStyle{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.45em),1fr))}
+@media(max-width:620px){
+ #modal:has(#salonMirror) #actions button:last-child{flex:none}
+ #modal:has(#salonMirror) #actions button:last-child,#salonMirror #salonJump button{overflow-wrap:normal}
+ #salonMirror #salonChoices :is(#hair-hairStyle,#hair-pin,#hair-eyes,#hair-rims,#hair-mouth,#hair-hatStyle){grid-template-columns:repeat(auto-fit,minmax(min(100%,4.86em),1fr))}
+ #salonMirror #salonChoices .hairOptions button{font-size:.835em}
+ #salonMirror #salonChoices .hairOptions :is(button,span){overflow-wrap:normal}
+ #salonMirror .portrait #myMirror.zoomLook canvas{translate:0 -5%}
+}
+@media(min-width:621px){
+ #salonMirror #salonChoices .hairOptions:where(#hair-hairStyle,#hair-pin,#hair-rims,#hair-mouth,#hair-eyes) button{font-size:.91em}
+ #salonMirror #salonChoices #hair-pin{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.2em),1fr))}
+}
+@media(max-height:411px){
+ #salonJump button{padding-inline:1px}
+ #salonMirror .portrait #myMirror.zoomLook canvas{translate:0 -2%}
+}
+
+#salonChoices #mirrorCard{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px 13px;border:2px solid #754332;background:#17666b;color:#fff6cd;width:100%;margin:0 0 12px;font-size:.98em;padding:4px 6px}
+#mirrorCard code,#faceDigits{font-family:monospace;letter-spacing:.095em;white-space:nowrap;color:#fff5b3}
+#modal:has(#faceCard){width:min(96vw,870px);max-height:94dvh}
+#faceCard{display:grid;grid-template-columns:minmax(0,57fr) minmax(0,43fr);gap:20px;align-items:center;text-align:center}
+#faceProof canvas{display:block;width:100%;height:auto;border-radius:16px}
+#faceExport{margin-top:9px;background:#cff4ec;min-height:42px;line-height:1.12}
+#faceCard .facePanel p{font-size:.98em;line-height:1.31;margin:8px auto 17px}
+#faceDigits{display:block;padding:8px 5px;font-size:1.15em;line-height:1.2;border-radius:13px;background:#145e5f;margin-top:5px}
+#faceCard label{display:block;font-weight:800;margin-bottom:4px}
+#faceInput{width:100%;min-width:0;min-height:45px;padding:6px;border:3px solid #975237;border-radius:10px;color:#3a2945;text-align:center;font:bold 1.14em monospace;text-transform:uppercase}
+#faceInput[aria-invalid=true]{border-color:#be3129}
+#faceAlert:not(:empty){color:#922822;padding:6px;font-weight:650;font-size:.91em}
+#faceSamples{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:15px auto 0}
+#faceSamples button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-width:0;padding:3px 3px 7px;font-size:.91em;line-height:1.1;overflow-wrap:anywhere}
+#faceSamples button[aria-pressed=true]{background:#c3ebd9;box-shadow:inset 0 0 0 2px #227468,0 3px #7c3c2d}
+#faceSamples svg{width:75%;max-width:68px;height:auto}
+@media(max-width:767px){
+ #faceCard{grid-template-columns:minmax(0,1fr)}
+ #faceProof{max-width:340px;margin:auto}
+ #faceSamples{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.41em),1fr))}
+ #faceDigits{font-size:1em;letter-spacing:.035em}
+ #faceCard .facePanel p{margin:5px auto 10px}
+ #modal:has(#faceCard) #body{padding:9px}
+ #modal:has(#faceCard) #actions{gap:7px}
+ #modal:has(#faceCard) #actions button{flex:1;min-width:90px;line-height:1.12;overflow-wrap:anywhere}
+ #salonChoices #mirrorCard{font-size:.87em;padding-inline:2px}
+ #mirrorCard code{letter-spacing:0;font-size:.88em}
+}
+@media(max-width:360px){#mirrorCard code{display:none}}

@@ -1,0 +1,51 @@
+// Tap the three faces between existing desks. Arrive by path, try the
+// keyboard from the same spot, then follow the clerk's directions.
+const assert=require('node:assert/strict')
+module.exports=async p=>{
+ const dir=process.env.KITEPOST_SEQUENCE||'output/playwright'
+ const tag=await p.evaluate(()=>world.is3d?'3d':'pix')
+ const wait=fn=>p.waitForFunction(fn,null,{timeout:7600})
+ const passed=[]
+ await wait(()=>$('daybreak').hidden)
+ await p.setViewportSize({width:1420,height:860})
+ const photo=async key=>p.screenshot({path:dir+'/counter-'+tag+'-'+key+'.png',animations:'disabled'})
+ for(const [room,name,spot] of [['post','翠翠','mail'],['bakery','綿糖','oven'],['jobs','螺絲','awards'],['cottage']]){
+  await p.evaluate(room=>{
+   stop();if(modal.open)closePanel()
+   Object.assign(S,{room,d:0,x:20,z:20.82,theta:0,lang:'zh',audio:false,calm:false,transitions:false})
+   S.sunny={parcel:1,served:5,rolls:'01221'}
+   S.jobs??={};S.jobs.wins={A2:1,P1:1,P2:1,P3:2,D01:1}
+   refresh();world.resize()
+  },room)
+  await wait(()=>!modal.open&&prevTime>0&&$('landfall').hidden)
+  await photo(room)
+  if(!name)continue
+  const [x,y,button,visible]=await p.evaluate(()=>{
+   const {o,b}=markers.find(m=>m.o.id==='clerk')
+   const [x,y]=world.project(o.x,3.031,10.288)
+   return [x,y,document.elementFromPoint(x,y)?.closest('button')?.outerHTML.slice(0,79)||'',!b.hidden]
+  })
+  assert.equal(visible,false)
+  assert.equal(button,'',room)
+  await p.touchscreen.tap(x,y)
+  await wait(()=>modal.open||!target)
+  const outcome=await p.evaluate(()=>{
+   const m=markers.find(m=>m.o.id==='clerk')
+   return [modal.open,!target,valid(S.x,S.z),Math.hypot(S.x-m.o.front[0],S.z-m.o.front[1]),$('title').textContent]
+  })
+  console.log(room,outcome)
+  assert.ok(outcome[0]&&outcome[1]&&outcome[2]&&outcome[3]<.26&&outcome[4].includes(name))
+  await p.locator('#close').tap({timeout:5300})
+  await wait(()=>!modal.open&&prevTime>0)
+  await photo(room+'-met')
+  await p.keyboard.press('e')
+  await wait(()=>modal.open)
+  assert.ok((await p.locator('#title').innerText()).includes(name))
+  const station=await p.evaluate(id=>stations()[id][0],spot)
+  await p.locator("#actions").getByRole('button',{name:station,exact:true}).tap({timeout:5300})
+  await wait(()=>modal.open&&!target)
+  assert.ok(!(await p.locator('#title').innerText()).includes(name))
+  passed.push([room,await p.locator('#title').innerText()])
+ }
+ return [tag,passed]
+}
