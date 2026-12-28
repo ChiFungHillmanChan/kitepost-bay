@@ -7,7 +7,7 @@ Thank you for helping. Bug reports, translations, tests, drawings, music and cod
 
 - For a bug, open an issue with the browser, the language, the renderer (3D or pixel) and the steps.
 - For a new feature, open an issue first, so that nobody builds something that does not fit.
-- For a security problem, use **Security → Report a vulnerability** on GitHub, not a public issue.
+- For a security or child-safety problem, follow [SECURITY.md](SECURITY.md), not a public issue.
 - Be kind. The [code of conduct](CODE_OF_CONDUCT.md) applies everywhere in this project.
 
 ## Making a change

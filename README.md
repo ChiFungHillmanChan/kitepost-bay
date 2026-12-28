@@ -261,7 +261,7 @@ If this browser exposes the original v3 storage to this file, the game copies th
 
 ## Rebuilding · 重新建置
 
-Run the following command in this folder. Standard Python 3 assembles both offline files here. An optional output path builds just the game, or just the designer if its filename is Skin-Designer.html. The source template game.html contains build markers and is not the playable entry.
+Run the following command in this folder. Standard Python 3 assembles both offline files here. The World Guide is made from the built game: `npm ci`, then `node qa/guide.cjs` writes it to `output/`. An optional output path builds just the game, or just the designer if its filename is Skin-Designer.html. The source template game.html contains build markers and is not the playable entry.
 
 ```sh
 python3 build.py

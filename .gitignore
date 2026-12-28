@@ -1,12 +1,46 @@
-# Built by build.py
-Kitepost-Bay-Next.html
-Skin-Designer.html
-# Test captures and logs
+# Built by build.py and qa/guide.cjs: make them, do not commit them
+/Kitepost-Bay-Next.html
+/Skin-Designer.html
+/Kitepost-Bay-World-Guide.html
+
+# Captures, logs and reports of the tests
 output/
-__pycache__/
+*.log
+*.webm
+
+# Release archives and working copies
+*.zip
+*.bak
+*.orig
+*.tmp
+
+# Node.js
 node_modules/
-.DS_Store
+npm-debug.log*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets: the game needs none
 .env
 .env.*
+*.pem
+*.key
+*.p12
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code, on one computer only
 .claude/settings.local.json
 .claude/worktrees/
+CLAUDE.local.md

@@ -1,0 +1,39 @@
+name: Bug report · 回報問題
+description: Something in the game or its tools does not work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "For a safety or security problem, use **Security → Report a vulnerability** instead. Please do not share a child's name, picture or saved game."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? · 發生甚麼事？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it again · 重現步驟
+      placeholder: "1. Start in an empty player slot\n2. Walk to…"
+    validations:
+      required: true
+  - type: dropdown
+    id: view
+    attributes:
+      label: View · 畫面模式
+      options: [3D, Pixel · 像素, Both · 兩者, I do not know · 不清楚]
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language in the game · 遊戲語言
+      options: [English, 繁體中文, Both · 兩者]
+  - type: input
+    id: system
+    attributes:
+      label: Browser, device and commit · 瀏覽器、裝置和版本
+      placeholder: "Chrome on Windows 11, commit 1a2b3c4"
+    validations:
+      required: true

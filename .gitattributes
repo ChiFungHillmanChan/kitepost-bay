@@ -1,0 +1,10 @@
+# The same line endings on every system: build.py embeds these files byte for byte.
+* text=auto eol=lf
+*.mp3 binary
+*.wav binary
+*.png binary
+
+# Suites are JavaScript without its extension. Three.js is somebody else's code.
+*.test linguist-language=JavaScript
+three-bundle.js linguist-vendored -diff
+package-lock.json linguist-generated -diff

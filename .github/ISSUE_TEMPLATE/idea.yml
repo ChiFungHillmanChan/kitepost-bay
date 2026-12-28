@@ -1,0 +1,21 @@
+name: Idea · 新點子
+description: Suggest an activity, a place, a translation or another improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and who is it for? · 你想加入甚麼？
+    validations:
+      required: true
+  - type: textarea
+    id: fit
+    attributes:
+      label: How does it stay offline, bilingual and free of pressure? · 如何保持離線、雙語和無壓力？
+  - type: checkboxes
+    id: original
+    attributes:
+      label: Original work · 原創
+      options:
+        - label: This does not copy the characters, art, text, names or music of another game. · 沒有抄襲其他遊戲。
+          required: true
